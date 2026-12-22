@@ -147,16 +147,16 @@ The window stays set until another one replaces it, and it would apply to the en
 
 ## Why textures bend
 
-Set a textured quad at an angle, with one edge near you and the other far, and the picture on it will not look right. Straight lines in the texture curve. The second program, `affine`, shows this with a corridor of two brick walls. The left wall is one quad. The right wall is cut into a grid of smaller quads.
+Set a textured quad at an angle, with one edge near you and the other far, and the picture on it will not look right. Straight lines in the texture break. The second program, `affine`, shows this with a corridor of two brick walls. The left wall is one quad. The right wall is cut into a grid of smaller quads.
 
 <figure class="book-screen" markdown="0">
-<img src="../img/affine.png" width="720" height="540" alt="A brick corridor on a television, seen down its length. The left wall is one quad: its rows of bricks bow, and the mortar lines curve toward the vanishing point in the center. The right wall is a 16 by 16 grid of quads: its rows of bricks run straight to the vanishing point. Text reads 16 by 16, off by 1, 130136 cycles.">
-<figcaption>The corridor on a real console (SCPH-7001). The left wall is one quad, and its brick courses bow. The right wall is a 16 by 16 grid, and its courses run straight.</figcaption>
+<img src="../img/affine.png" width="720" height="540" alt="A brick corridor on a television, seen down its length. The left wall is one quad: its rows of bricks are straight above the diagonal and break there; below it they are squeezed and point another way. The right wall is a 16 by 16 grid of quads: its rows of bricks run straight to the vanishing point. Text reads 16 by 16, off by 1, 130136 cycles.">
+<figcaption>The corridor on a real console (SCPH-7001). The left wall is one quad, and its brick courses break along the diagonal. The right wall is a 16 by 16 grid, and its courses run straight.</figcaption>
 </figure>
 
-The GPU has [no depth to work with](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#perspective-in-correct-rendering) while it fills a quad. It knows the screen position of each corner and the texture coordinate of each corner, and it walks between them in equal steps. For the screen position that is right. The far end of the wall is smaller, and the GPU draws it smaller. The texture coordinate moves in equal steps too, and across a receding wall it should not. A strip of wall near you shows fewer texels than an equally wide strip far away. The GPU gives them the same count, so the bricks stretch where they should shrink. The mortar lines, straight in the texture, come out curved.
+The GPU has [no depth to work with](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#perspective-in-correct-rendering) while it fills a quad. It knows the screen position of each corner and the texture coordinate of each corner, and it walks between them in equal steps. For the screen position that is right. The far end of the wall is smaller, and the GPU draws it smaller. The texture coordinate moves in equal steps too, and across a receding wall it should not. A strip of wall near you shows fewer texels than an equally wide strip far away. The GPU gives them the same count, so the bricks stretch where they should shrink. Chapter 5 said that a quad is drawn as two triangles. Equal steps keep a line straight inside each triangle. But the two triangles take different steps, so every mortar line breaks where they meet, at the diagonal of the quad.
 
-The cure is to cut the wall into pieces and to compute the right texture coordinate for every new corner. Inside a small piece the error is small. The wall has to be cut both ways: with vertical strips alone, the edges between columns become straight, but the rows of bricks stay bent. The example cuts it into a square grid:
+The cure is to cut the wall into pieces and to compute the right texture coordinate for every new corner. Inside a small piece the error is small. The wall has to be cut both ways: with vertical strips alone, the edges between columns become straight, but the rows of bricks stay broken. The example cuts it into a square grid:
 
 ```cpp
 --8<-- "examples/affine/affine.cpp:wall"

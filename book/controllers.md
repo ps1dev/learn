@@ -140,9 +140,11 @@ psyqo does this for you. It keeps the previous frame's buttons, and between fram
 
 ## Input lag
 
-Count the frames from a finger going down to the pixel that answers. The pad is polled once per frame, just after vblank. A press one microsecond after that poll waits almost a whole frame to be read; a press just before the poll is read almost at once. The frame you build from it is shown at the next vblank. Then the beam needs up to one more frame to reach the place where the answer is. So between one and three frames pass, 17 to 50 ms at 60 Hz, between the press and the light.
+How many frames pass from the moment a finger goes down to the moment the picture changes? The pad is polled once per frame, just after vblank. A press just before the poll is read almost at once. A press just after it waits almost a whole frame. This program draws directly, with `sendPrimitive`, so the frame it builds from the poll is shown at the next vblank. Then the beam needs up to one more frame to reach the place where the answer is. Together that is between one and three frames, 17 to 50 ms at 60 Hz.
 
-You can't remove these frames, but you can avoid adding more. The BIOS driver, which psyqo's `SimplePad` uses, reads both ports every vblank, so neither pad is staler than the other. `AdvancedPad` is the one that chooses: by default (`PollingMode::Normal`) it polls one port per frame, so the port it skipped is a frame older; `PollingMode::Fast` polls both every frame, at the cost of a second poll's wire time. The example uses fast mode for that reason. Buffering a frame of rendering, or letting a slow callback push past vblank, each add a frame you will feel.
+A program that uses the ordering tables of chapter 5 needs one frame more. It fills a list in one frame, the GPU draws it in the next, and only then is it shown. That makes two to four frames, 33 to 67 ms.
+
+You can't remove these frames, but you can avoid adding more. The BIOS driver, which psyqo's `SimplePad` uses, reads both ports every vblank, so neither pad is staler than the other. `AdvancedPad` is the one that chooses: by default (`PollingMode::Normal`) it polls one port per frame, so the port it skipped is a frame older; `PollingMode::Fast` polls both every frame, at the cost of a second poll's wire time. The example uses fast mode for that reason. And finish each frame before the vblank: a late one shows the answer a frame later.
 
 ## SimplePad and AdvancedPad
 
