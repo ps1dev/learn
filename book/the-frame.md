@@ -212,16 +212,16 @@ What should we expect? A picture can only change at a vblank. If the work takes 
 <figcaption>Four pictures of an NTSC television, with frames that take 243 lines and 343 lines. In the last row, all three flips come while the beam is drawing.</figcaption>
 </figure>
 
-Here is the measurement on an SCPH-5501. The second column is the whole frame, and both are in lines.
+Here is the measurement on an SCPH-5501. Work and frame are in lines. The prediction is 59.8 divided by the number of vblanks that the frame needs.
 
-| Work | Frame | Fits in | Predicted | Measured |
-|---|---|---|---|---|
-| 200 | 242 | 1 vblank | 59.8 | 59.8 |
-| 250 | 305 | 2 | 29.9 | 29.9 |
-| 300 | 342 | 2 | 29.9 | 29.9 |
-| 400 | 443 | 2 | 29.9 | 29.9 |
-| 500 | 555 | 3 | 19.9 | 19.9 |
-| 650 | 693 | 3 | 19.9 | 19.9 |
+| Work | Frame | Predicted | Measured |
+|---|---|---|---|
+| 200 | 242 | 59.8 | 59.8 |
+| 250 | 305 | 29.9 | 29.9 |
+| 300 | 342 | 29.9 | 29.9 |
+| 400 | 443 | 29.9 | 29.9 |
+| 500 | 555 | 19.9 | 19.9 |
+| 650 | 693 | 19.9 | 19.9 |
 
 The SCPH-1001 and the SCPH-7001 gave the same rates.
 
@@ -229,14 +229,14 @@ There is nothing between 59.8 and 29.9. It is a staircase, and the edge is sharp
 
 The same work on the PAL console:
 
-| Work | Frame | Fits in | Predicted | Measured |
-|---|---|---|---|---|
-| 200 | 242 | 1 vblank | 49.8 | 49.8 |
-| 250 | 292 | 1 | 49.8 | 49.8 |
-| 300 | 348 | 2 | 24.9 | 24.9 |
-| 400 | 442 | 2 | 24.9 | 24.9 |
-| 500 | 542 | 2 | 24.9 | 24.9 |
-| 650 | 692 | 3 | 16.6 | 16.6 |
+| Work | Frame | Predicted | Measured |
+|---|---|---|---|
+| 200 | 242 | 49.8 | 49.8 |
+| 250 | 292 | 49.8 | 49.8 |
+| 300 | 348 | 24.9 | 24.9 |
+| 400 | 442 | 24.9 | 24.9 |
+| 500 | 542 | 24.9 | 24.9 |
+| 650 | 692 | 16.6 | 16.6 |
 
 A PAL picture is 314 lines, so the edge comes later. The work of 250 lines that was too long for NTSC fits here, and so does 500 lines in two vblanks. The staircase has the same shape, with wider and lower steps.
 
