@@ -230,7 +230,7 @@ void CardTalkScene::report() {
                               talk.reply[i], talk.cycles[i]);
         }
 
-        // The same frame 16 times, with short pauses.
+        // The first 16 frames, with short pauses.
         static Talk s_again;
         unsigned good = 0;
         uint32_t cycles = 0;

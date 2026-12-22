@@ -20,7 +20,7 @@
 <rect class="d-box d-plain" x="484" y="30" width="32" height="46" rx="2"/>
 <rect class="d-box d-plain" x="518" y="30" width="32" height="46" rx="2"/>
 </g>
-<text class="d-text d-small d-mid d-ink" x="24" y="90">directory</text>
+<text class="d-text d-small d-ink" x="8" y="90">directory</text>
 <text class="d-text d-small d-mid d-ink" x="296" y="90">blocks 1 to 15: one or more per file</text>
 <path class="d-wire" d="M8 108 L8 120 L40 120 L40 108 M8 120 L18 150 M40 120 L542 150"/>
 <text class="d-text d-name" x="8" y="178">Block 0, frame by frame (each frame is 128 bytes, 64 to a block)</text>

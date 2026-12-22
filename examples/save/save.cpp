@@ -1,7 +1,6 @@
 // Saves and loads a small game state on a memory card, with an icon the
-// BIOS shell shows. It keeps two copies with a counter, asks before every
-// write, and refuses an unformatted card unless you confirm. Chapter 12,
-// "Memory cards".
+// BIOS shell shows. It keeps two copies with a counter, and refuses an
+// unformatted card unless you confirm. Chapter 12, "Memory cards".
 
 #include <stdint.h>
 
@@ -28,7 +27,7 @@ struct State {
     uint32_t magic;    // 'L','E','A','R' : this is one of ours.
     uint32_t counter;  // Higher means newer. The load picks the higher.
     int32_t x, y;      // Where the dot was.
-    uint32_t steps;    // How far it has travelled.
+    uint32_t steps;    // How far it has traveled.
     uint32_t check;    // Sum of the words above. Zero if never saved.
 };
 
@@ -52,7 +51,7 @@ const char* const c_names[2] = {"BASLUS-99999LEARN0", "BASLUS-99999LEARN1"};
 const char* const c_title = "LEARN THE PLAYSTATION";
 
 // --8<-- [start:icon]
-// A 16x16 icon: a yellow dot on blue. The palette is 16 BGR555 colours; the
+// A 16x16 icon: a yellow dot on blue. The palette is 16 BGR555 colors. The
 // bitmap is 4 bits per pixel, two pixels per byte, low nibble first.
 void buildIcon(FS::Icon& icon) {
     __builtin_memset(&icon, 0, sizeof(icon));
@@ -97,32 +96,42 @@ bool load(FS& fs, psyqo::GPU& gpu, MC::Port port, State& out) {
 // --8<-- [end:load]
 
 // --8<-- [start:save]
-// Writes the new state to the copy that does NOT hold the newest good save,
-// so the newest good save survives until the write finishes. Then that copy
-// becomes the newest, because it carries the higher counter.
-MC::Error save(FS& fs, psyqo::GPU& gpu, MC::Port port, State state) {
-    State a, b;
-    uint32_t ca = 0, cb = 0;
+// The counter of one copy, or 0 if it holds no good save. A read that fails
+// for another reason, such as a pulled card, is an error: the copy we could
+// not read may be the newest one.
+MC::Error readCounter(FS& fs, psyqo::GPU& gpu, MC::Port port, unsigned copy,
+                      uint32_t& counter) {
+    State s;
     uint32_t len = 0;
-    if (fs.readFileBlocking(gpu, port, c_names[0], &a, sizeof(a), &len) ==
-            MC::Error::OK &&
-        len >= sizeof(a) && isValid(a))
-        ca = a.counter;
-    len = 0;
-    if (fs.readFileBlocking(gpu, port, c_names[1], &b, sizeof(b), &len) ==
-            MC::Error::OK &&
-        len >= sizeof(b) && isValid(b))
-        cb = b.counter;
+    counter = 0;
+    auto error =
+        fs.readFileBlocking(gpu, port, c_names[copy], &s, sizeof(s), &len);
+    if (error == MC::Error::FileNotFound || error == MC::Error::BadData) {
+        return MC::Error::OK;
+    }
+    if (error == MC::Error::OK && len >= sizeof(s) && isValid(s)) {
+        counter = s.counter;
+    }
+    return error;
+}
 
-    unsigned target = ca >= cb ? 1 : 0;  // Overwrite the older copy.
+// Writes the new state over the older copy, with the higher counter.
+MC::Error save(FS& fs, psyqo::GPU& gpu, MC::Port port, State state) {
+    uint32_t counters[2];
+    for (unsigned copy = 0; copy < 2; copy++) {
+        auto error = readCounter(fs, gpu, port, copy, counters[copy]);
+        if (error != MC::Error::OK) return error;
+    }
+
+    unsigned newest = counters[0] >= counters[1] ? 0 : 1;
     state.magic = c_magic;
-    state.counter = (ca > cb ? ca : cb) + 1;
+    state.counter = counters[newest] + 1;
     state.check = checksumOf(state);
 
     FS::Icon icon;
     buildIcon(icon);
-    return fs.writeFileBlocking(gpu, port, c_names[target], c_title, icon,
-                                &state, sizeof(state));
+    return fs.writeFileBlocking(gpu, port, c_names[1 - newest], c_title,
+                                icon, &state, sizeof(state));
 }
 // --8<-- [end:save]
 
@@ -139,9 +148,12 @@ class Save final : public psyqo::Application {
 
 class SaveScene final : public psyqo::Scene {
     void frame() override;
+    void useCard(bool confirmed);
 
   public:
     State m_state = {};
+    unsigned m_saveIn = 0;       // Frames until the card is used.
+    bool m_askedFormat = false;  // The player has seen the question.
     const char* m_message = "Arrows move. X saves, Triangle loads.";
 };
 
@@ -166,6 +178,30 @@ void Save::createScene() {
     pushScene(&scene);
 }
 
+void SaveScene::useCard(bool confirmed) {
+    auto port = MC::Port::Port0;
+    bool asked = m_askedFormat;
+    m_askedFormat = false;
+
+    auto error = app.m_card.probeBlocking(port);
+    if (error == MC::Error::OK) {
+        error = app.m_fs.getCardStateBlocking(app.gpu(), port);
+    }
+    if (error == MC::Error::NotFormatted) {
+        if (!asked || !confirmed) {
+            m_message = "Not formatted. Start + X to format.";
+            m_askedFormat = true;
+            return;
+        }
+        error = app.m_fs.formatBlocking(app.gpu(), port);
+        m_message = "Formatted. Press X again to save.";
+    } else if (error == MC::Error::OK) {
+        error = save(app.m_fs, app.gpu(), port, m_state);
+        m_message = "Saved.";
+    }
+    if (error != MC::Error::OK) m_message = MC::errorMessage(error);
+}
+
 void SaveScene::frame() {
     auto port = MC::Port::Port0;
     auto& pad = app.m_pad;
@@ -181,21 +217,13 @@ void SaveScene::frame() {
 
     static bool s_prevCross = false, s_prevTri = false;
     bool cross = held(Button::Cross), tri = held(Button::Triangle);
-    if (cross && !s_prevCross) {
-        auto card = app.m_card.probeBlocking(port);
-        if (card != MC::Error::OK) {
-            m_message = "No card. Nothing written.";
-        } else if (app.m_fs.getCardStateBlocking(app.gpu(), port) ==
-                   MC::Error::NotFormatted) {
-            m_message = "Card is not formatted. Hold Start to format.";
-            if (held(Button::Start)) {
-                app.m_fs.formatBlocking(app.gpu(), port);
-                m_message = "Formatted. Press X again to save.";
-            }
-        } else {
-            auto e = save(app.m_fs, app.gpu(), port, m_state);
-            m_message = e == MC::Error::OK ? "Saved." : MC::errorMessage(e);
-        }
+    // Saving stops this loop for seconds, so the warning goes on screen
+    // first, and the card is used two frames later.
+    if (m_saveIn && --m_saveIn == 0) {
+        useCard(held(Button::Start));
+    } else if (cross && !s_prevCross && !m_saveIn) {
+        m_message = "Using the card. Do not remove it.";
+        m_saveIn = 2;
     }
     if (tri && !s_prevTri) {
         if (load(app.m_fs, app.gpu(), port, m_state)) {
@@ -233,7 +261,7 @@ void SaveScene::frame() {
                 ramsyscall_printf("no card\n");
                 pcsx_exit(1);
             }
-            // A fresh Redux card is blank, so confirm and format once.
+            // The test owns this card, so it may format it.
             app.m_fs.formatBlocking(app.gpu(), port);
             ramsyscall_printf("formatted\n");
             break;
