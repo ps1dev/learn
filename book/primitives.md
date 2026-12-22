@@ -147,7 +147,7 @@ The same program draws one large triangle, then cuts it into 4, 16 and up to 102
 | 256 | 12 | 28,600 | 18,600 |
 | 1024 | 6 | 73,100 | 44,600 |
 
-The direction is right, but small triangles are cheaper than predicted, by about 30 to 40 cycles each. The prices in the table are for a triangle sent alone to an idle GPU. In a list the next packet is already in the queue, so it seems that part of its setup overlaps with the drawing before it. The console doesn't let us look inside to be sure.
+The direction is right, but small triangles are cheaper than predicted, by roughly 30 to 50 cycles each. The prices in the table are for a triangle sent alone to an idle GPU. In a list the next packet is already in the queue, so it seems that part of its setup overlaps with the drawing before it. The console doesn't let us look inside to be sure.
 
 Two things to remember for your own scenes. Large shapes cost pixels: a flat rectangle over the whole screen takes about 41,000 cycles, so about 13 of those fill the 566,000 cycles of an NTSC frame. Small shapes cost setup, and below about 12 pixels on a side you pay more for the number of triangles than for what they cover.
 
