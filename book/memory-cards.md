@@ -177,7 +177,7 @@ If the card was pulled during a write, one of the files may be damaged. We have 
 
 The checksum of the card doesn't help here. It says that one frame crossed the wire intact. Our state takes three frames. Pull the card after the first of them, and the file may have a new beginning and an old end. Each of its frames is fine by itself, and the card reports no error.
 
-This is what `magic` and `check` are for. `magic` says that the data is ours. `check` is the sum of all the other words, and if the frames come from two different saves, the sum doesn't match:
+This is what `magic` and `check` are for. `magic` says that the data is ours. `check` is computed from all the other words. If the frames come from two different saves, it no longer matches. A plain sum would be weaker: when one word grows by 5 and another shrinks by 5, the sum stays the same. So we multiply at each step, which makes the place of each word count too. A wrong save can still pass by chance, about once in four billion:
 
 ```cpp
 --8<-- "examples/save/save.cpp:valid"

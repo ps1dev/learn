@@ -33,7 +33,7 @@ struct State {
     int32_t x, y;      // Where the dot is.
     uint32_t steps;    // How far it has traveled.
     Spot trail[64];    // Where it has been, one spot every 4 steps.
-    uint32_t check;    // Sum of all the words above.
+    uint32_t check;    // Computed from all the words above.
 };
 // --8<-- [end:state]
 
@@ -43,7 +43,9 @@ constexpr uint32_t c_magic = 0x5241454c;  // "LEAR", little-endian.
 uint32_t checksumOf(const State& s) {
     const uint32_t* w = reinterpret_cast<const uint32_t*>(&s);
     uint32_t sum = 0;
-    for (unsigned i = 0; i < sizeof(State) / 4 - 1; i++) sum += w[i];
+    for (unsigned i = 0; i < sizeof(State) / 4 - 1; i++) {
+        sum = sum * 31 + w[i];
+    }
     return sum;
 }
 
