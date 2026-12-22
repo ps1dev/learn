@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 390" role="img" aria-label="On the left, the PS-EXE file: a 2 KB header, then code and data. On the right, main RAM from top to bottom: the BIOS from 0x80000000, the program's code and data copied to 0x80010000, the globals that start at zero, free memory, and the stack, which begins at 0x801fff00 and grows toward the free memory. An arrow leads from the code and data in the file to the same block in RAM.">
+<defs><marker id="load-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="d-ink" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="d-text d-name" x="4" y="20">The file</text>
+<rect class="d-box d-plain" x="4" y="32" width="170" height="46" rx="2"/>
+<text class="d-text d-mid" x="89" y="60">header, 2 KB</text>
+<rect class="d-box d-fast" x="4" y="78" width="170" height="84" rx="2"/>
+<text class="d-text d-mid" x="89" y="125">code and data</text>
+<text class="d-text d-name" x="390" y="20">Main RAM, 2 MB</text>
+<rect class="d-box d-slow" x="390" y="32" width="166" height="46" rx="2"/>
+<text class="d-text d-mid" x="473" y="60">BIOS, 64 KB</text>
+<rect class="d-box d-fast" x="390" y="78" width="166" height="84" rx="2"/>
+<text class="d-text d-mid" x="473" y="125">code and data</text>
+<rect class="d-box d-plain" x="390" y="162" width="166" height="46" rx="2"/>
+<text class="d-text d-mid" x="473" y="190">zeroed globals</text>
+<rect class="d-box d-open" x="390" y="208" width="166" height="106"/>
+<text class="d-text d-mid" x="473" y="252">free</text>
+<rect class="d-box d-plain" x="390" y="314" width="166" height="46" rx="2"/>
+<text class="d-text d-mid" x="473" y="342">stack</text>
+<path class="d-wire" d="M473 312V276" marker-end="url(#load-arrow)"/>
+<path class="d-wire" d="M178 146H380" marker-end="url(#load-arrow)"/>
+<text class="d-text d-small d-end" x="382" y="46">0x80000000</text>
+<text class="d-text d-small d-end" x="382" y="92">0x80010000</text>
+<text class="d-text d-small d-end" x="382" y="374">0x801fff00</text>
+</svg>
