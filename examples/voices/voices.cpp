@@ -93,9 +93,11 @@ constexpr psyqo::SimplePad::Button c_keys[8] = {
 
 // Returns a voice's current envelope level, 0 to 0x7fff, read straight from
 // the SPU. This is the ENVX register.
+// --8<-- [start:envx]
 uint16_t envelopeOf(unsigned voice) {
     return SPU_VOICES[voice].currentVolume;
 }
+// --8<-- [end:envx]
 
 volatile uint16_t& s_timerCount =
     *reinterpret_cast<volatile uint16_t*>(0xbf801120);
@@ -129,14 +131,16 @@ constexpr unsigned c_demoSteps[8] = {0, 1, 2, 3, 4, 5, 6, 7};
 Voices voices;
 VoicesScene voicesScene;
 
+// --8<-- [start:play]
 void playKey(unsigned voice, uint16_t pitch) {
     psyqo::SPU::ChannelPlaybackConfig config = {};
-    config.sampleRate.value = pitch;
+    config.sampleRate.value = pitch;  // 0x1000 is the rate it was made for.
     config.volumeLeft = 0x3fff;
     config.volumeRight = 0x3fff;
     config.adsr = c_keyAdsr;
     psyqo::SPU::playADPCM(voice, c_toneAddr, config, true);
 }
+// --8<-- [end:play]
 
 }  // namespace
 
@@ -151,9 +155,11 @@ void Voices::prepare() {
 
 void Voices::createScene() {
     m_font.uploadSystemFont(gpu());
-    // Both samples go up once, before anything plays.
+    // --8<-- [start:upload]
+    // Both samples go up to sound RAM once, before anything plays.
     psyqo::SPU::dmaWrite(c_toneAddr, &c_tone, sizeof(c_tone));
     psyqo::SPU::dmaWrite(c_padAddr, &c_pad, sizeof(c_pad));
+    // --8<-- [end:upload]
     m_pad.initialize();
     pushScene(&voicesScene);
 }
@@ -223,6 +229,7 @@ void VoicesScene::frame() {
     }
 #endif
 
+    // --8<-- [start:bars]
     // One bar per key, its height the voice's current envelope level.
     for (unsigned key = 0; key < 8; key++) {
         uint16_t level = envelopeOf(key);
@@ -233,6 +240,7 @@ void VoicesScene::frame() {
         bar.size = {{.x = 24, .y = height}};
         gpu().sendPrimitive(bar);
     }
+    // --8<-- [end:bars]
     voices.m_font.printf(gpu(), {{.x = 16, .y = 212}}, white,
                          "octave %d   L1/R1 shift   Start: pad", m_octave);
 
@@ -270,21 +278,25 @@ void VoicesScene::frame() {
     }
 
     if (s_step == 1) {
-        // Claim 2: a linear attack with shift 12, step 0 takes about 212 ms
-        // to climb from 0 to full. Key the pad voice on with that envelope,
-        // then time how long ENVX takes to reach the top.
+        // Claim 2: a linear attack with shift 11, step 0 steps the envelope
+        // by 7 every sample, so it climbs from 0 to 0x7fff in 0x7fff/7 =
+        // 4681 samples, about 106 ms. Key the pad voice on with that
+        // envelope, then time how long ENVX takes to reach the top.
         psyqo::SPU::ChannelPlaybackConfig config = {};
         config.sampleRate.value = 0x1000;
         config.volumeLeft = config.volumeRight = 0x3fff;
         config.adsr =
-            0x001f'30ff;  // Attack lin, shift 12, step 0; sus max.
+            0x001f'2cff;  // Attack lin, shift 11, step 0; sus max.
         psyqo::SPU::playADPCM(23, c_padAddr, config, true);
 
+        // Interrupts off, or a vblank handler can hide a 16-bit timer wrap
+        // and make the climb look shorter than it is.
         uint16_t atKeyOn = envelopeOf(23);
+        psyqo::Kernel::fastEnterCriticalSection();
         uint32_t cycles = 0;
         uint16_t last = s_timerCount;
         bool rose = false;
-        for (unsigned guard = 0; guard < 4000000u; guard++) {
+        for (unsigned guard = 0; guard < 8000000u; guard++) {
             uint16_t now = s_timerCount;
             cycles += uint16_t(now - last);
             last = now;
@@ -292,14 +304,16 @@ void VoicesScene::frame() {
             if (level > 0) rose = true;
             if (level >= 0x7ff0) break;
         }
+        psyqo::Kernel::fastLeaveCriticalSection();
         unsigned us = cycles * 1000u / 33869u;
-        unsigned predicted = 212290;  // From psx-spx, checked on a console.
+        unsigned predicted = 106140;  // 4681 samples at 44100 Hz.
         ramsyscall_printf("attack: predicted %u us, measured %u us\n",
                           predicted, us);
-        // The real check is the register: it began near zero, rose, and
-        // reached the top over a measurable interval. The exact time is the
-        // chapter's console measurement, not the emulator's.
-        if (atKeyOn < 0x1000 && rose && us > 10000 && us < 2000000) {
+        // The envelope began near zero, rose, and reached the top within a
+        // fifth of the prediction.
+        unsigned low = predicted - predicted / 5;
+        unsigned high = predicted + predicted / 5;
+        if (atKeyOn < 0x1000 && rose && us > low && us < high) {
             BOOK_CI_PASS("voices upload=%u attack=%u",
                          unsigned(sizeof(c_pad)), us);
         }
