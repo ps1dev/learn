@@ -9,15 +9,15 @@ description: What happens between power-on and main, what a picture is on a tele
 
 Here is a small experiment. A program does some pretend work for each picture it shows, and we can turn the amount up and down. On an NTSC console, one that shows about 60 pictures a second, a picture lasts 263 lines of the television's beam. We set the work, drawing included, to 242 lines. It fits, and the console shows 59.8 pictures a second.
 
-Now we add 50 lines of work. That is 11% more than fits. How many pictures a second do we get?
+Now we add 50 lines of work. The frame is a little more than 10% too long. How many pictures a second do we get?
 
-You might expect about 10% fewer. The answer is 29.9, half of what we had. There is also a second answer, 53.2, and that one comes with a broken picture. This chapter explains both. First we need to know how your program got to run at all.
+You might expect about 10% fewer. The answer is 29.9, half of what we had. There is also a second answer, 53.2, and that one comes with a broken picture. By the end of this chapter you will be able to choose between them. First we need to know how your program got to run at all.
 
 ## From power-on to your program
 
 When you switch the console on, the CPU starts reading instructions [at address `0xbfc00000`](https://psx-spx.consoledev.net/dev/ps1/cpu/cpuspecifications/#exception-vectors-depending-on-bev-bit-in-sr-register). Chapter 1's map tells you what is there: the BIOS ROM, seen through the uncached copy of memory.
 
-The BIOS does [four things](https://psx-spx.consoledev.net/dev/ps1/kernelbios/overview/) that matter to you.
+The [BIOS](https://psx-spx.consoledev.net/dev/ps1/kernelbios/overview/) does four things that matter to you.
 
 1. It copies parts of itself into the first 64 KB of RAM. They stay there while your game runs, and offer functions that your program can call.
 2. It shows the Sony intro, and checks that the disc is a licensed one for the console's region.
@@ -33,7 +33,7 @@ EVENT = 10
 STACK = 801FFF00
 ```
 
-`BOOT` is the file to run. The `;1` is a version number that every file on such a disc has. The next two lines say how many threads and events the BIOS should make room for, in hexadecimal. `STACK` is the address where the stack starts. The stack is the memory where functions keep their return addresses and the local variables that don't fit in registers.
+`BOOT` is the file to run. The `;1` is a version number that every file on such a disc has. The next two lines are the sizes of two tables that the BIOS keeps for its own functions. Our programs hardly use those functions, so the usual values will do. All the numbers are hexadecimal: `EVENT = 10` means 16. `STACK` is the address where the stack starts. The stack is the memory where functions keep their return addresses and the local variables that don't fit in registers.
 
 ### The PS-EXE file
 
@@ -44,9 +44,9 @@ A PlayStation program is a [PS-EXE](https://psx-spx.consoledev.net/dev/ps1/cdr/c
 | `0x10` | At which address does the program start? | `0x80010000` |
 | `0x18` | Where in RAM does it go? | `0x80010000` |
 | `0x1c` | How many bytes are there to load? | a multiple of 2048 |
-| `0x30` | Where does the stack start? | near the end of RAM |
+| `0x30` | Where does the stack start? (`STACK` wins if there is one) | near the end of RAM |
 
-There is nothing else to loading a program. The BIOS copies the bytes to the address and jumps. It doesn't move the program to a free place, because everything after the BIOS's 64 KB is free.
+The BIOS copies the bytes to the address, sets the stack pointer, and jumps. It never has to look for a free place, because at that point everything after its own 64 KB is free.
 
 <figure markdown="0">
 --8<-- "loading.svg"
@@ -57,7 +57,7 @@ The drive delivers [150 sectors a second](https://psx-spx.consoledev.net/dev/ps1
 
 ### Before main
 
-The first instruction of your program isn't in `main`. It belongs to a few lines of assembly called **crt0**, short for "C runtime, part zero", which the linker puts at `0x80010000`. They prepare what C++ takes for granted:
+The first instruction of your program isn't in `main`. It belongs to **crt0**, short for "C runtime, part zero": a few lines of assembly and a small C function, which the linker puts at `0x80010000`. They prepare what C++ takes for granted:
 
 - They write zeros over the global variables that start at zero. Those aren't in the file, because storing thousands of zeros on a disc would be a waste of loading time.
 - They run the constructors of your global objects, one by one.
@@ -85,7 +85,7 @@ Every `main` in this book has the same single line, `return frames.run();` or it
 
 The scenes are kept on a stack, and only the top one is active. To pause a game, you push a pause scene. When you pop it, the game underneath gets `start` again, with an argument that says it is being resumed.
 
-The first two methods we need are the same in every example so far:
+`prepare` and `createScene` are almost the same in every example so far:
 
 ```cpp
 --8<-- "examples/frames/frames.cpp:prepare"
@@ -97,18 +97,18 @@ The program `boot` writes down the time each of these calls happens. These are t
 |---|---|---|---|
 | first constructor | `main` | 7,856 | the other constructors |
 | `main` | `prepare` | 629,208 | psyqo resets the sound chip, DMA and interrupts, and prints a greeting |
-| `prepare` | `Application::start` | 271,584 | our `prepare` sets up the GPU and clears VRAM |
+| `prepare` | `Application::start` | 271,584 | our `prepare` calls `gpu().initialize`, which also clears VRAM |
 | `Application::start` | `createScene` | 1,560 | |
 | `createScene` | `Scene::start` | 454,864 | our `createScene` unpacks the font and sends it to VRAM |
 | `Scene::start` | first `frame` | 2,216 | |
 
-The greeting is text for the developer. On this console it left over a serial cable. The three lines have about 100 characters, and printing one line of that length took 128,448 cycles, so some of the second row is due to that.
+The greeting is text for the developer. On this console it left over a serial cable. The three lines have about 100 characters, and printing one line of that length took 128,448 cycles. That is about a fifth of the second row.
 
 All together it makes 1.37 million cycles, 40 milliseconds. You will never notice them. What you wait for when you start a game is the BIOS's intro and the disc.
 
 ## What a picture is
 
-A picture never exists on the screen as a whole.
+
 
 A television of the PlayStation's time has a tube with a beam that lights one spot of the screen. The beam runs from left to right and draws a line. It jumps back, moves down a little, and draws the next one. When it reaches the bottom, it goes back to the top and starts over. The console has to deliver the color of each spot at the moment the beam is there. So the GPU reads your picture out of VRAM line by line, all the time, at the speed of the television.
 
@@ -116,7 +116,7 @@ Two short breaks are part of this. After each line, while the beam jumps back, t
 
 <figure markdown="0">
 --8<-- "picture.svg"
-<figcaption>One picture, counted in lines, for the 240-line mode this book uses. The interrupt comes at the last visible line.</figcaption>
+<figcaption>One picture, counted in lines, for the 240-line mode this book uses. The interrupt comes right after the last line of the picture, where the blank begins.</figcaption>
 </figure>
 
 ### Why 50 or 60
@@ -146,15 +146,15 @@ Here is what the consoles say. The three NTSC models we tried, SCPH-1001, 5501 a
 | CPU cycles per picture | 566,107 | 680,595 |
 | Pictures per second | 59.82 | 49.76 |
 
-So "50 Hz" and "60 Hz" are both rounded up a little.[^interlace] The names are fine for talking. If you need a clock that is right after an hour, remember that they are off by 0.3% and 0.5%.
+So "50 Hz" and "60 Hz" are both rounded up a little.[^interlace] If you need a clock that is right after an hour, remember that they are off by 0.3% and 0.5%.
 
 [^interlace]: The modes with 480 lines work with half pictures of two different lengths, and come out at [59.94 and 50.00 Hz](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-refresh-rates).
 
-How does the program know where it is? `VideoMode::AUTO`, in `prepare`, looks at the [version text in the BIOS ROM](https://psx-spx.consoledev.net/dev/ps1/kernelbios/versions/#bootmenuintro-versions). It ends with a letter for the region, and `E` stands for Europe. psyqo then sets the GPU to PAL, and `getRefreshRate()` returns 50. In every other case it is NTSC and 60. You could also ask for one or the other by name, but the television may not show it, and [on at least one SCPH-1001](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#horizontal-timings) selecting PAL stops the video signal altogether. Leave it on `AUTO`.
+How does the program know where it is? `VideoMode::AUTO`, in `prepare`, looks at the [version text in the BIOS ROM](https://psx-spx.consoledev.net/dev/ps1/kernelbios/versions/#bootmenuintro-versions). It ends with a letter for the region, and `E` stands for Europe. psyqo then sets the GPU to PAL, and `getRefreshRate()` returns 50. In every other case it is NTSC and 60. You could also ask for one or the other by name, but the television may not show it, and [on at least one SCPH-1001](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#horizontal-timings) selecting PAL stops the vblanks too, so a program that waits for one waits forever. Leave it on `AUTO`.
 
 ## The clock of the game
 
-The vblank is the best moment to change the picture. The beam is busy going back to the top, so nobody can see the change happen.
+The vblank is the best moment to change the picture. No part of the picture is being drawn then, so nobody can see the change happen.
 
 That is why games keep two pictures in VRAM. The GPU shows one while you draw the other. In the vblank they trade places. This is **double buffering**, and chapter 4 shows where the two live. For now, one fact is enough: trading them is one write to a GPU register that says where in VRAM the shown picture starts. It costs next to nothing.
 
@@ -175,7 +175,7 @@ while (true) {
 
 If your `frame` is done early, `flip()` waits for the vblank, and your method runs once per picture. The console does the timekeeping for you.
 
-Look at the first condition again, though. It says that a vblank **has happened** since the last flip. It doesn't say that one is happening now. We'll come back to this.
+Look at the first condition again, though. It asks whether a vblank **has happened** since the last flip. One that is long over counts too.
 
 ## The budget
 
@@ -197,7 +197,7 @@ Its `frame` method measures itself with the same counter:
 
 ### Missing the vblank
 
-Begin with `m_wait` on. The function it calls is short:
+The program starts with `m_wait` off. Press Cross once, so that the last line on the screen reads "wait for vblank". The function that `m_wait` turns on is short:
 
 ```cpp
 --8<-- "examples/budget/budget.cpp:wait"
@@ -225,7 +225,7 @@ Here is the measurement on an SCPH-5501. Work and frame are in lines. The predic
 
 The SCPH-1001 and the SCPH-7001 gave the same rates.
 
-There is nothing between 59.8 and 29.9. It is a staircase, and the edge is sharp. At 263 lines you fall from one step to the next. A frame of 305 lines and one of 443 look the same to the player, and the first spends 221 lines on waiting.
+There is nothing between 59.8 and 29.9. The rate falls in steps, and the first edge is at 263 lines. A frame of 305 lines and one of 443 look the same to the player, and the first spends 221 lines on waiting.
 
 The same work on the PAL console:
 
@@ -238,26 +238,26 @@ The same work on the PAL console:
 | 500 | 542 | 24.9 | 24.9 |
 | 650 | 692 | 16.6 | 16.6 |
 
-A PAL picture is 314 lines, so the edge comes later. The work of 250 lines that was too long for NTSC fits here, and so does 500 lines in two vblanks. The staircase has the same shape, with wider and lower steps.
+A PAL picture is 314 lines, so the edge comes later. The work of 250 lines that was too long for NTSC fits here, and so does 500 lines in two vblanks. The steps are wider and lower.
 
-This has two practical results. If a frame takes 443 lines, making it 100 lines faster changes nothing that anybody can see. If it takes 280, saving 30 lines doubles the rate. And a game that is sometimes above the edge and sometimes below jumps between the two rates, and players see the stutter. Many games are built for 30 pictures a second from the start, and have two vblanks to spend on each.
+This has two practical results. If a frame takes 443 lines, making it 100 lines faster changes nothing that anybody can see. If it takes 280, saving 30 lines doubles the rate. And a game that is sometimes above the edge and sometimes below jumps between the two rates, and players see the stutter. A steady 30 looks better than that. To hold it, wait until two vblanks have passed since the last flip, also when the work was done in one, and spend the second one on a richer scene.
 
 ### What flip() does by itself
 
-Now press Cross, so that nothing but `flip()` ends the frame. Work that fits behaves as before. Work that doesn't gives this on the SCPH-5501, in pictures per second:
+Press Cross again, so that nothing but `flip()` ends the frame. Work that fits behaves as before. Work that doesn't gives this on the SCPH-5501, in pictures per second:
 
-| Work | Waiting | `flip()` alone |
-|---|---|---|
-| 200 | 59.8 | 59.8 |
-| 250 | 29.9 | 53.2 |
-| 300 | 29.9 | 45.5 |
-| 400 | 29.9 | 35.4 |
-| 500 | 19.9 | 28.9 |
-| 650 | 19.9 | 22.6 |
+| Work | Frame | Waiting | `flip()` alone |
+|---|---|---|---|
+| 200 | 242 | 59.8 | 59.8 |
+| 250 | 294 | 29.9 | 53.2 |
+| 300 | 345 | 29.9 | 45.5 |
+| 400 | 444 | 29.9 | 35.4 |
+| 500 | 544 | 19.9 | 28.9 |
+| 650 | 697 | 19.9 | 22.6 |
 
-Now the rate falls smoothly. Recall the condition: a vblank has happened since the last flip. When the work is too long, that is already true when `flip()` looks, so it doesn't wait. It trades the pictures at once, wherever the beam is.
+Now the rate falls smoothly: a frame of 345 lines takes 345 lines. The reason is in `flip()`'s condition, that a vblank has happened since the last flip. When the work is too long, that is already true when `flip()` looks, so it doesn't wait. It trades the pictures at once, wherever the beam is.
 
-The GPU doesn't wait either. We checked this on the consoles by moving the start of the shown picture while the beam was in the middle of the screen, and watching a [status bit](https://psx-spx.consoledev.net/dev/ps1/gpu/status-register/#0x1f801814-gp1-gpu-status-register-when-read) that tells odd rows of VRAM from even ones. The new start counted from the very next line.
+The GPU doesn't wait either. We checked this on all four consoles by moving the start of the shown picture while the beam was in the middle of the screen, and watching a [status bit](https://psx-spx.consoledev.net/dev/ps1/gpu/status-register/#0x1f801814-gp1-gpu-status-register-when-read) that tells odd rows of VRAM from even ones. The new start counted from the very next line.
 
 So the beam draws the top of the screen from the old frame, and the rest from the new one. Where they meet, everything that moves is cut in two. This is called **tearing**:
 
@@ -266,11 +266,11 @@ So the beam draws the top of the screen from the old frame, and the rest from th
 <figcaption>A torn picture on a real console (SCPH-7001), with 300 lines of work and flip() alone. The gray bar is a plain rectangle. The part above the cut belongs to the old frame, the part below to the new one.</figcaption>
 </figure>
 
-Which one should you use? If you do nothing, you get the second behavior. It shows more frames, and in a scene with little sideways motion you may never notice the cut. The wait gives whole pictures, and pays for them with time. The function is five lines, so you can try both on your own game. The best answer is to stay within the budget, and then they are the same.
+Which one should you use? If you do nothing, you get the second behavior. It shows more frames, and in a scene with little sideways motion you may never notice the cut. The wait gives whole pictures, and pays for them with time. The function is five lines, so you can try both on your own game. Within the budget, both behave the same.
 
 ## Moving at the same speed everywhere
 
-The program also moves two squares. The orange one gets 2 pixels in each call of `frame`. On an NTSC console at full rate, that is about 120 pixels a second. What does it do on a PAL console? There it is called 50 times a second, so it moves 100 pixels. The whole game is a sixth slower. And when the work gets too long, it loses half of its speed on any console.
+The program also moves two squares. The orange one gets 2 pixels in each call of `frame`. On an NTSC console at full rate, that is about 120 pixels a second. What does it do on a PAL console? There it is called 50 times a second, so it moves 100 pixels. The whole game is a sixth slower. And when a frame misses its vblank and waits for the next, the square loses half of its speed on any console.
 
 The cure is to ask how much time has passed, and move by that much. The vblank counter is a clock that you already have. `getFrameCount()` returns its value at the last flip. The difference from the call before is `passed`, in the `frame` method above. It is 1 when all is well, and 2 after a missed vblank.
 
@@ -288,9 +288,9 @@ Then we want `120 * passed / rate` pixels. On PAL that is 2.4 for one vblank. If
 
 On PAL, the square is now at pixel 2, 4, 7, 9 and 12 after five calls. The steps differ by one pixel, and the speed is right. Counting in small units is an idea you will see again in chapter 8.
 
-We let both squares run for 12 calls, with 300 lines of work and waiting for the vblank:
+We let both squares run for 12 calls, with 300 lines of work and waiting for the vblank, and turned the distances into speeds:
 
-| This frame | "2 pixels per call" | "120 pixels per second" |
+| Console | "2 pixels per call" | "120 pixels per second" |
 |---|---|---|
 | NTSC, 29.9 pictures a second | 60 px/s | 120 px/s |
 | PAL, 24.9 pictures a second | 50 px/s | 120 px/s |
@@ -302,7 +302,7 @@ Two warnings about `passed`:
 - **Limit it.** If you load something for three seconds inside a frame, the next `passed` is 180, and everything jumps by three seconds of motion, perhaps through a wall. Cut it off at 4 or so.
 - **A larger step isn't the same as two small ones** for motion that bends, such as a jump with gravity. If it has to be the same, call your update function `passed` times, with a fixed step in each. That costs time again, so it only helps if the drawing is what makes your frames long.
 
-Many PAL games of the time did neither, and that is why they ran slower than their NTSC versions, with black bars above and below. The drawing of the two pictures shows where the bars come from. A PAL television has room for [about 288 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/display-control-commands-gp1/#gp107h-vertical-display-range-on-screen), and a 240-line picture doesn't fill them.
+PAL has one more difference that you can see. Its television has room for [about 288 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/display-control-commands-gp1/#gp107h-vertical-display-range-on-screen), so a 240-line picture leaves 48 of them black, above and below. If you have played the PAL version of an NTSC game, you may remember both: the bars, and everything moving a sixth slower.
 
 ## Running it
 
@@ -311,23 +311,23 @@ Many PAL games of the time did neither, and that is why they ran slower than the
 <figcaption>The boot program on a real console (SCPH-7001). The numbers change a little from run to run, so they aren't exactly those of the table.</figcaption>
 </figure>
 
-Download [frames](/play/frames.ps-exe), [boot](/play/boot.ps-exe) and [budget](/play/budget.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/frames) [three](https://github.com/ps1dev/learn/tree/main/examples/boot) [sources](https://github.com/ps1dev/learn/tree/main/examples/budget). In `budget`, hold Up until the bar passes the first mark, and then press Cross a few times. Watch the tall gray bar and the squares. An emulator gets the staircase right, so you can explore this one without a console. Its cycle counts are still approximate, and it may not show the tear.
+Download [frames](/play/frames.ps-exe), [boot](/play/boot.ps-exe) and [budget](/play/budget.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/frames) [three](https://github.com/ps1dev/learn/tree/main/examples/boot) [sources](https://github.com/ps1dev/learn/tree/main/examples/budget). In `budget`, hold Up until the horizontal gauge passes its first mark, which is one picture's time, and then press Cross a few times. Watch the tall gray bar and the two squares. An emulator shows the steps too, so you can explore this one without a console. Its cycle counts are still approximate, and it may not show the tear.
 
 ## Try it
 
-1. In `budget`, with the wait on, we set the work to 250 lines. How many pictures a second does an NTSC console show, and how many a PAL one?
+1. In `budget`, with the wait on, we set the work to 450 lines. How many pictures a second does an NTSC console show, and how many a PAL one?
 2. Add `uint8_t buffer[100000];` as a global variable to `frames`, and use it somewhere. How much larger does the `.ps-exe` get? What if you write `= {1}` after it?
-3. A door in your game takes 90 calls of `frame` to open. How long is that on each kind of console? Rewrite it so that it takes 1.5 seconds on both.
+3. A door in your game takes 90 calls of `frame` to open. How long is that on each kind of console, if no vblank is missed? Rewrite it so that it takes 1.5 seconds on both.
 4. With the wait on, what is the largest work that still gives 59.8 pictures a second on an NTSC console? Work it out before you try.
 
 ??? question "Answers"
 
-    **1.** With the drawing, we measured frames of 292 to 305 lines. That is more than 263 and less than 314. So NTSC shows 29.9 and PAL 49.8. For this frame, the "slow" console is the faster one.
+    **1.** The drawing adds 40 to 55 lines, so the frame takes 490 to 505. Two vblanks are 526 lines on NTSC and 628 on PAL, and it fits both: 29.9 and 24.9.
 
     **2.** Not at all. crt0 fills the buffer with zeros, so the file doesn't contain it. With `= {1}`, one byte isn't zero, and the whole array has to be in the file. Ours went from 26,624 bytes to 126,976. That is 49 more sectors, about a third of a second of loading.
 
-    **3.** 90 calls take 1.5 seconds on NTSC and 1.8 on PAL, if no vblank is missed. Add up `passed`, and the door is open when the sum reaches `rate * 3 / 2`: 90 on NTSC, 75 on PAL.
+    **3.** 90 calls take 1.5 seconds on NTSC and 1.8 on PAL. Add up `passed`, and the door is open when the sum reaches `rate * 3 / 2`: 90 on NTSC, 75 on PAL.
 
-    **4.** The budget is 263 lines, and the rest of the frame takes about 43, so about 220. We tried it in small steps on an SCPH-1001. With 212 lines of work the frame was 254 lines and held 59.8; with 214 it was 263, missed the vblank, and fell to 29.9. So about 210 is the most, and the drawing doesn't take the same time in every frame, so leave some room below the edge.
+    **4.** The budget is 263 lines, and the rest of the frame takes 40 to 55, so the edge is somewhere between 208 and 223. We tried it in small steps on an SCPH-1001. With 212 lines of work the frame took 254 lines and the rate was 59.8. With 214 it took 263, missed the vblank, and the rate fell to 29.9.
 
 You know now when a picture has to be ready. The next chapter is about where it is kept: how VRAM is laid out, and where to put the two pictures that trade places.
