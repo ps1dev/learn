@@ -11,7 +11,7 @@ Take a program that draws 24 cards on a dark background, 60 times a second, movi
 
 <figure class="book-screen" markdown="0">
 <img src="../img/vram-one.png" width="720" height="540" alt="A row of overlapping colored cards. Their top edges go down like a staircase from left to right, and the upper right of the picture is empty.">
-<figcaption>All the cards have the same height, and start at the top of the screen (SCPH-7001).</figcaption>
+<figcaption>The tops of the cards descend in a staircase, and the upper right stays empty (SCPH-7001).</figcaption>
 </figure>
 
 Every card is 200 pixels high. Yet the ones on the right seem to have lost their tops, more and more of them, in a neat staircase. To explain this picture, and to fix it, we need to know where pictures live and how they get to the screen.
@@ -57,7 +57,7 @@ Commands that control the display go to the GPU's second register. They are call
 --8<-- "examples/vrammap/vrammap.cpp:show"
 ```
 
-One store to one register, and the television shows another part of VRAM. No pixel is copied. The fix for our staircase will be this one store.
+One store to one register, and the television shows another part of VRAM. No pixel is copied.
 
 The size of the display area comes from the video mode, [GP1(08h)](https://psx-spx.consoledev.net/dev/ps1/gpu/display-control-commands-gp1/#gp108h-display-mode). It offers five widths, 256, 320, 368, 512 and 640 pixels, and two heights, 240 and 480 lines. Every width fills about the same width of the television. More pixels means narrower pixels.
 
@@ -77,9 +77,9 @@ Drawing commands go to the GPU's first register, and are called GP0. Three of th
 --8<-- "examples/vrammap/vrammap.cpp:drawInto"
 ```
 
-The first two set [the corners](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e3h-set-drawing-area-top-left-x1y1). Pixels outside are cut off, which is called **clipping**. You can draw something half off the screen, and the rest won't spill into your textures. The hardware wants the last cell inside the area, 319 for a width of 320. psyqo's `DrawingAreaEnd` subtracts the 1 for you.
+The first two set [the corners](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e3h-set-drawing-area-top-left-x1y1). Pixels outside are cut off, which is called **clipping**. psyqo names this rectangle a **scissor**, the common name for a clipping rectangle, which is what the code above declares with `Prim::Scissor`. You can draw something half off the screen, and the rest won't spill into your textures. The hardware wants the last cell inside the area, 319 for a width of 320. psyqo's `DrawingAreaEnd` subtracts the 1 for you.
 
-The third is [the drawing offset](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e5h-set-drawing-offset-xy). The GPU adds it to the coordinates of everything you draw. With an offset of (0, 256), a rectangle at (10, 20) lands in the cells from (10, 276) on. So your drawing code can always count from the corner of its own picture, wherever that picture is on the sheet.
+The third is [the drawing offset](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e5h-set-drawing-offset-xy). The GPU adds it to the coordinates of everything you draw. With an offset of (0, 256), a rectangle at (10, 20) is drawn into the cells from (10, 276) on. So your drawing code can always count from the corner of its own picture, wherever that picture is on the sheet.
 
 Some commands ignore all three. Filling a rectangle quickly, copying a piece of VRAM, and sending or reading pixels take [absolute VRAM coordinates](https://psx-spx.consoledev.net/dev/ps1/gpu/memory-transfer-commands/#notes), and don't clip. In psyqo those are `Prim::FastFill` and `uploadToVRAM`. A wrong number there can damage any part of the sheet.
 
@@ -93,31 +93,31 @@ Now back to the cards. The program uses one framebuffer, and shows it while draw
 
 The television draws the picture line by line, from top to bottom, and the GPU reads each line from VRAM at the moment it is needed. An NTSC picture takes [263 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-video-timings). Of these, 240 are visible. The other 23 are the vertical blank, and that is when our drawing starts.
 
-How fast is the drawing? psx-spx has [measured the GPU](https://psx-spx.consoledev.net/dev/ps1/gpu/drawing-timings/#v2-gpu-scph-1001-scph-7001): a plain rectangle costs 50 cycles, plus 2 per row, plus 0.53 per pixel. One line of the television lasts 2152.5 cycles. So:
+How fast is the drawing? psx-spx has [measured the GPU](https://psx-spx.consoledev.net/dev/ps1/gpu/drawing-timings/#v2-gpu-scph-1001-scph-7001): a plain rectangle costs 50 cycles, plus 2 per row, plus 0.53 per pixel. One line of the television lasts [2152.5 cycles](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#video-clock). So:
 
 - The background is 320 by 240 pixels, about 41,200 cycles or 19 lines. It is done before the visible part begins.
 - A card is 90 by 200 pixels, about 10,000 cycles or 4.6 lines. All 24 take 111 lines.
 
 The total is 130 lines, half a frame. The program measures its own time, and an SCPH-1001, an SCPH-5501 and an SCPH-7001 all say 130.
 
-A PAL console, an SCPH-9002, says 126. Its picture has [314 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-video-timings), so the vertical blank is longer and the staircase is shorter there. The numbers below are for NTSC.
+A PAL console, an SCPH-9002, draws the same cards in about the same time, 126 lines. Its picture has [314 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-video-timings), and psyqo still shows 240 of them, so its vertical blank runs 74 lines where NTSC's is 23. The longer blank covers more of the staircase, so there it looks shorter. The numbers below are for NTSC.
 
-So the drawing takes much less than a frame, and the picture is still wrong. The television has started reading while we are still drawing. When it shows the first line, only the first card is there. Each next card arrives 4.6 lines later, so each next card has lost about that much more of its top. By our sums, the GPU starts the last one 126 lines after the beginning of the blank, when the television is at line 103 of the picture. Look at the picture again and measure: the steps are 4.6 lines high on average, and the last card begins at line 106.
+So the drawing takes much less than a frame, and the picture is still wrong. The television has started reading while we are still drawing. When it shows the first line, only the first card is there. Each next card arrives 4.6 lines later, so each next card has lost about that much more of its top. By our sums, the GPU starts the last one 126 lines after the beginning of the blank, when the television is at line 103 of the picture. Look at the picture again and measure: the steps are 4.6 lines high on average, and the last card begins at line 106. Our 4.6 lines a card is an average, so the computed line and the measured one differ by three.
 
-This defect is called **tearing**. One picture on the screen is made of two moments. Here it stands still, because the program does the same work in every frame. In a game the amount of work changes, and the tear jumps up and down or flickers.
+This is the **tearing** of chapter 3, one picture on the screen made of two moments. Chapter 3 showed it as a single clean cut between two whole frames. Our single buffer is drawn while it is shown, so the seam runs down the whole picture as a staircase. It stands still because the program does the same work in every frame. In a game the amount of work changes, and the tear jumps up and down or flickers.
 
 Could we draw everything during the vertical blank? It lasts 23 lines, about 49,500 cycles. The background can be made cheaper: the GPU has a [fast fill](https://psx-spx.consoledev.net/dev/ps1/gpu/drawing-timings/#v2-gpu-scph-1001-scph-7001) that needs only about 7,400 cycles for it. That leaves room for four cards. We have 24.
 
 ## Two buffers
 
-The fix is to never show a picture that isn't finished. We take two framebuffers. While the television shows one, we draw into the other. At the next vertical blank they exchange roles.
+Chapter 3 named the fix double buffering. You keep two framebuffers, show one while you draw the other, and trade them at the vertical blank, where no one can see the change. Chapter 3 showed why the trade is cheap: one store to GP1(05h), and new values for the drawing area.
 
 <figure markdown="0">
 --8<-- "two-buffers.svg"
 <figcaption>Each buffer is drawn during one picture and shown during the next.</figcaption>
 </figure>
 
-This is **double buffering**. The exchange costs one store to GP1(05h), and new values for the drawing area. It has two prices. The second buffer takes another 150 KB of VRAM. And what you draw is seen one picture later, a sixtieth of a second.
+For this chapter the cost that matters is room. The second buffer takes another 150 KB of VRAM. What you draw is shown one picture later, a sixtieth of a second.
 
 psyqo does this for you. When your `frame` method returns, it waits for the vertical blank, exchanges the buffers, and calls `frame` again. The code becomes shorter:
 
@@ -175,7 +175,7 @@ psyqo sees that a vertical blank has begun, and exchanges at once, while the scr
 
 ## Choosing a resolution
 
-You now have what you need to plan a sheet. The question is always the same: after the buffers, what is left for textures?
+You now have what you need to plan a sheet. After the buffers, what is left for textures?
 
 Take 320 by 240. Each buffer is 320 × 240 × 2 bytes, 150 KB. Two of them are 300 KB, and 724 KB are free. Of those, 704 KB are the 704 full columns on the right, and 20 KB are the two strips. A texture block of 256 by 256 pixels with 16 colors [takes 32 KB](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-bitmaps), so 22 of them fit in the columns.
 
@@ -214,7 +214,7 @@ A buffer of 480 lines nearly fills the height of the sheet. A second one can onl
 
 There is a way to live with one. Half of the lines are not being shown at any moment. By default the GPU, in this mode, [skips the lines of the half being shown](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#draw-to-display-enable) when it draws. So the picture is its own second buffer. This is what psyqo does when you choose `Interlace::INTERLACED`: one buffer at (0, 0), at every width.
 
-It comes with a hard condition. Each frame draws only half of the lines, so you must draw the whole scene again for every picture, 60 times a second. When a frame is late, one half shows an old moment and the other a new one. So 480 lines suit a title screen or a menu, where a frame is cheap, better than action.
+Each frame draws only half of the lines, so you must draw the whole scene again for every picture, 60 times a second. When a frame is late, one half shows an old moment and the other a new one. So 480 lines suit a title screen or a menu, where a frame is cheap.
 
 ## Seeing all of it
 
@@ -231,7 +231,7 @@ The display area can start anywhere, so nothing stops us from showing the parts 
 
 Run it and follow the tour. First you leave the buffers and cross the free space. The program has covered it with squares of 64 by 64 cells, each with its coordinates in it. In the bottom right corner comes the font. It looks like noise with narrow shapes in it, because it is stored with 4 bits per pixel, and the screen shows each group of four as one color. Then you come back along the bottom, and meet the second buffer. The cards keep moving in both buffers, but only every other picture, since each one is drawn every second time.
 
-The program drew those squares with `gpu().disableScissor()`, which makes all of VRAM the drawing area and sets the offset to zero. "Scissor" is the common name for the clipping rectangle.
+The program drew those squares with `gpu().disableScissor()`, which makes all of VRAM the drawing area and sets the offset to zero.
 
 The last part shows the entire sheet at once. The GPU can use any part of VRAM as a texture, including the picture on the screen:
 
@@ -283,7 +283,7 @@ Download [vrammap](/play/vrammap.ps-exe) or build it from [its source](https://g
 1. Draw the map of a game that runs at 512 by 240 with two buffers, where psyqo's font has to stay. How many blocks of 64 by 256 cells are completely free?
 2. In the first part of the program, the cards are drawn from left to right. Predict what the television shows if they are drawn from right to left. Then try it.
 3. A program sends `Prim::FastFill` with a rectangle at (0, 0), 320 by 240, at the start of each frame, in place of `gpu().clear()`. What do you see?
-4. PAL televisions show more lines, and [many PAL games use 256 of them](https://psx-spx.consoledev.net/dev/ps1/gpu/display-control-commands-gp1/#gp107h-vertical-display-range-on-screen). psyqo always sets up 240. Suppose you change the display range and the drawing area yourself, and keep psyqo's two starting points. Does it fit? What did you lose?
+4. PAL televisions show more lines, and [many PAL games use 256 of them](https://psx-spx.consoledev.net/dev/ps1/gpu/display-control-commands-gp1/#gp107h-vertical-display-range-on-screen). psyqo always sets up 240. Suppose you change the display range and the drawing area yourself, keep psyqo's two starting points, and stay with this book's 320-wide buffers. Does it fit? What did you lose?
 
 ??? question "Answers"
 
@@ -293,6 +293,6 @@ Download [vrammap](/play/vrammap.ps-exe) or build it from [its source](https://g
 
     **3.** The fill takes absolute coordinates, so it always clears the first buffer. In every other frame, that is the buffer about to be shown. The fill ends during the vertical blank, so the television shows an empty background. The second buffer is never cleared, and each frame is drawn on top of the older ones in it. You see the two in turn, 30 times a second: a flickering picture where moving things leave trails.
 
-    **4.** It fits exactly. The first buffer covers rows 0 to 255 and the second rows 256 to 511. You lose the two strips, 20 KB, and the palettes must go into the columns on the right.
+    **4.** It fits exactly. The first buffer covers rows 0 to 255 and the second rows 256 to 511. You lose the two strips, 20 KB at 320 wide, and the palettes must go into the columns on the right.
 
 We have drawn everything so far by sending rectangles to the GPU one by one, and waiting. The next chapter looks at the commands themselves, and hands them over in one batch.
