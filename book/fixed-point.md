@@ -254,4 +254,4 @@ Download [precision](/play/precision.ps-exe), [drift](/play/drift.ps-exe), [divi
 
     **5.** A 6.10 number has range `±32` and steps by `1/1024`. The spiral reaches about 29 units, so it does not overflow. Its step is far finer than one unit, so it does not freeze at the start the way 12.4 does. It should track the reference closely, finer than 8.8 and with no overflow. 
 
-The next chapter leaves arithmetic for the disc: how the CD-ROM drive loads your levels and music while the frames keep running.
+The next chapter leaves arithmetic for the disc: how the CD-ROM drive loads your levels while the frames keep running.
