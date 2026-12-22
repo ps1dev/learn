@@ -108,7 +108,7 @@ class LitCubeScene final : public psyqo::Scene {
     unsigned m_drawn = 0;
     psyqo::Vertex m_screen;
     uint32_t m_depth = 0;
-    psyqo::Angle m_spin = 0.0_pi;
+    psyqo::Angle m_spin = 2.5_pi;  // Shows three sides early on.
     psyqo::Angle m_orbit = 0.0_pi;
 };
 
