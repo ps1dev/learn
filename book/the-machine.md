@@ -1,6 +1,7 @@
 ---
 title: The machine
 description: What is inside a PlayStation, how the parts are connected, and what it costs the CPU to reach each of them.
+image: img/tour.png
 ---
 
 <p class="book-chapter">Chapter 1</p>

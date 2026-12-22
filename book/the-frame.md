@@ -1,6 +1,7 @@
 ---
 title: Boot and the frame
 description: What happens between power-on and main, what a picture is on a television, and how much time your program has for each one.
+image: img/boot.png
 ---
 
 <p class="book-chapter">Chapter 3</p>

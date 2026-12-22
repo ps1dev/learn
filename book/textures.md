@@ -1,6 +1,7 @@
 ---
 title: Texture pages and palettes
 description: How the GPU reads a picture out of VRAM, how a few colors share one image, why textures bend on this console, and what makes the texture cache miss.
+image: img/affine.png
 ---
 
 <p class="book-chapter">Chapter 6</p>

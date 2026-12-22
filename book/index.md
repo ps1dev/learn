@@ -2,6 +2,8 @@
 title: Learn the PlayStation
 hide:
   - toc
+description: A free book on programming the first PlayStation (PS1) in modern C++ with psyqo, one piece of the machine per chapter, with examples that run in the browser.
+image: img/litcube.png
 ---
 
 # Learn the PlayStation
