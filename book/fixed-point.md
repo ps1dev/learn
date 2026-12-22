@@ -9,7 +9,7 @@ description: How to hold fractions in integers on a console with no floating-poi
 
 The last chapter leaned on one fact without explaining it: inside the GTE, the number 4096 means one. A rotation matrix full of 4096s is the identity. That is fixed point, and the whole console runs on it.
 
-It has to. The CPU has no floating-point unit, as chapter 2 showed. A `float` compiles to instructions that nothing on the board can run, and the picture freezes. So every fraction in a PlayStation game is an integer that you have agreed to read as a fraction. This chapter shows how to write that agreement down, how to choose it, where it breaks, and what each operation costs on a real console.
+It has to, because the CPU has no floating-point unit, as chapter 2 showed. A `float` compiles to instructions that nothing on the board can run, and the picture freezes. So every fraction in a PlayStation game is an integer that you have agreed to read as a fraction. This chapter shows how to write that agreement down, how to choose it, where it breaks, and what each operation costs on a real console.
 
 ## A number by hand
 
@@ -205,8 +205,8 @@ These use `psyqo::SoftMath`, which does the matrix math on the CPU. The GTE can 
 
 ## Choosing a format, in three questions
 
-1. **How big does it get?** The largest magnitude you must hold sets the integer bits. A world coordinate needs many; a cosine needs two, counting the sign. Leave a margin, and remember that squaring a value needs twice the integer bits.
-2. **What is the smallest step you must see?** The finest difference that matters sets the fraction bits. A sub-pixel position wants many; a loop counter wants none.
+1. **How big does it get?** The largest magnitude you must hold sets the integer bits. A world coordinate needs many, a cosine needs two counting the sign. Leave a margin, and remember that squaring a value needs twice the integer bits.
+2. **What is the smallest step you must see?** The finest difference that matters sets the fraction bits. A sub-pixel position wants many, a loop counter wants none.
 3. **Does it pass through the GTE?** If it does, the register's format is chosen for you. Match it, and keep your own working copy in whatever is convenient.
 
 Range and precision come from the same bits, so these pull against each other. When they will not fit in 16 bits, 32 bits cost twice the memory and a much slower divide.
