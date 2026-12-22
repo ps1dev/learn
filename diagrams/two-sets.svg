@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 214" role="img" aria-label="Three frames in a row. While the CPU fills set 0, the GPU draws set 1. In the next frame the CPU fills set 1 and the GPU draws set 0. The picture made from a set is on the television one frame after the GPU drew it.">
+<text class="d-text d-small d-mid" x="158" y="18">frame 1</text>
+<path class="d-tick" d="M78 26V204"/>
+<text class="d-text d-small d-mid" x="318" y="18">frame 2</text>
+<path class="d-tick" d="M238 26V204"/>
+<text class="d-text d-small d-mid" x="478" y="18">frame 3</text>
+<path class="d-tick" d="M398 26V204"/>
+<text class="d-text d-name" x="4" y="63">CPU</text>
+<rect class="d-box d-fast" x="80" y="36" width="156" height="42" rx="2"/>
+<text class="d-text d-mid" x="158.0" y="63">fills set 0</text>
+<rect class="d-box d-slow" x="240" y="36" width="156" height="42" rx="2"/>
+<text class="d-text d-mid" x="318.0" y="63">fills set 1</text>
+<rect class="d-box d-fast" x="400" y="36" width="156" height="42" rx="2"/>
+<text class="d-text d-mid" x="478.0" y="63">fills set 0</text>
+<text class="d-text d-name" x="4" y="121">GPU</text>
+<rect class="d-box d-slow" x="80" y="94" width="112" height="42" rx="2"/>
+<text class="d-text d-mid" x="136.0" y="121">draws set 1</text>
+<rect class="d-box d-fast" x="240" y="94" width="112" height="42" rx="2"/>
+<text class="d-text d-mid" x="296.0" y="121">draws set 0</text>
+<rect class="d-box d-slow" x="400" y="94" width="112" height="42" rx="2"/>
+<text class="d-text d-mid" x="456.0" y="121">draws set 1</text>
+<text class="d-text d-name" x="4" y="179">Screen</text>
+<rect class="d-box d-fast" x="80" y="152" width="156" height="42" rx="2"/>
+<text class="d-text d-mid" x="158.0" y="179">shows set 0</text>
+<rect class="d-box d-slow" x="240" y="152" width="156" height="42" rx="2"/>
+<text class="d-text d-mid" x="318.0" y="179">shows set 1</text>
+<rect class="d-box d-fast" x="400" y="152" width="156" height="42" rx="2"/>
+<text class="d-text d-mid" x="478.0" y="179">shows set 0</text>
+</svg>

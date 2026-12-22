@@ -301,6 +301,22 @@ void PacketsScene::frame() {
     gpu().sendPrimitive(made);
     if (readPixel(38, 70) == pixelOf(c_orange)) same++;
 
+    // An empty table: every bucket holds the address of the one below.
+    psyqo::Kernel::fastEnterCriticalSection();
+    uint32_t interrupts = s_dmaInterrupts & 0x00ff7fff;
+    s_dmaInterrupts = interrupts & ~0x00440000;
+    for (auto& bucket : s_table) bucket = 0;
+    clearTable();
+    s_dmaInterrupts = interrupts;
+    psyqo::Kernel::fastLeaveCriticalSection();
+    unsigned linked = 0;
+    for (unsigned i = 0; i < c_buckets; i++) {
+        uint32_t below = i == 0 ? c_end : dmaAddress(&s_table[i - 1]);
+        if (s_table[i] == below) linked++;
+        ramsyscall_printf("empty table[%u] %08x: %08x\n", i,
+                          dmaAddress(&s_table[i]), s_table[i]);
+    }
+
     // All three rectangles cover (80, 175). The front one has to win.
     unsigned sorted = 0;
     for (const auto& test : c_turns) {
@@ -319,8 +335,9 @@ void PacketsScene::frame() {
         ramsyscall_printf("pixel %04x, in front: %s\n", pixel,
                           c_shape[test.front].name);
     }
-    if (same == 6 && sorted == c_turnCount) {
-        BOOK_CI_PASS("packets same=%u sorted=%u", same, sorted);
+    if (same == 6 && linked == c_buckets && sorted == c_turnCount) {
+        BOOK_CI_PASS("packets same=%u linked=%u sorted=%u", same, linked,
+                     sorted);
     }
 #endif
 }

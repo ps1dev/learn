@@ -152,7 +152,6 @@ void Painter::createScene() {
 
 // --8<-- [start:frame]
 void PainterScene::frame() {
-    check();
     unsigned parity = gpu().getParity();
     auto& table = m_tables[parity];
 
@@ -190,6 +189,7 @@ void PainterScene::frame() {
         gpu(), m_sorted ? "Sorted by depth" : "All in bucket 0",
         {{.x = 16, .y = 24}}, c_white);
 
+    check();
     m_tick++;
 #ifndef BOOK_CI
     m_sorted = m_tick / (4 * gpu().getRefreshRate()) % 2 == 0;
