@@ -25,7 +25,7 @@ Statements about the hardware link to the page of [psx-spx](https://psx-spx.cons
 1. [The machine](the-machine.md): what is on the board, how it is connected, and what it costs to reach each part.
 2. [The CPU](the-cpu.md): what your C++ compiles to, and which modern habits hurt here.
 3. [Boot and the frame](the-frame.md): from power-on to `main`, then 50 or 60 times a second.
-4. VRAM and framebuffers: one megabyte, and you decide where everything goes.
+4. [VRAM and framebuffers](vram.md): one megabyte, and you decide where everything goes.
 5. [Primitives, ordering tables and DMA](primitives.md): how a scene gets to the GPU.
 6. Texture pages and palettes: how a triangle finds its pixels.
 7. [The GTE](gte.md): 3D math in a coprocessor.

@@ -74,6 +74,7 @@ nav:
   - 1. The machine: the-machine.md
   - 2. The CPU: the-cpu.md
   - 3. Boot and the frame: the-frame.md
+  - 4. VRAM and framebuffers: vram.md
   - 5. Primitives, ordering tables and DMA: primitives.md
   - 7. The GTE: gte.md
   - 11. Controllers: controllers.md
