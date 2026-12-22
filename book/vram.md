@@ -110,7 +110,7 @@ Could we draw everything during the vertical blank? It lasts 23 lines, about 49,
 
 ## Two buffers
 
-Chapter 3 named the fix double buffering. You keep two framebuffers, show one while you draw the other, and trade them at the vertical blank, where no one can see the change. Chapter 3 showed why the trade is cheap: one store to GP1(05h), and new values for the drawing area.
+Chapter 3 named the fix double buffering. You keep two framebuffers, show one while you draw the other, and trade them at the vertical blank, where no one can see the change. The trade is cheap: one store to GP1(05h), and new values for the drawing area.
 
 <figure markdown="0">
 --8<-- "two-buffers.svg"
@@ -171,7 +171,7 @@ uint32_t picture = gpu().getLiveFrameCount();
 while (gpu().getLiveFrameCount() == picture);
 ```
 
-psyqo sees that a vertical blank has begun, and exchanges at once, while the screen is still blank. We put these two lines at the end of both parts and counted on the SCPH-7001. The part that is on time still made 60 frames in 60 pictures, so there the wait costs nothing. The late part had no cut any more, but it needed 121 pictures for 60 frames. That is the trade: a late frame now stays on the screen for two pictures.
+psyqo sees that a vertical blank has begun, and exchanges at once, while the screen is still blank. The wait of chapter 3 gives the same result. We put these two lines at the end of both parts and counted on the SCPH-7001. The part that is on time still made 60 frames in 60 pictures, so there the wait costs nothing. The late part had no cut any more, but it needed 121 pictures for 60 frames. That is the trade: a late frame now stays on the screen for two pictures.
 
 ## Choosing a resolution
 
