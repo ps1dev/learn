@@ -256,6 +256,10 @@ You now have enough to correct a few reflexes from modern machines:
 <figcaption>The program on a real console (SCPH-7001).</figcaption>
 </figure>
 
+<p class="book-run"><a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/loops.ps-exe">Run loops in your browser</a></p>
+
+<p class="book-run"><a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/hiding.ps-exe">Run hiding in your browser</a></p>
+
 Download [loops](/play/loops.ps-exe) and [hiding](/play/hiding.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/loops) [sources](https://github.com/ps1dev/learn/tree/main/examples/hiding). As in chapter 1, the numbers in an emulator will differ.
 
 ## Try it
