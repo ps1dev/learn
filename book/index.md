@@ -10,7 +10,7 @@ This is a book about programming the first PlayStation in modern C++. It explain
 
 You need to know C++ and some linear algebra: vectors, matrices, a dot product. You don't need to know anything about the console, or about writing code without an operating system. That part is what the book is for.
 
-The code uses [psyqo](https://github.com/pcsx-redux/nugget/tree/main/psyqo), a small C++20 library that talks to the hardware directly and stays out of your way. psyqo is a thin layer. It gives you frames, drawing commands, fixed-point math and callbacks, and leaves the rest of the engine to you. That is why the machine underneath matters so much here.
+The code uses [psyqo](https://github.com/pcsx-redux/nugget/tree/main/psyqo), a small C++20 library that talks to the hardware directly. psyqo is a thin layer. It gives you frames, drawing commands, fixed-point math and callbacks, and leaves the rest of the engine to you. That is why the machine underneath matters so much here.
 
 [Start with chapter 1, The machine](the-machine.md){ .md-button }
 
@@ -23,7 +23,7 @@ Statements about the hardware link to the page of [psx-spx](https://psx-spx.cons
 ## The chapters
 
 1. [The machine](the-machine.md): what is on the board, how it is connected, and what it costs to reach each part.
-2. The CPU: what your C++ compiles to, and the habits of a 1988 processor.
+2. The CPU: what your C++ compiles to, and which modern habits hurt here.
 3. Boot and the frame: from power-on to `main`, then 50 or 60 times a second.
 4. VRAM and framebuffers: one megabyte, and you decide where everything goes.
 5. Primitives, ordering tables and DMA: how a scene gets to the GPU.

@@ -34,7 +34,7 @@
 <text class="d-text d-small d-mid" x="334" y="315">3 of them</text>
 <rect class="d-box d-plain" x="396" y="266" width="128" height="68" rx="5"/>
 <text class="d-text d-name d-mid" x="460" y="295">Serial ports</text>
-<text class="d-text d-small d-mid" x="460" y="315">pads and cards</text>
+<text class="d-text d-small d-mid" x="460" y="315">pads, cards, link</text>
 <path class="d-wire-slow" d="M280 350V400M80 400H480M80 400V426M213 400V426M347 400V426M480 400V426"/>
 <text class="d-text d-small" x="293" y="378">system bus, 16 bits</text>
 <rect class="d-box d-slow" x="20" y="426" width="120" height="58" rx="5"/>
@@ -47,7 +47,7 @@
 <rect class="d-box d-slow" x="420" y="426" width="120" height="58" rx="5"/>
 <text class="d-text d-name d-mid" x="480" y="451">Expansion</text>
 <text class="d-text d-small d-mid" x="480" y="471">port</text>
-<path class="d-wire" d="M80 484V500M213 484V500"/>
+<path class="d-wire" d="M80 484V500M213 484V500M140 455H153"/>
 <rect class="d-box d-plain" x="20" y="500" width="120" height="50" rx="5"/>
 <text class="d-text d-mid" x="80" y="521">Sound RAM</text>
 <text class="d-text d-small d-mid" x="80" y="539">512 KB</text>
