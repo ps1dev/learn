@@ -75,7 +75,7 @@ Reading a frame is sending the opening bytes and then zeros, keeping each reply,
 --8<-- "examples/cardtalk/cardtalk.cpp:talk"
 ```
 
-Run it on a console with a card and it prints the conversation, column by column. The first reply byte is high impedance, because no device is selected until the address byte has gone by. The second, the card's answer to the `R` command, is the **FLAG byte**. On a freshly inserted card it reads `08h`: [bit 3 means the directory has not been read since the card appeared](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#flag-byte). That bit is how a game senses that the card may have been swapped. On our consoles with a card inserted, the first read shows `FLAG=08`, as the documentation says.
+Run it on a console with a card and it prints the conversation, column by column. The first reply byte is high impedance, because no device is selected until the address byte has gone by. The second, the card's answer to the `R` command, is the **FLAG byte**. On a freshly inserted card it reads `08h`: [bit 3 means the directory has not been read since the card appeared](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#flag-byte). That bit is how a game senses that the card may have been swapped. On the console we reached with a card in it, the first read shows `FLAG=08`, as the documentation says.
 
 Two reply bytes near the start, `5Ah` and `5Dh`, are a fixed identifier. The card then echoes back the frame number you asked for. That is how you know it heard you. Then come the 128 data bytes, a checksum, and an end byte.
 
@@ -91,13 +91,20 @@ The byte count tells you where each part sits:
 --8<-- "examples/cardtalk/cardtalk.cpp:layout"
 ```
 
-Ask for a frame that does not exist, past 1023, and a genuine Sony card replies with `FFFFh` as the echoed number and sends no data. psyqo turns that into a `BadSector` error. We don't measure this on our cards, because the behavior differs between Sony and third-party cards; psx-spx [describes both](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#reading-data-from-memory-card).
+Ask for a frame that does not exist, past 1023, and a genuine Sony card replies with `FFFFh` as the echoed number and sends no data, which psyqo turns into a `BadSector` error. Third-party cards differ: they mask the number into range and return that frame instead. psx-spx [describes both](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#reading-data-from-memory-card), and the third-party card we tested did the second, returning frame 0 for a request of frame `400h`.
 
 ### How long a save takes
 
 A frame is 140 byte-pairs. At 250 kHz each byte is 8 clocks, so about 32 microseconds, and 140 of them is roughly 4.5 milliseconds of pure shifting. There is also a pause: on a Sony card, [the acknowledge after the seventh byte of a read comes about 31,000 CPU cycles late](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#timings), near a millisecond, while the card finds the data. Per byte, the acknowledge arrives around 1,500 cycles after it is sent. So one frame on the wire is a few milliseconds, and a block is 64 frames.
 
-psyqo does not pack frames back to back. Read from its source, the driver holds the bus deselected for a recovery window of 263 horizontal lines, one NTSC field or about 16.8 milliseconds, before it selects the card for the next frame. A slow third-party card that is reselected too soon can serve stale data, and this gap prevents it. The effect is that frames come about one per displayed video frame, whatever the card. Reading a whole 8 KB block is then on the order of 64 video frames, about a second at 60 Hz, and a one-block save writes about as many frames plus the directory, so a save takes one to two seconds. That is why games show a "saving, do not remove the card" message: not because the chip is slow, but because the driver spaces the frames out to be safe, and the player must not pull the card during those seconds. We could not measure this on hardware for this chapter, because the consoles we have access to had no card in either slot; the per-frame figures above are from psx-spx.
+We ran `cardtalk` on an SCPH-5501 with a card in slot 1. The card was a third-party one, so the Sony-only delay did not appear: every byte's acknowledge came about 1,600 CPU cycles after it was sent, with no long gap in the middle, and the whole 140-byte frame took 222,000 cycles, about 6.6 milliseconds. The card's first read showed `FLAG=08`, and the checksum matched. That is one frame.
+
+psyqo does not pack frames back to back. Read from its source, the driver holds the bus deselected for a recovery window of 263 horizontal lines, one NTSC field or about 16.8 milliseconds, before it selects the card for the next frame. A slow card that is reselected too soon can serve stale data, and this gap prevents it. So frames come about one per displayed video frame, and the wire time of 6.6 milliseconds disappears inside that gap. Reading all 64 frames of a block through the driver on the same console took 107 vertical blanks, about 1.8 seconds at 60 Hz. A one-block save writes about as many frames plus the directory, so a save is around two seconds. That is why games show a "saving, do not remove the card" message: not because the chip is slow, but because the driver spaces the frames out to be safe, and the player must not pull the card during those seconds.
+
+<figure class="book-screen" markdown="0">
+<img src="../img/cardtalk.png" width="720" height="540" alt="The cardtalk program on a television: a table headed Slot 1, frame 0, 222271 cycles, with a row per byte showing what the console sent, what the card replied, and the cycle count, and the line The checksum is right at the bottom.">
+<figcaption>`cardtalk` on a real console (SCPH-5501) with a third-party card in slot 1.</figcaption>
+</figure>
 
 ## A save the shell understands
 
