@@ -7,9 +7,9 @@ description: How to hold fractions in integers on a console with no floating-poi
 
 # Fixed point
 
-The last chapter leaned on one fact without explaining it: inside the GTE, the number 4096 means one. A rotation matrix full of 4096s is the identity. That is fixed point, and the whole console runs on it.
+In the last chapter, 4096 meant one. The matrix entry 0.5 was stored as 2048, and the GTE divided by 4096 after each multiplication. This way of writing fractions is called **fixed point**.
 
-It has to, because the CPU has no floating-point unit, as chapter 2 showed. A `float` compiles to instructions that nothing on the board can run, and the picture freezes. So every fraction in a PlayStation game is an integer that you have agreed to read as a fraction. This chapter shows how to write that agreement down, how to choose it, where it breaks, and what each operation costs on a real console.
+You need it everywhere on this console, because the CPU has no floating-point unit. Chapter 2 showed what happens to a `float`: it compiles to instructions that nothing on the board can run, and the program stops. So every fraction in a PlayStation game is an integer that you have agreed to read as a fraction. By the end of this chapter you will be able to choose such a format, say when it runs out of room, and say what each operation costs.
 
 ## A number by hand
 
@@ -22,13 +22,13 @@ Pick a scale. We will use 4096, the one the GTE uses. To store `1.5`, multiply b
 
 This format has a name, written as the count of bits on each side of the point: **20.12**, because a 32-bit integer split at bit 12 leaves 20 bits for the integer part, one of them the sign, and 12 for the fraction. "4096 means one" is the same statement, since `2^12 = 4096`.
 
-Nothing in the number says where the point is. The integer `6144` is just `6144`. The point lives in your head and in the type. Add two numbers that disagree about the scale and you get nonsense with no warning. The type is there to stop you.
+Nothing in the number says where the point is. If you add two integers with different scales, you get nonsense, and nothing warns you. A C++ type that knows its scale can refuse to do that, and psyqo has one. We'll come to it below.
 
 ## Range and precision come from the same bits
 
-A 20.12 number uses 32 bits. Twelve go to the fraction, so the smallest step it can hold is `1/4096`, about `0.00024`. The other twenty hold the integer part, so the largest value is about `2^19`, near `±524288`. The step and the span come out of the same 32 bits. Spend a bit on one and you take it from the other.
+A 20.12 number uses 32 bits. Twelve go to the fraction, so the smallest step it can hold is `1/4096`, about `0.00024`. The other twenty hold the integer part, so the largest value is about `2^19`, near `±524288`. Every bit you add to one side of the point is taken from the other.
 
-The squeeze is sharper in 16 bits, which the GTE uses for vectors and matrices. Here are three ways to split them.
+There is less room in 16 bits, which the GTE uses for vectors and matrices. Here are three ways to split them.
 
 <figure markdown="0">
 --8<-- "fixed-budget.svg"
@@ -41,7 +41,7 @@ A 12.4 number steps by `1/16` and reaches `±2048`. A 4.12 number steps by `1/40
 
 Two numbers at the same scale add as integers: `6144 + 2048` is `1.5 + 0.5`, and `8192 / 4096` is `2.0`. psyqo's `operator+` does that in one `addu`. We measured it at **1 cycle** on an SCPH-1001, an SCPH-5501 and an SCPH-7001, which agreed to the cycle.
 
-The `addu` instruction wraps and does not trap.
+If the sum doesn't fit in 32 bits, the top bits are lost, and nothing tells you. This is called **overflow**. It gets its own section below.
 
 ## Multiplying
 
@@ -55,7 +55,7 @@ result.value = product / 4096;
 
 The product has to be 64 bits. Two numbers near 100 have raw values near 410,000, and their product is near `2^37`, past what a 32-bit integer holds. The R3000A's `mult` produces its 64-bit result in the `hi` and `lo` registers, read with `mfhi` and `mflo`. Chapter 2 measured the hardware `mult`: 6 cycles when the first factor is under 2048, 9 up to a million, 13 beyond. On top of that come the moves and the divide across the 64-bit boundary.
 
-That shows in the measurements. Per call, on the same three consoles, which again agreed:
+These are the cycles per call, on the same three consoles, which again agreed:
 
 | Multiply | Cycles |
 |---|---|
@@ -68,9 +68,9 @@ That shows in the measurements. Per call, on the same three consoles, which agai
 
 The first row is cheaper because, as in chapter 2, only the first factor of a `mult` sets its cost. Multiplying by a plain integer is the cheapest, because there is no second scale to divide away: `operator*` with an `int` does the `mult` and keeps `lo`.
 
-A product overflows at its square long before it overflows at its range. A 20.12 world coordinate has room to spare, since `±524288` units is a large playfield. Distances are compared by their squares, to skip a square root, and a square in 20.12 overflows early. Take a point 800 units away. Its squared distance is `640000`, and `640000 * 4096` is `2621440000`, past the `2147483647` a signed 32-bit integer holds. The raw value wraps to `-1673527296`: a positive distance squared reads as negative. We measured exactly that, and the square root of the wrapped value is `0`.
+Products need more room than the numbers you multiply. A 20.12 coordinate has plenty, since `±524288` units is a large world. But games often compare the squares of distances, to save a square root. Take a point 800 units away. Its squared distance is `640000`, and `640000 * 4096` is `2621440000`, past the `2147483647` a signed 32-bit integer holds. The raw value wraps to `-1673527296`: a positive distance squared reads as negative. We measured exactly that, and the square root of the wrapped value is `0`.
 
-The largest value a 20.12 raw holds is just under `2^31`, so the largest number whose square still fits is `sqrt(2^31 / 4096)`, about `724`. We measured `724.0 * 724.0` at `2147024896`, just inside the limit. A squared distance in 20.12 is trustworthy out to about 724 units and wrong, with no warning, past it. For a larger world, square the whole-unit integers rather than the raw values, scale the coordinates down first, or keep the distance instead of its square.
+The largest value a 20.12 raw holds is just under `2^31`, so the largest number whose square still fits is `sqrt(2^31 / 4096)`, about `724`. We measured `724.0 * 724.0` at `2147024896`, just inside the limit. So a squared distance in 20.12 is right up to about 724 units, and wrong beyond. For a larger world, square the whole-unit integers rather than the raw values, scale the coordinates down first, or keep the distance instead of its square.
 
 ## Dividing
 
@@ -78,7 +78,7 @@ To divide `a` by `b` and keep the scale, you first scale `a` up, then divide: `(
 
 The shift limits it. `a << 12` overflows 32 bits once `a` reaches `128.0`, because `128 * 4096 * 4096` is `2^31`. We measured `127.0 / 2.0` correct at `260096` raw and `128.0 / 2.0` wrong, wrapped to `-262144`. So the fast form is yours to write when `|a|` stays under 128.
 
-psyqo's `FixedPoint<> / FixedPoint<>` cannot assume that, so for the signed 32-bit type it calls a software routine, `dDiv`, a shift-subtract loop wide enough to keep every bit. Its length grows with the size of the quotient, so its cost is a range, not a number:
+psyqo's `FixedPoint<> / FixedPoint<>` cannot assume that, so for the signed 32-bit type it calls a software routine, `dDiv`, a shift-subtract loop wide enough to keep every bit. Its length grows with the size of the quotient, so its cost depends on the numbers:
 
 | Divide | Quotient (raw) | Cycles |
 |---|---|---|
@@ -89,23 +89,23 @@ psyqo's `FixedPoint<> / FixedPoint<>` cannot assume that, so for the signed 32-b
 | `300000.0 / 0.75` | 1638400000 | 1013 |
 | `a / integer` (hardware `div`) | | 39 |
 
-A small quotient is cheap and a large one is not, from 51 cycles to over a thousand. If you divide by something that fits, divide by an integer and spend 39. If `|a|` is under 128, write `(a.raw() << 12) / b.raw()` yourself and spend 40. Save the full divide for a genuine fraction over a fraction, and never put one in an inner loop without knowing it is there.
+If the divisor is a whole number, divide by an integer and spend 39. If `|a|` is under 128, write `(a.raw() << 12) / b.raw()` yourself and spend 40. Keep the full divide out of your inner loops.
 
 ## Rounding
 
-When you drop the low bits of a fixed-point number, which way does it round? The answer depends on the operation, and three of them disagree.
+When you drop the low bits of a fixed-point number, which way does it round? That depends on the operation.
 
 A right shift rounds toward minus infinity. The bits below the point fall off and the floor is left. For `-1` in raw form, all ones, `-1 >> 12` keeps the sign and gives `-1`, not `0`. We measured it.
 
 Integer division rounds toward zero. `-1 / 4096` is `0`, which we also measured. For a number that is `-1/4096` of a unit, the smallest negative there is, a shift gives `-1` and a divide gives `0`, a whole unit apart.
 
-psyqo's `operator*` divides the 64-bit product by the scale, so it rounds toward zero. This holds for both widths: a 20.12 product and a 4.12 product round the same way. You can see it in a value that shrinks toward zero. Start a speed at `-1.0` and lose a tenth of it each frame. After 120 frames, `operator*` has reached exactly `0`, while the same steps done with a hand shift stick at raw `-9` and never cross zero, because a floor cannot climb past the bits it keeps. We measured both.
+psyqo's `operator*` divides the 64-bit product by the scale, so it rounds toward zero. This holds for both widths: a 20.12 product and a 4.12 product round the same way. You can see it in a value that shrinks toward zero. Start a speed at `-1.0` and lose a tenth of it each frame. After 120 frames, `operator*` has reached exactly `0`, while the same steps done with a hand shift stick at raw `-9` and stay there, because nine tenths of `-9` is `-8.1`, and rounding down makes that `-9` again. We measured both.
 
 To round to the nearest instead, add half a unit before dropping the bits. `integer()` does this: it adds `scale/2` with the sign handled, so `(-1.25).integer()` is `-1` while `(-1.25).floor()` is `-2`. `floor()` and `ceil()` round the way their names say.
 
-## Overflow is silent
+## Overflow
 
-The CPU's `addu`, `subu` and the shifts never trap. There are trapping forms, `add` and `sub`, but the compiler does not emit them for ordinary arithmetic, and signed overflow is undefined in C++ anyway, so the compiler may assume it never happens. When a fixed-point value grows past its bits, it wraps to the far end of the range and your program runs on a number that is now wrong. Watch any value you square, and any sum of squares.
+When a value grows past its bits, it wraps to the other end of the range. The CPU has versions of add and subtract that stop the program when this happens, `add` and `sub`, but compilers use `addu` and `subu`, which don't. In C++, overflow of a signed integer is undefined as well, so the compiler may assume that it never happens. You have to know that your values fit. Check every value you square, and every sum of squares.
 
 ## The formats the GTE expects
 
@@ -157,7 +157,7 @@ constexpr psyqo::Angle step = 0.01_pi;   // raw 10, about 1.76 degrees
 
 With ten fraction bits a full turn is 2048 steps, so raw `1` is one 2048th of a turn. Let an angle grow and it folds back through the low bits on its own, with no comparison. `0.01_pi` stores raw `10`, which is `10/2048` of a turn, about 1.76 degrees.
 
-`psyqo::Trig<>` turns an angle into a sine or cosine. Its constructor builds a table of 513 entries, one per step from `cos(0)` to `cos(pi/2)`, with a [recurrence](https://github.com/pcsx-redux/nugget/blob/main/psyqo/src/trigonometry.cpp) rather than a library call. A lookup folds the angle into one quadrant and reads the table. We measured a `sin` at **53 cycles**. A power series would need several multiplies at about 20 cycles each, plus the additions, and would still have to reach the table's accuracy. The table wins, if you can spare the 2 KB. You could step a spinning object's sine and cosine with the angle-addition rule instead of looking them up, but that accumulates the error the drift section describes.
+`psyqo::Trig<>` turns an angle into a sine or cosine. Its constructor builds a table of 513 entries, one per step from `cos(0)` to `cos(pi/2)`, with a [recurrence](https://github.com/pcsx-redux/nugget/blob/main/psyqo/src/trigonometry.cpp) rather than a library call. A lookup folds the angle into one quadrant and reads the table. We measured a `sin` at **53 cycles**. A power series would need several multiplies at about 20 cycles each, plus the additions, and would still have to reach the table's accuracy. The table is faster, if you can spare its 2 KB. You could step a spinning object's sine and cosine with the angle-addition rule instead of looking them up, but that accumulates the error the drift section describes.
 
 ## Square roots
 
@@ -167,7 +167,7 @@ For a whole number there is a faster path. `squareRoot` of an unsigned integer c
 
 ## The GTE's divider
 
-The perspective divide inside `RTPS` is its own piece of hardware. It computes `H / SZ3`, the projection distance over the depth, and it does not use a long division. It uses a [fast reciprocal](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/geometrytransformationenginegte/#gte-division-inaccuracy) with a 257-entry table and a Newton step, the Unsigned Newton-Raphson method, which is close but not exact.
+The perspective divide inside `RTPS` is its own piece of hardware. It computes `H / SZ3`, the projection distance over the depth, and it does not use a long division. It uses a [fast reciprocal](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/geometrytransformationenginegte/#gte-division-inaccuracy) with a 257-entry table and a Newton step, the Unsigned Newton-Raphson method, which is close to the exact quotient.
 
 You can measure it without any 3D. `RTPS` ends with `MAC0 = H / SZ3 * DQA + DQB`, and the quotient carries 16 fraction bits. Set `DQA` to 1 and `DQB` to 0, and `RTPS` becomes a divide you can call directly:
 
@@ -197,11 +197,11 @@ Two repairs help. The first re-makes the matrix orthonormal, rebuilding two rows
 --8<-- "examples/drift/drift.cpp:straighten"
 ```
 
-After the same 1800 turns the straightened matrix held its length at `4095`, one short of perfect. But it keeps the drifted direction of its first row, so it is still 7 degrees behind. The size comes back and the angle stays wrong. The second repair keeps the angle as a number and rebuilds the matrix from it each frame, so nothing accumulates: it held both its length, `4095`, and its angle, 0 degrees off.
+After the same 1800 turns the straightened matrix held its length at `4095`, one short of perfect. But it keeps the drifted direction of its first row, so it is still 7 degrees behind. The second repair keeps the angle as a number and rebuilds the matrix from it each frame, so nothing accumulates: it held both its length, `4095`, and its angle, 0 degrees off.
 
-On an SCPH-5501 and an SCPH-7001 we measured the three per frame: the plain multiply **1217 cycles**, the straighten **3585** on top of a multiply, the rebuild from the angle **803**. The rebuild is both the cheapest and the most stable. When you can describe an orientation by a few angles, store those and rebuild. Accumulate a matrix only when you must, and straighten it from time to time.
+On an SCPH-5501 and an SCPH-7001 we measured the three per frame: the plain multiply **1217 cycles**, the straighten **3585** on top of a multiply, the rebuild from the angle **803**. The rebuild is the cheapest of the three, and the only one that doesn't drift. When you can describe an orientation by a few angles, store those and rebuild. Accumulate a matrix only when you must, and straighten it from time to time.
 
-These use `psyqo::SoftMath`, which does the matrix math on the CPU. The GTE can do the same multiply, and the lesson about drift is the same whichever does the arithmetic.
+These use `psyqo::SoftMath`, which does the matrix math on the CPU. The GTE can do the same multiply. It drops the same low bits, so its matrices drift too.
 
 ## Choosing a format, in three questions
 
@@ -209,7 +209,7 @@ These use `psyqo::SoftMath`, which does the matrix math on the CPU. The GTE can 
 2. **What is the smallest step you must see?** The finest difference that matters sets the fraction bits. A sub-pixel position wants many, a loop counter wants none.
 3. **Does it pass through the GTE?** If it does, the register's format is chosen for you. Match it, and keep your own working copy in whatever is convenient.
 
-Range and precision come from the same bits, so these pull against each other. When they will not fit in 16 bits, 32 bits cost twice the memory and a much slower divide.
+If the answers to 1 and 2 don't fit in 16 bits together, use 32. That costs twice the memory and a much slower divide.
 
 ## The example
 
@@ -240,10 +240,10 @@ The 20.12 reference is smooth. The 8.8 spiral, with eight fraction bits and a ra
 
     **2.** A 4.12 number steps by `1/4096`, so the slowest non-zero speed is `1/4096`, about `0.00024` units per frame. Its range is `±8`, so the fastest is just under `8`. Anything slower than one step rounds to standing still; anything past eight wraps.
 
-    **3.** The full 20.12 divide is a software loop whose cost follows the size of the quotient, from about 50 cycles for a tiny one to over 1000 for a large one, 555 in our `3.0 / 2.25` sample. Dividing by an integer is one hardware `div`, 39 cycles, and is the one to prefer. When the numerator's magnitude is under 128, you can write `(a.raw() << 12) / b.raw()` yourself, which is one hardware `div` at 40 cycles. A divide by a power of two is a shift, one cycle.
+    **3.** The full 20.12 divide is a software loop whose cost follows the size of the quotient, from about 50 cycles for a tiny one to over 1000 for a large one, 555 in our `3.0 / 2.25` sample. Dividing by an integer is one hardware `div`, 39 cycles, and is the one to prefer. When the numerator's magnitude is under 128, you can write `(a.raw() << 12) / b.raw()` yourself, which is one hardware `div` at 40 cycles. If `n` is a power of two and you can live with rounding down, a shift does it in one cycle.
 
     **4.** `floor()` is `-2`: it rounds toward minus infinity. `ceil()` is `-1`: toward plus infinity. `integer()` is `-1`: it adds half a unit and rounds to the nearest. `-5120 >> 12` is `-2`: a shift rounds toward minus infinity, like `floor`. `-5120 / 4096` is `-1`: integer division rounds toward zero.
 
-    **5.** A 6.10 number has range `±32` and steps by `1/1024`. The spiral reaches about 29 units, so it does not overflow. Its step is far finer than one unit, so it does not freeze at the start the way 12.4 does. It should track the reference closely, finer than 8.8 and with no overflow. Build it and confirm.
+    **5.** A 6.10 number has range `±32` and steps by `1/1024`. The spiral reaches about 29 units, so it does not overflow. Its step is far finer than one unit, so it does not freeze at the start the way 12.4 does. It should track the reference closely, finer than 8.8 and with no overflow. 
 
 The next chapter leaves arithmetic for the disc: how the CD-ROM drive loads your levels and music while the frames keep running.
