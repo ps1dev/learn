@@ -161,7 +161,7 @@ With ten fraction bits a full turn is 2048 steps, so raw `1` is one 2048th of a 
 
 ## Square roots
 
-There is no square-root instruction either. `psyqo::SoftMath::squareRoot` computes one for a `FixedPoint<>` without a divide. It starts from a guess and improves it a few times, with Newton's method. We measured `sqrt(2.0)` returning `5793` against a true `5792.6`, in **301 cycles**. `inverseSquareRoot`, used to normalize a vector without a divide, cost **418 cycles** and gave `1/sqrt(2) = 2896` against a true `2896.3`.
+There is no square-root instruction either. `psyqo::SoftMath::squareRoot` computes one for a `FixedPoint<>` without a divide. It starts from a guess and improves it a few times, with Newton's method. We measured `sqrt(2.0)` returning `5793` against a true `5792.6`, in **301 cycles**. `inverseSquareRoot`, used to normalize a vector without a divide, cost **403 cycles** and gave `1/sqrt(2) = 2896` against a true `2896.3`.
 
 For a whole number there is a faster path. `squareRoot` of an unsigned integer calls `integerSquareRoot`, which uses the GTE's leading-zero counter to normalize and a small table. Write a number to `LZCS` and `LZCR` returns how many leading zeros it has. We measured `squareRoot(2000000u)` at **49 cycles**, giving `1414` for a true `1414.2`, six times faster than the fixed-point root. If you only need the integer part of a root, ask for it in integers.
 
@@ -197,9 +197,9 @@ Two repairs help. The first makes the rows perpendicular again, and gives each o
 --8<-- "examples/drift/drift.cpp:straighten"
 ```
 
-After the same 1800 frames the straightened matrix held its length at `4095`, one short of perfect. But it keeps the drifted direction of its first row, so it is still 7 degrees behind. The second repair keeps the angle as a number and rebuilds the matrix from it each frame, so nothing accumulates: it held both its length, `4095`, and its angle, 0 degrees off.
+After the same 1800 frames the straightened matrix still had a length of `4096`, which is exactly one. But it keeps the drifted direction of its first row, so it is 5 degrees behind. The second repair keeps the angle as a number and rebuilds the matrix from it each frame, so nothing accumulates: it held both its length, `4095`, and its angle, 0 degrees off.
 
-On an SCPH-5501 and an SCPH-7001 we measured the three per frame: the plain multiply **1217 cycles**, the straighten **3585** on top of a multiply, the rebuild from the angle **803**. The rebuild is the cheapest of the three, and the only one that doesn't drift. When you can describe an orientation by a few angles, store those and rebuild. Accumulate a matrix only when you must, and straighten it from time to time.
+We measured the cost per frame on an SCPH-1001, an SCPH-5501 and an SCPH-7001. The plain multiply takes **1235 cycles**, the straightening **about 2185** on top of a multiply, and the rebuild from the angle **789**. The rebuild is the cheapest of the three, and the only one that doesn't drift. When you can describe an orientation by a few angles, store those and rebuild. Accumulate a matrix only when you must, and straighten it from time to time.
 
 These use `psyqo::SoftMath`, which does the matrix math on the CPU. The GTE can do the same multiply. It drops the same low bits, so its matrices drift too.
 
