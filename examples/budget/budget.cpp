@@ -174,10 +174,11 @@ void BudgetScene::draw() {
 
     gpu().clear({{.r = 0x10, .g = 0x10, .b = 0x20}});
 
-    // A tall bar that moves fast, to make a torn picture easy to see.
     // --8<-- [start:distance]
     uint32_t distance = m_byTime / rate;
     // --8<-- [end:distance]
+
+    // A tall bar that moves fast, to make a torn picture easy to see.
     box((distance * 4) % 320, 0, 16, 240, grey);
 
     font.printf(gpu(), {{.x = 16, .y = 16}}, white, "work %u lines",
