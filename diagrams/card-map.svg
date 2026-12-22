@@ -22,7 +22,7 @@
 </g>
 <text class="d-text d-small d-ink" x="8" y="90">directory</text>
 <text class="d-text d-small d-mid d-ink" x="296" y="90">blocks 1 to 15: one or more per file</text>
-<path class="d-wire" d="M8 108 L8 120 L40 120 L40 108 M8 120 L18 150 M40 120 L542 150"/>
+<path class="d-wire" d="M8 100 L8 160 M40 100 L40 120 L552 150 L552 160"/>
 <text class="d-text d-name" x="8" y="178">Block 0, frame by frame (each frame is 128 bytes, 64 to a block)</text>
 <rect class="d-box d-fast" x="8" y="188" width="8.5" height="50"/>
 <rect class="d-box d-fast" x="16.5" y="188" width="127.5" height="50"/>

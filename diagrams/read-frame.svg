@@ -30,7 +30,7 @@
 <text class="d-text d-small d-mid" x="197" y="98">frame number</text>
 <text class="d-text d-small" x="8" y="116">card replies</text>
 <rect class="d-box d-plain d-ghost" x="8" y="124" width="36" height="26" rx="2"/>
-<text class="d-text d-small d-mid d-ink" x="26" y="142">hi-Z</text>
+<text class="d-text d-small d-mid d-ink" x="26" y="142">--</text>
 <rect class="d-box d-plain" x="46" y="124" width="36" height="26" rx="2"/>
 <text class="d-text d-small d-mid d-ink" x="64" y="142">FLAG</text>
 <rect class="d-box d-plain" x="84" y="124" width="36" height="26" rx="2"/>

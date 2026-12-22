@@ -9,10 +9,12 @@
 #include "psyqo/application.hh"
 #include "psyqo/font.hh"
 #include "psyqo/gpu.hh"
+#include "psyqo/kernel.hh"
 #include "psyqo/memory-card-filesystem.hh"
 #include "psyqo/memory-card.hh"
 #include "psyqo/primitives/rectangles.hh"
 #include "psyqo/scene.hh"
+#include "psyqo/sio0-bus.hh"
 
 namespace {
 
@@ -20,17 +22,22 @@ using MC = psyqo::MemoryCard;
 using FS = psyqo::MemoryCardFileSystem;
 
 // --8<-- [start:state]
-// What one save holds. The first and last words let us tell a good save
-// from a half-written or foreign one, without trusting the card's own
-// checksum.
-struct State {
-    uint32_t magic;    // 'L','E','A','R' : this is one of ours.
-    uint32_t counter;  // Higher means newer. The load picks the higher.
-    int32_t x, y;      // Where the dot was.
-    uint32_t steps;    // How far it has traveled.
-    uint32_t check;    // Sum of the words above. Zero if never saved.
+struct Spot {
+    int16_t x, y;
 };
 
+// What one save holds. It is 280 bytes long, so it takes three frames.
+struct State {
+    uint32_t magic;    // 'L','E','A','R' : this is one of ours.
+    uint32_t counter;  // Higher means newer.
+    int32_t x, y;      // Where the dot is.
+    uint32_t steps;    // How far it has traveled.
+    Spot trail[64];    // Where it has been, one spot every 4 steps.
+    uint32_t check;    // Sum of all the words above.
+};
+// --8<-- [end:state]
+
+// --8<-- [start:valid]
 constexpr uint32_t c_magic = 0x5241454c;  // "LEAR", little-endian.
 
 uint32_t checksumOf(const State& s) {
@@ -43,7 +50,7 @@ uint32_t checksumOf(const State& s) {
 bool isValid(const State& s) {
     return s.magic == c_magic && s.check == checksumOf(s);
 }
-// --8<-- [end:state]
+// --8<-- [end:valid]
 
 // Two files, same game, telling the region (America) and a made-up product
 // code. The last character is the copy number.
@@ -72,66 +79,63 @@ void buildIcon(FS::Icon& icon) {
 }
 // --8<-- [end:icon]
 
+// --8<-- [start:read]
+// Reads one copy, and tells whether it holds a good save of ours. A file
+// that isn't there is a normal answer. A read that fails is an error.
+MC::Error readCopy(FS& fs, psyqo::GPU& gpu, MC::Port port, unsigned copy,
+                   State& state, bool& good) {
+    uint32_t len = 0;
+    good = false;
+    auto error = fs.readFileBlocking(gpu, port, c_names[copy], &state,
+                                     sizeof(state), &len);
+    if (error == MC::Error::FileNotFound) return MC::Error::OK;
+    if (error == MC::Error::BadData) return MC::Error::OK;  // Broken links.
+    if (error != MC::Error::OK) return error;
+    good = len >= sizeof(state) && isValid(state);
+    return MC::Error::OK;
+}
+// --8<-- [end:read]
+
 // --8<-- [start:load]
-// Reads both copies, keeps the valid one with the higher counter. Returns
-// false if neither is a good save of ours.
-bool load(FS& fs, psyqo::GPU& gpu, MC::Port port, State& out) {
-    bool found = false;
-    uint32_t best = 0;
-    for (unsigned copy = 0; copy < 2; copy++) {
-        State s;
-        uint32_t len = 0;
-        auto error = fs.readFileBlocking(gpu, port, c_names[copy], &s,
-                                         sizeof(s), &len);
-        if (error != MC::Error::OK || len < sizeof(s)) continue;
-        if (!isValid(s)) continue;
-        if (!found || s.counter > best) {
-            out = s;
-            best = s.counter;
-            found = true;
-        }
+// Finds the newest good save, and which of the two copies it is. When it
+// returns an error, it leaves both arguments alone.
+MC::Error load(FS& fs, psyqo::GPU& gpu, MC::Port port, State& newest,
+               unsigned& copy) {
+    State states[2];
+    bool good[2];
+    for (unsigned i = 0; i < 2; i++) {
+        auto error = readCopy(fs, gpu, port, i, states[i], good[i]);
+        if (error != MC::Error::OK) return error;
     }
-    return found;
+    if (!good[0] && !good[1]) return MC::Error::FileNotFound;
+
+    bool second =
+        good[1] && (!good[0] || states[1].counter > states[0].counter);
+    copy = second ? 1 : 0;
+    newest = states[copy];
+    return MC::Error::OK;
 }
 // --8<-- [end:load]
 
 // --8<-- [start:save]
-// The counter of one copy, or 0 if it holds no good save. A read that fails
-// for another reason, such as a pulled card, is an error: the copy we could
-// not read may be the newest one.
-MC::Error readCounter(FS& fs, psyqo::GPU& gpu, MC::Port port, unsigned copy,
-                      uint32_t& counter) {
-    State s;
-    uint32_t len = 0;
-    counter = 0;
-    auto error =
-        fs.readFileBlocking(gpu, port, c_names[copy], &s, sizeof(s), &len);
-    if (error == MC::Error::FileNotFound || error == MC::Error::BadData) {
-        return MC::Error::OK;
-    }
-    if (error == MC::Error::OK && len >= sizeof(s) && isValid(s)) {
-        counter = s.counter;
-    }
-    return error;
-}
-
-// Writes the new state over the older copy, with the higher counter.
+// Writes the state over the older copy, with a counter one higher.
 MC::Error save(FS& fs, psyqo::GPU& gpu, MC::Port port, State state) {
-    uint32_t counters[2];
-    for (unsigned copy = 0; copy < 2; copy++) {
-        auto error = readCounter(fs, gpu, port, copy, counters[copy]);
-        if (error != MC::Error::OK) return error;
+    State newest;
+    newest.counter = 0;
+    unsigned copy = 1;  // With no save yet, start with the other one, 0.
+    auto error = load(fs, gpu, port, newest, copy);
+    if (error != MC::Error::OK && error != MC::Error::FileNotFound) {
+        return error;
     }
 
-    unsigned newest = counters[0] >= counters[1] ? 0 : 1;
     state.magic = c_magic;
-    state.counter = counters[newest] + 1;
+    state.counter = newest.counter + 1;
     state.check = checksumOf(state);
 
     FS::Icon icon;
     buildIcon(icon);
-    return fs.writeFileBlocking(gpu, port, c_names[1 - newest], c_title,
-                                icon, &state, sizeof(state));
+    return fs.writeFileBlocking(gpu, port, c_names[1 - copy], c_title, icon,
+                                &state, sizeof(state));
 }
 // --8<-- [end:save]
 
@@ -148,17 +152,33 @@ class Save final : public psyqo::Application {
 
 class SaveScene final : public psyqo::Scene {
     void frame() override;
-    void useCard(bool confirmed);
+    void move(int dx, int dy);
+    void saveToCard();
+    void loadFromCard();
+    void draw();
+    void test();
 
-  public:
+    enum class Job { None, Save, Load };
+
     State m_state = {};
-    unsigned m_saveIn = 0;       // Frames until the card is used.
+    Job m_job = Job::None;       // What to do with the card...
+    unsigned m_jobIn = 0;        // ...and in how many frames.
+    bool m_confirmed = false;    // Start was held with Cross.
     bool m_askedFormat = false;  // The player has seen the question.
+    bool m_prevCross = false, m_prevTriangle = false;
     const char* m_message = "Arrows move. X saves, Triangle loads.";
+    const char* m_more = "";
 };
+
+constexpr auto c_port = MC::Port::Port0;
+constexpr unsigned c_spots = sizeof(State::trail) / sizeof(Spot);
 
 Save app;
 SaveScene scene;
+
+int clamp(int value, int low, int high) {
+    return value < low ? low : value > high ? high : value;
+}
 
 }  // namespace
 
@@ -178,130 +198,307 @@ void Save::createScene() {
     pushScene(&scene);
 }
 
-void SaveScene::useCard(bool confirmed) {
-    auto port = MC::Port::Port0;
-    bool asked = m_askedFormat;
+void SaveScene::move(int dx, int dy) {
+    if (!dx && !dy) return;
+    if (m_state.steps % 4 == 0) {
+        m_state.trail[(m_state.steps / 4) % c_spots] = {
+            .x = int16_t(m_state.x), .y = int16_t(m_state.y)};
+    }
+    m_state.x = clamp(m_state.x + dx, -150, 150);
+    m_state.y = clamp(m_state.y + dy, -50, 70);
+    m_state.steps++;
+}
+
+// --8<-- [start:ask]
+void SaveScene::saveToCard() {
+    bool mayFormat = m_askedFormat && m_confirmed;
     m_askedFormat = false;
 
-    auto error = app.m_card.probeBlocking(port);
+    auto error = app.m_card.probeBlocking(c_port);
     if (error == MC::Error::OK) {
-        error = app.m_fs.getCardStateBlocking(app.gpu(), port);
+        error = app.m_fs.getCardStateBlocking(app.gpu(), c_port);
     }
-    if (error == MC::Error::NotFormatted) {
-        if (!asked || !confirmed) {
-            m_message = "Not formatted. Start + X to format.";
-            m_askedFormat = true;
-            return;
-        }
-        error = app.m_fs.formatBlocking(app.gpu(), port);
-        m_message = "Formatted. Press X again to save.";
-    } else if (error == MC::Error::OK) {
-        error = save(app.m_fs, app.gpu(), port, m_state);
+    if (error == MC::Error::OK) {
+        error = save(app.m_fs, app.gpu(), c_port, m_state);
         m_message = "Saved.";
+    } else if (error == MC::Error::NotFormatted && mayFormat) {
+        error = app.m_fs.formatBlocking(app.gpu(), c_port);
+        m_message = "Formatted. Press X again to save.";
+    } else if (error == MC::Error::NotFormatted) {
+        m_message = "This card is not formatted.";
+        m_more = "Start + X erases it and formats it.";
+        m_askedFormat = true;
+        return;
     }
     if (error != MC::Error::OK) m_message = MC::errorMessage(error);
 }
+// --8<-- [end:ask]
+
+void SaveScene::loadFromCard() {
+    unsigned copy;
+    auto error = load(app.m_fs, app.gpu(), c_port, m_state, copy);
+    if (error == MC::Error::OK) {
+        m_message = "Loaded.";
+    } else if (error == MC::Error::FileNotFound) {
+        m_message = "No save found.";
+    } else {
+        m_message = MC::errorMessage(error);
+    }
+}
 
 void SaveScene::frame() {
-    auto port = MC::Port::Port0;
-    auto& pad = app.m_pad;
     using Button = psyqo::AdvancedPad::Button;
-    auto held = [&](Button b) {
-        return pad.isButtonPressed(psyqo::AdvancedPad::Pad::Pad1a, b);
+    auto held = [](Button b) {
+        return app.m_pad.isButtonPressed(psyqo::AdvancedPad::Pad::Pad1a, b);
     };
+    bool cross = held(Button::Cross), triangle = held(Button::Triangle);
+    bool crossNow = cross && !m_prevCross;
+    bool triangleNow = triangle && !m_prevTriangle;
+    m_prevCross = cross;
+    m_prevTriangle = triangle;
 
-    if (held(Button::Up)) m_state.y -= 1, m_state.steps++;
-    if (held(Button::Down)) m_state.y += 1, m_state.steps++;
-    if (held(Button::Left)) m_state.x -= 1, m_state.steps++;
-    if (held(Button::Right)) m_state.x += 1, m_state.steps++;
-
-    static bool s_prevCross = false, s_prevTri = false;
-    bool cross = held(Button::Cross), tri = held(Button::Triangle);
-    // Saving stops this loop for seconds, so the warning goes on screen
-    // first, and the card is used two frames later.
-    if (m_saveIn && --m_saveIn == 0) {
-        useCard(held(Button::Start));
-    } else if (cross && !s_prevCross && !m_saveIn) {
-        m_message = "Using the card. Do not remove it.";
-        m_saveIn = 2;
-    }
-    if (tri && !s_prevTri) {
-        if (load(app.m_fs, app.gpu(), port, m_state)) {
-            m_message = "Loaded.";
-        } else {
-            m_message = "No save found.";
+    // Using the card stops this loop for seconds, so the warning goes on
+    // screen first, and the work starts two frames later.
+    if (m_job != Job::None) {
+        if (--m_jobIn == 0) {
+            m_more = "";
+            m_job == Job::Save ? saveToCard() : loadFromCard();
+            m_job = Job::None;
         }
+    } else if (crossNow || triangleNow) {
+        m_job = crossNow ? Job::Save : Job::Load;
+        m_jobIn = 2;
+        m_confirmed = held(Button::Start);
+        m_message = "Using the card in slot 1.";
+        m_more = "Do not remove it.";
+    } else {
+        move(held(Button::Right) - held(Button::Left),
+             held(Button::Down) - held(Button::Up));
     }
-    s_prevCross = cross;
-    s_prevTri = tri;
+    draw();
+    test();
+}
 
+void SaveScene::draw() {
     auto& gpu = app.gpu();
     gpu.clear({{.r = 0x08, .g = 0x10, .b = 0x30}});
     constexpr psyqo::Color white = {{.r = 0xff, .g = 0xff, .b = 0xff}};
     auto& font = app.m_font;
     font.print(gpu, "Memory card save", {{.x = 16, .y = 16}}, white);
-    font.printf(gpu, {{.x = 16, .y = 40}}, white, "x=%d y=%d steps=%u",
+    font.printf(gpu, {{.x = 16, .y = 32}}, white, "x=%d y=%d steps=%u",
                 m_state.x, m_state.y, m_state.steps);
-    font.print(gpu, m_message, {{.x = 16, .y = 210}}, white);
+    font.print(gpu, m_message, {{.x = 16, .y = 204}}, white);
+    font.print(gpu, m_more, {{.x = 16, .y = 220}}, white);
 
-    psyqo::Prim::Rectangle dot(psyqo::Color{{.r = 0xff, .g = 0xe0}});
-    dot.position = {
-        {.x = int16_t(160 + m_state.x), .y = int16_t(120 + m_state.y)}};
-    dot.size = {{.x = 6, .y = 6}};
-    gpu.sendPrimitive(dot);
+    auto square = [&](int x, int y, int16_t size, psyqo::Color color) {
+        psyqo::Prim::Rectangle r(color);
+        r.position = {{.x = int16_t(160 + x - size / 2),
+                       .y = int16_t(120 + y - size / 2)}};
+        r.size = {{.x = size, .y = size}};
+        gpu.sendPrimitive(r);
+    };
+    unsigned spots = (m_state.steps + 3) / 4;
+    if (spots > c_spots) spots = c_spots;
+    for (unsigned i = 0; i < spots; i++) {
+        auto& spot = m_state.trail[i];
+        square(spot.x, spot.y, 2, {{.r = 0x90, .g = 0x80, .b = 0x40}});
+    }
+    square(m_state.x, m_state.y, 6, {{.r = 0xff, .g = 0xe0}});
+}
 
 #ifdef BOOK_CI
-    static int s_phase = 0;
-    static uint32_t s_at = 0;
-    if (gpu.getFrameCount() < s_at) return;
-    s_at = gpu.getFrameCount() + 2;
-    switch (s_phase++) {
-        case 0:
-            if (app.m_card.probeBlocking(port) != MC::Error::OK) {
-                ramsyscall_printf("no card\n");
-                pcsx_exit(1);
-            }
-            // The test owns this card, so it may format it.
-            app.m_fs.formatBlocking(app.gpu(), port);
-            ramsyscall_printf("formatted\n");
-            break;
-        case 1: {
-            // Save twice, each in its own copy, with rising counters.
-            m_state = State{0, 0, 10, -5, 42, 0};
-            save(app.m_fs, app.gpu(), port, m_state);
-            m_state = State{0, 0, 11, -6, 43, 0};
-            save(app.m_fs, app.gpu(), port, m_state);
-            State got;
-            bool ok = load(app.m_fs, app.gpu(), port, got);
-            ramsyscall_printf("after two saves: ok=%u counter=%u x=%d\n",
-                              ok, got.counter, got.x);
-            if (!ok || got.counter != 2 || got.x != 11) pcsx_exit(1);
-            break;
-        }
-        case 2: {
-            // Corrupt the newest copy (c_names[0], counter 2): write a save
-            // of ours straight over it with a wrong checksum, and even a
-            // higher counter. The loader must still reject it and fall back
-            // to the older good copy (counter 1, x = 10).
-            State bad = State{c_magic, 99, 777, 0, 0, 0};
-            bad.check = checksumOf(bad) ^ 0xdeadbeef;
-            app.m_fs.writeFileBlocking(app.gpu(), port, c_names[0], c_title,
-                                       FS::Icon{}, &bad, sizeof(bad));
-            State got;
-            bool ok = load(app.m_fs, app.gpu(), port, got);
-            ramsyscall_printf(
-                "after corrupting a copy: ok=%u counter=%u x=%d\n", ok,
-                got.counter, got.x);
-            if (ok && got.counter == 1 && got.x == 10) {
-                BOOK_CI_PASS("save fallback counter=%u x=%d", got.counter,
-                             got.x);
-            } else {
-                pcsx_exit(1);
-            }
-            break;
-        }
+namespace {
+
+// These call the Lua functions of the same number in ci.lua, which hold
+// buttons down on the emulated pad, and pull the emulated card.
+enum Lua : uint8_t {
+    RELEASE = 1,
+    CROSS,
+    START_CROSS,
+    TRIANGLE,
+    RIGHT,
+    DOWN,
+    LEFT,
+    PULL,
+    INSERT,
+};
+
+void check(bool ok, const char* what) {
+    ramsyscall_printf("%s: %s\n", ok ? "ok" : "WRONG", what);
+    if (ok) return;
+    pcsx_exit(1);
+    while (true) {
     }
-#endif
 }
+
+bool same(const char* a, const char* b) {
+    while (*a && *a == *b) a++, b++;
+    return *a == *b;
+}
+
+// Pulls the card out between two frames.
+void pull() {
+    if (psyqo::SIO0Bus::canPoll()) {
+        pcsx_execSlot(PULL);
+    } else {
+        psyqo::Kernel::queueCallback(pull);
+    }
+}
+
+void pullIn(uint32_t microseconds) {
+    app.gpu().armTimer(app.gpu().now() + microseconds,
+                       [](uint32_t) { pull(); });
+}
+
+// The card's first frame, all zeros: no longer a formatted card.
+bool isBlank() {
+    uint8_t frame[MC::c_sectorSize];
+    app.m_card.readSectorBlocking(c_port, 0, frame);
+    return frame[0] == 0 && frame[1] == 0;
+}
+
+// The frame number of the middle one of the three frames of a copy.
+uint16_t middleFrameOf(unsigned copy) {
+    FS::FileEntry files[15];
+    uint32_t count = 0;
+    app.m_fs.listFilesBlocking(app.gpu(), c_port, files, 15, &count);
+    for (unsigned i = 0; i < count; i++) {
+        if (!same(files[i].name, c_names[copy])) continue;
+        // Title, icon, first data frame, and then the one we want.
+        return files[i].firstBlock * MC::c_sectorsPerBlock + 3;
+    }
+    check(false, "the copy is on the card");
+    return 0;
+}
+
+}  // namespace
+
+// Plays the program through the pad. The card belongs to the test.
+void SaveScene::test() {
+    static unsigned s_step = 0, s_wait = 0;
+    static State s_saved;
+    if (s_wait) {
+        s_wait--;
+        return;
+    }
+    auto hold = [](Lua what, unsigned frames) {
+        pcsx_execSlot(what);
+        s_wait = frames;
+    };
+    auto expect = [this](const char* message) {
+        check(same(m_message, message), message);
+    };
+    auto isSaved = [this]() {
+        return !__builtin_memcmp(
+            &m_state.x, &s_saved.x,
+            sizeof(State) - 2 * sizeof(uint32_t) - sizeof(uint32_t));
+    };
+    // Each button is held for a few frames, then released for a few.
+    if (s_step & 1) {
+        s_step++;
+        hold(RELEASE, 8);
+        return;
+    }
+    switch (s_step++ / 2) {
+        case 0: {
+            uint8_t zeros[MC::c_sectorSize] = {};
+            auto error = app.m_card.writeSectorBlocking(c_port, 0, zeros);
+            check(error == MC::Error::OK && isBlank(), "card made blank");
+            hold(CROSS, 8);
+            break;
+        }
+        case 1:
+            expect("This card is not formatted.");
+            hold(CROSS, 8);
+            break;
+        case 2:
+            expect("This card is not formatted.");
+            check(isBlank(), "nothing written without a yes");
+            hold(START_CROSS, 8);
+            break;
+        case 3:
+            expect("Formatted. Press X again to save.");
+            hold(TRIANGLE, 8);
+            break;
+        case 4:
+            expect("No save found.");
+            hold(RIGHT, 130);
+            break;
+        case 5:
+            hold(CROSS, 8);  // Copy 0, counter 1.
+            break;
+        case 6:
+            expect("Saved.");
+            hold(DOWN, 130);
+            break;
+        case 7:
+            s_saved = m_state;
+            hold(CROSS, 8);  // Copy 1, counter 2.
+            break;
+        case 8:
+            expect("Saved.");
+            hold(LEFT, 130);
+            break;
+        case 9:
+            check(!isSaved(), "the dot has moved");
+            pullIn(750000);  // Between the reads of the two copies.
+            hold(TRIANGLE, 8);
+            break;
+        case 10:
+            // Copy 0 was read, copy 1 was not, and copy 1 is the newest.
+            expect(MC::errorMessage(MC::Error::NoCard));
+            check(!isSaved(), "a failed load changes nothing");
+            pcsx_execSlot(INSERT);
+            pullIn(1500000);  // Among the data frames.
+            hold(CROSS, 8);
+            break;
+        case 11:
+            expect(MC::errorMessage(MC::Error::NoCard));
+            pcsx_execSlot(INSERT);
+            hold(TRIANGLE, 8);
+            break;
+        case 12:
+            expect("Loaded.");
+            check(isSaved() && m_state.counter == 2,
+                  "the save before the pulled one");
+            hold(LEFT, 130);
+            break;
+        case 13:
+            hold(CROSS, 8);  // Copy 0, counter 3.
+            break;
+        case 14: {
+            expect("Saved.");
+            State newest;
+            unsigned copy;
+            load(app.m_fs, app.gpu(), c_port, newest, copy);
+            check(copy == 0 && newest.counter == 3, "copy 0 is the newest");
+            // Leave it as a save that stopped halfway might: its middle
+            // frame still holds an older save. The card's own checksum is
+            // right for every one of its frames.
+            uint8_t frame[MC::c_sectorSize];
+            uint16_t from = middleFrameOf(1), to = middleFrameOf(0);
+            app.m_card.readSectorBlocking(c_port, from, frame);
+            app.m_card.writeSectorBlocking(c_port, to, frame);
+            State mixed;
+            uint32_t len;
+            auto error = app.m_fs.readFileBlocking(
+                app.gpu(), c_port, c_names[0], &mixed, sizeof(mixed), &len);
+            check(error == MC::Error::OK && mixed.counter == 3 &&
+                      mixed.magic == c_magic && mixed.check == newest.check,
+                  "the mixed save still reads without an error");
+            hold(TRIANGLE, 8);
+            break;
+        }
+        case 15:
+            expect("Loaded.");
+            check(isSaved() && m_state.counter == 2, "the older save");
+            BOOK_CI_PASS("save fallback counter=%u x=%d y=%d",
+                         m_state.counter, m_state.x, m_state.y);
+            break;
+    }
+}
+#else
+void SaveScene::test() {}
+#endif
 
 int main() { return app.run(); }

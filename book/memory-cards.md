@@ -1,187 +1,282 @@
 ---
 title: Memory cards
-description: How a PlayStation memory card is wired, laid out and written, and how to store a save the BIOS shell will show without ever risking the player's old data.
+description: How a PlayStation memory card is laid out, read and written, and how to store a save the BIOS shell can show, while keeping the previous one.
 ---
 
 <p class="book-chapter">Chapter 12</p>
 
 # Memory cards
 
-A memory card is the one place a PlayStation can keep anything after the power goes off. It holds 128 KB. That is small: the whole card is a sixteenth of main RAM. A game gets a handful of 8 KB blocks, often just one, and has to make a save fit.
+Turn a PlayStation off, and everything in its memory is gone. To keep something, such as the player's progress, you write it to a memory card. A card holds 128 KB, a sixteenth of main RAM, and all of the player's games share it.
 
-It is also the one device a player can pull out while your game is talking to it. A save that goes wrong does not crash a frame and vanish. It stays on the card, and the player finds it next week. So this chapter covers the bytes, and then the order you write them in, the second copy you keep, and the question you ask before you erase anything.
+The player can pull the card out at any time, even while your program is writing to it. So this chapter has two halves. In the first, we learn how a card is laid out, and how to read and write it. In the second, we save a game in such a way that an interrupted write doesn't cost the player the save they already had.
 
-The card hangs off a part of the machine you already met. Of the two serial ports in chapter 1, it is on the one the controllers use. Chapter 11 drove that port to read a pad. This chapter drives it again, to a different device on the same wires.
+## The other device on the wire
 
-## Same wire, a different device
+In chapter 11 we talked to a controller over the serial port SIO0. The memory card slots are wired to the same port. When the console selects a slot, the pad and the card in it both listen, and the first byte says which of them should answer: `01h` for the pad, [`81h` for the card](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controller-and-memory-card-overview/#device-addressing).
 
-A controller and a memory card share one bus, called SIO0. The console asserts a select line, and then sends one byte. That first byte is an address: `01h` wakes a controller, [`81h` wakes a memory card](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controller-and-memory-card-overview/#device-addressing). Both devices sit on the same lines and watch that byte go past. Only the one it names answers.
+The rest works as it did for the pad. For each byte you send, one comes back. After each byte the card pulls the acknowledge line low for a moment, which means "send the next one". When no acknowledge comes, the conversation is over.
 
-The rest works as it did for the pad. The clock runs at about 250 kHz. On each tick the console shifts out one bit and shifts one in, so every byte you send brings a byte back on the same clock. After a byte the device pulls an acknowledge line low for a moment to say "send the next one", and the console waits for that before it clocks again. When the device stops acknowledging, the conversation is over. Chapter 11 covered the signals; here we use them.
-
-psyqo wraps all of this in two classes, both read from their source for this chapter. `psyqo::MemoryCard` is the low level: it moves one 128-byte frame at a time and knows nothing about files. `psyqo::MemoryCardFileSystem` sits on top and speaks the format the BIOS shell understands. We will build up to the second through the first.
+psyqo has two classes for this. `psyqo::MemoryCard` reads and writes one small piece of the card at a time, and knows nothing about files. `psyqo::MemoryCardFileSystem` uses it to read and write files in the format of the BIOS shell, the program that runs when you start a console without a disc, and which lets the player copy and delete saves. In a program that uses a card, read the pads with `AdvancedPad`, which takes turns with the card on the port. The filesystem doesn't work with `SimplePad`.
 
 ## How the card is laid out
 
-The card is a flat array of **frames**. A frame is 128 bytes, and there are 1024 of them. They group into 16 **blocks** of 8 KB, each block holding 64 frames. Block 0 is a directory that describes the card. Blocks 1 to 15 hold files, one or more whole blocks each.
+The card is divided into 1024 **frames** of 128 bytes. A frame is what one conversation transfers, so you always read or write a whole one. 64 frames make a **block** of 8 KB, and the card has 16 blocks. Block 0 is a directory. Blocks 1 to 15 hold files, and a file takes one or more whole blocks.
 
 <figure markdown="0">
 --8<-- "card-map.svg"
-<figcaption>The card is 16 blocks of 8 KB. Block 0 is the directory and a few housekeeping areas; the other 15 hold files. Everything is counted in 128-byte frames.</figcaption>
+<figcaption>Block 0 is the directory and a few housekeeping areas. The other 15 blocks hold files.</figcaption>
 </figure>
 
-These sizes are fixed. psyqo spells them out as constants, and they are worth keeping in your head:
+Frames are numbered from 0 to 1023 across the whole card, so block *b* starts at frame 64 × *b*.
 
-| Name | Value |
-|---|---|
-| Frame (one transfer) | 128 bytes |
-| Block | 8 KB, 64 frames |
-| Card | 128 KB, 16 blocks, 1024 frames |
+Frame 0 is the [**header**](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#header-frame-block-0-frame-0): the two letters `MC`, then zeros, then a checksum in the last byte. If the letters aren't there, the card is not formatted.
 
-Block 0 is itself [a set of frames with jobs](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#data-size). Frame 0 is the **header**: the two ASCII letters `MC`, then zeros, then a one-byte checksum. If those first two bytes are not `MC`, the card is not formatted, and nothing else on it can be trusted.
-
-Frames 1 to 15 are the **directory**, one entry per file block. [Each entry](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#directory-frames-block-0-frame-115) begins with a state word that says whether the block is in use and where it sits in its file:
+Frames 1 to 15 are the **directory**, with one entry for each of the 15 file blocks. [An entry](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#directory-frames-block-0-frame-115) starts with a state:
 
 | State | Meaning |
 |---|---|
-| `51h` | In use, first or only block of a file |
+| `51h` | In use, the first or only block of a file |
 | `52h` | In use, a middle block |
 | `53h` | In use, the last block |
 | `A0h` | Free, never used |
-| `A1h`, `A2h`, `A3h` | Free, but a deleted first, middle or last block |
+| `A1h`, `A2h`, `A3h` | Free, was the first, a middle or the last block of a deleted file |
 
-A file can span several blocks, so each entry holds a link: the number of the next block minus one, or `FFFFh` if this is the last. The entries form linked lists, one per file, and the first entry of a file also carries the size and the file name. The high nibble of the state, `5` or `A`, separates a live block from a free one. psyqo deletes a file by flipping `5` to `A` and leaving the name and the links in place, so a deleted save can be recovered until its blocks are reused.
+A file of three blocks has three entries, and they form a linked list. Each entry holds the number of the next block, minus one, or `FFFFh` at the end of the file. The first entry also holds the name and the size, and we will call it the head of the file.
 
-The frames after the directory matter less day to day. Frames 16 to 35 are the **broken-sector list**: if a frame on the card has gone bad, its number is recorded here, and a replacement frame further along (36 to 55) stands in for it. Frame 63 is a write-test frame. You rarely touch any of these by hand, but it helps to know that block 0 is not all directory.
+To delete a file, psyqo changes the `5` of each state to an `A` and leaves the names and links alone. The data stays on the card until another file needs the blocks.
 
-## Reading and writing a frame
+Block 0 also has a list of [broken frames](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#broken-sector-list-block-0-frame-1635), and 20 spare frames to use in their place. psyqo creates the list when it formats a card, and doesn't consult it afterward.
 
-To read a frame you send a short opening and then clock out zeros while the card feeds you the answer. The whole [read command](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#reading-data-from-memory-card) is 140 byte pairs.
+## Reading a frame
+
+[Reading a frame](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#reading-data-from-memory-card) takes 140 byte pairs: ten to open the conversation, 128 of data, and two to end it.
 
 <figure markdown="0">
 --8<-- "read-frame.svg"
-<figcaption>Reading one frame. The console's bytes are on top, the card's on the bottom; a column is one byte pair. After the command and the frame number, the card acknowledges, echoes the number, and sends 128 data bytes, a checksum, and an end byte.</figcaption>
+<figcaption>Reading frame 0. Each column is one byte sent and the byte that came back with it.</figcaption>
 </figure>
 
-The example for this chapter, `cardtalk`, does exactly this by hand, so you can watch both sides. It never writes. One byte goes out and one comes back inside a single function:
+This chapter has two programs. The first, `cardtalk`, reads a frame by hand and shows both sides of the conversation. It never writes to the card. This function exchanges one byte:
 
 ```cpp
 --8<-- "examples/cardtalk/cardtalk.cpp:exchange"
 ```
 
-Reading a frame is sending the opening bytes and then zeros, keeping each reply, until the card stops acknowledging:
+`s_timerCount` is a timer that counts CPU cycles, as in chapter 1. The controller's interrupt flag is how the acknowledge reaches us. We clear it, send a byte, wait until the reply is in, and then wait for the flag.
+
+To read a frame, we select the slot, send the six opening bytes, and then send zeros. We stop after 140 bytes, or earlier if the card stops acknowledging:
 
 ```cpp
 --8<-- "examples/cardtalk/cardtalk.cpp:talk"
 ```
 
-Run it on a console with a card and it prints the conversation, one byte pair to a row. The first reply byte is high impedance, because no device is selected until the address byte has gone by. The second, the card's answer to the `R` command, is the **FLAG byte**. On a freshly inserted card it reads `08h`: [bit 3 is set when the card gets power, and a write clears it](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#flag-byte). Reading does not. A game that has written to a card and later sees the bit set again knows that the card was pulled, and maybe swapped. On the one console we reached with a card in it, our third read still showed `FLAG=08`.
+`CTRL_DTR` selects, and `CTRL_PORTSEL` chooses slot 2. The `wait` gives the card 30 microseconds to get ready.
 
-Two reply bytes near the start, `5Ah` and `5Dh`, are a fixed identifier. Two more, `5Ch` and `5Dh`, acknowledge the command. The card then echoes back the frame number you asked for. That is how you know it heard you. Then come the 128 data bytes, a checksum, and an end byte.
+<figure class="book-screen" markdown="0">
+<img src="../img/cardtalk.png" width="720" height="540" alt="The cardtalk program on a television: a table headed Slot 1, frame 0, 222271 cycles, with a row for each of 14 of the 140 bytes showing what the console sent, what the card replied, and the cycle count, and the line The checksum is right at the bottom.">
+<figcaption>The program on a real console (SCPH-5501), with a card in slot 1.</figcaption>
+</figure>
 
-The **checksum** is the simplest kind: every byte of the frame number and the data, XORed together into one byte. The card sends its own version, and you compare. If they differ, a bit was lost on the wire and the frame is no good. Writing works the same way in reverse: you send the 128 bytes and a checksum you computed, and the card answers with an end byte of `47h`, ASCII `G` for Good, or an error code. Checking a read is one XOR over the reply:
+Read the screen from the top. The numbers count from 1.
+
+**Byte 1** is the address. No device has been chosen yet, so nobody drives the reply line, and the `ff` means nothing.
+
+**Byte 2** is the command, `52h`, the letter `R` for read. The reply that comes with it is called the **FLAG byte**. Here it is `08h`. That bit is [set when the card gets power, and cleared by a write](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#flag-byte). Reading leaves it set: the program reads the card once a second, and it stays at `08h`. If your game has written to the card, and later finds the bit set again, the player has pulled the card and may have put in another one. psyqo doesn't pass the FLAG byte on to you, so to use it you have to read it by hand, as we do here.
+
+**Bytes 3 and 4** bring `5Ah` and `5Dh`, which every memory card answers. **Bytes 5 and 6** send the frame number. **Bytes 7 and 8** bring the acknowledgment of the command, `5Ch` and `5Dh`. In **bytes 9 and 10** the card repeats the frame number, so you know that it heard the right one.
+
+**Bytes 11 to 138** are the data. The first two are `4Dh` and `43h`, the letters `MC`. This card is formatted.
+
+**Byte 139** is a **checksum**: the frame number and the 128 data bytes, all combined with XOR. We compute the same thing from what we received and compare. Here it is zero, and that is right for this frame. The header already ends in a checksum of its own, so all its bytes together XOR to zero, and the frame number is zero too.
+
+**Byte 140** is `47h`, the letter `G`, for good.
+
+The whole check fits in a few lines. The checksum itself is included in the loop, so the result has to be zero:
 
 ```cpp
 --8<-- "examples/cardtalk/cardtalk.cpp:check"
 ```
 
-The byte count tells you where each part sits:
+What if you ask for a frame past 1023? A Sony card answers `FFFFh` as the frame number and stops. Third-party cards typically drop the extra bits and [send you another frame](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#reading-data-from-memory-card). Ours did that: asked for frame 1024, it sent frame 0. psyqo refuses such a number before it reaches the card.
 
-```cpp
---8<-- "examples/cardtalk/cardtalk.cpp:layout"
-```
+[Writing](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#writing-data-to-memory-card) takes 138 byte pairs. The command is `57h`, the letter `W`. You send the frame number, the data and the checksum, and the card checks them. Its last byte is `47h` if all went well, `4Eh` for a wrong checksum, and `FFh` for a bad frame number.
 
-Ask for a frame that does not exist, past 1023, and a genuine Sony card replies with `FFFFh` as the echoed number and sends no data. Third-party cards typically mask the number into range and return that frame instead. psx-spx [describes both](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#reading-data-from-memory-card), and the third-party card we tested did the second, echoing frame 0 for a request of frame `400h` and sending all 140 bytes. psyqo never asks: it refuses a frame number past 1023 with a `BadSector` error.
+## How long a save takes
 
-### How long a save takes
+At 250 kHz, a byte takes 32 microseconds, so 140 of them take 4.5 milliseconds. Then add the time the card needs to acknowledge. On the screen above, each acknowledge comes about 1,500 to 1,640 cycles after the start of its byte, and the byte itself takes 1,088 of those. The whole frame took 222,000 cycles, or 6.6 milliseconds.
 
-A frame is 140 byte pairs. At 250 kHz a bit takes 4 microseconds, a byte takes 32, and 140 of them take 4.5 milliseconds. The acknowledges add to that. psx-spx puts each one [about 1,500 CPU cycles after the start of its byte](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#timings), where the byte itself takes 1,088. A Sony card also makes one long pause of about 31,000 cycles, near a millisecond, after the seventh byte of a read.
+A Sony card is a little slower. It [waits about 31,000 cycles](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#timings), almost a millisecond, before it acknowledges the seventh byte of a read. Our card showed no such pause, so it is probably from another manufacturer.
 
-We ran `cardtalk` on an SCPH-5501 with a third-party card in slot 1. The acknowledges we printed came 1,490 to 1,640 cycles after their bytes were sent, and there was no long pause after the seventh. The 140 waits add up to 222,000 cycles, or 6.6 milliseconds, and the checksum was right.
+psyqo also leaves the card alone for 16.7 milliseconds after each frame. A comment in its source gives the reason: some slow third-party cards, selected again too soon, send old data with a valid checksum.
 
-psyqo leaves a gap between frames. After each one it keeps the card deselected for 263 horizontal lines, one NTSC field, or 16.7 milliseconds. The comment in its source gives the reason: a slow third-party card that is selected again too soon can send stale data with a valid checksum.
+Now predict how long psyqo takes to read a block. Each frame takes 6.6 milliseconds and a pause of 16.7, together 23.3. For 64 frames that makes 1.5 seconds. On the same console, it took 1.8 seconds, or 28 milliseconds a frame. We don't know where the other 4.6 milliseconds go. psyqo handles each byte in an interrupt, which costs more than our loop, but we haven't measured how much.
 
-So predict the time for one block. The gap and the wire time add up to 23.3 milliseconds a frame, and 64 frames should take 1.5 seconds, or 89 vertical blanks. On the same console, reading 64 frames through psyqo took 107 vertical blanks, 1.8 seconds. That is 28 milliseconds a frame, 4.6 more than we predicted. psyqo handles each byte from an interrupt where `cardtalk` waits in a loop, but we did not measure how much of the difference that explains.
+With 28 milliseconds a frame, we can estimate a save. To write a new file of one block, psyqo reads the header, the 15 directory entries, and one more frame to check the size of the card. Then it writes the 64 frames of the block and one directory entry. That is 82 frames, about 2.3 seconds. The second program of this chapter reads 42 more frames before it writes, for reasons we will come to, so it needs about 3.5 seconds.[^estimate]
 
-Now count the frames in a save. To write a one-block file, psyqo reads the header, one frame to check the size of the card, and the 15 directory entries. Then it writes 64 frames of data and one directory entry. That is 82 frames. At 28 milliseconds each, it is about 2.3 seconds. This is an estimate: we did not write to a card on a console, and the figure comes from reads.
+[^estimate]: These two are estimates from the time of a read. We didn't write to a memory card on a console.
 
-The player can pull the card at any moment in those seconds. So put a message on the screen before the first frame moves, say that the card is in use and must stay in, and remove it when the last write is done.
+That is a long time for the player to wait, and a long time in which to pull the card. So tell them. Put a message on the screen before you touch the card, say which slot it is and that the card has to stay in, and take the message away when the last frame is done.
 
-<figure class="book-screen" markdown="0">
-<img src="../img/cardtalk.png" width="720" height="540" alt="The cardtalk program on a television: a table headed Slot 1, frame 0, 222271 cycles, with a row per byte showing what the console sent, what the card replied, and the cycle count, and the line The checksum is right at the bottom.">
-<figcaption>The program on a real console (SCPH-5501), with a third-party card in slot 1.</figcaption>
-</figure>
+Our program calls the functions of psyqo whose names end in `Blocking`. They return when the work is finished, so the game stands still until then. The filesystem functions also exist in a form that takes a callback and returns at once. With those, your game can go on drawing during a save.
 
-## A save the shell understands
+## What goes into a save
 
-A raw file is blocks of your bytes. To make it show up in the BIOS memory card manager, with a name and a little picture, its first block has to start with a **title frame** the shell knows how to read.
+The BIOS shell shows each file with a title and a small picture. It finds them in the first frames of the file.
 
-[That frame](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#title-frame-block-115-frame-0-in-first-block-of-file-only) begins with the letters `SC`, then a flag that says how many animation frames the icon has (`11h` for a still icon, `12h` or `13h` for two or three frames that cycle), then the title, then the icon's 16-color palette. The icon bitmaps follow in the next one to three frames.
+The first one is the [**title frame**](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#title-frame-block-115-frame-0-in-first-block-of-file-only). It starts with the letters `SC`. The next byte is `11h` if the icon is a still picture, or `12h` or `13h` if it is an animation of two or three. Then come the title and the 16 colors of the icon. The pictures follow, one frame each, and after them the rest of the file is yours.
 
-The **title** is stored in Shift-JIS, a Japanese text encoding. The BIOS shell draws titles with [its Shift-JIS character set](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#shift-jis-character-set-16bit-used-in-title-frames), in every region, so an English title is usually written in it too. The shell also accepts plain one-byte ASCII, but it shows at most 32 characters either way. Shift-JIS has a "fullwidth" range for the Latin letters, two bytes each: a capital `A` is `82h 60h`, a space is `81h 40h`. A title is 64 bytes, so 32 of these characters. To write "LEARN", you look each letter up in the fullwidth table and store the pairs. psyqo does this for you: its filesystem takes a plain string and runs it through an encoder that promotes ASCII to fullwidth. A program that needs real Japanese calls `registerFullTitleEncoder` once to swap in the full table; by default only the small ASCII table is linked, which keeps the program small.
+### The title
 
-The **icon** is a 16 by 16 image at 4 bits per pixel, so 16 colors, two pixels to a byte. Its palette is 16 entries of BGR555, the same 15-bit color the GPU uses, from chapter 6. psyqo's `Icon` struct holds the palette and up to three bitmap frames. Building one is filling in pixels and colors:
+The title is written in [Shift-JIS](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#shift-jis-character-set-16bit-used-in-title-frames), a Japanese text encoding, on consoles from every region. It has its own wide versions of the Latin letters, which take two bytes each. A capital `A` is `82h 60h`, and a space is `81h 40h`. The title has 64 bytes, so there is room for 32 characters.
+
+psyqo does the conversion. You give it an ordinary string, and it writes the wide letters. For a title in Japanese, call `registerFullTitleEncoder` once at the start. It adds the full table to your program, which is left out otherwise because of its size.
+
+### The icon
+
+The icon has 16 by 16 pixels, with 4 bits for each. That fills one frame of the card. It has a palette of 16 colors, like the 4-bit textures of chapter 6. The one in our program is a yellow dot on blue:
 
 ```cpp
 --8<-- "examples/save/save.cpp:icon"
 ```
 
-The file's **name** is not the title. It is a short ASCII name, up to 20 characters, and by convention it [encodes the region and the game](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#filename-notes). Two letters for the region, `BA` for America, `BE` for Europe, `BI` for Japan, then a ten-character product code in the form of the disc's serial, then up to eight characters of your own. A real game uses its real serial so that its saves never collide with another game's. We use a made-up one and put the copy number last.
+### The name
 
-## Writing without losing the old save
+A file also has a name, which the player doesn't see. It has up to 20 characters, and games [build it the same way](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-data-format/#filename-notes):
 
-At any moment the player may pull the card, or the console may lose power. Whatever you were in the middle of, the save that was already on the card must survive. A half-written save is worse than no save, because the player trusts it.
+- two letters for the region: `BA` for America, `BE` for Europe, `BI` for Japan;
+- ten characters for the product code of the game, such as `SLUS-99999`;
+- up to eight characters of your choice.
 
-When psyqo's filesystem writes a new file, it writes the data blocks first and the directory after them. Within the directory it writes the file's head last. The head is the entry marked `51h` that names the file. Until it is written, the directory does not name the file. If the power goes before that, psyqo counts the blocks as free, because no head leads to them. A delete runs the other way: it cuts the head first, so the file is gone from the directory before the rest of its entries change.
+The product code keeps the files of different games apart. We made ours up, and use the last character for something we need next.
 
-Replacing a file is weaker. psyqo puts the new data in never-used blocks if it can. When none are left it reuses freed ones, and those can be the old file's own blocks, which the directory on the card still names. Pull the card then, and you have a named file with half-written data.
+## Keeping the old save
 
-So never replace the only good save. Keep two copies and a counter. The `save` example writes a small game state, the position of a dot and how far it has moved, into a tiny structure with a magic number and a running counter:
+Our second program is `save`. You move a dot around the screen with the arrows, and it leaves a trail. Cross saves the game, and Triangle loads it. This is what it has to store:
 
 ```cpp
 --8<-- "examples/save/save.cpp:state"
 ```
 
-Loading reads both copies and keeps the valid one with the higher counter:
+Suppose we put this in one file, and replace the file at each save. The old save has to disappear at some moment during those two or three seconds. Perhaps the new data is written over it. Perhaps the old entry is removed from the directory before the new one is there. That depends on the filesystem and on how full the card is. If the card is pulled at that moment, the player loses the old save and the new one.
+
+So we use two files, and always write to the older one. The newer one isn't touched.
+
+<figure markdown="0">
+--8<-- "two-copies.svg"
+<figcaption>One save. At every moment, at least one of the two files is good.</figcaption>
+</figure>
+
+This needs only one thing from the filesystem: that writing one file leaves the others alone. What it does to the file being written, and in what order, no longer matters to us.
+
+Which one is older? Each save carries a counter, and each new save gets the next number. That is the `counter` in the structure.
+
+### Is this a good save?
+
+If the card was pulled during a write, one of the files may be damaged. We have to notice.
+
+The checksum of the card doesn't help here. It says that one frame crossed the wire intact. Our state takes three frames. Pull the card after the first of them, and the file may have a new beginning and an old end. Each of its frames is fine by itself, and the card reports no error.
+
+This is what `magic` and `check` are for. `magic` says that the data is ours. `check` is the sum of all the other words, and if the frames come from two different saves, the sum doesn't match:
+
+```cpp
+--8<-- "examples/save/save.cpp:valid"
+```
+
+### Loading
+
+First, a function that reads one of the two files:
+
+```cpp
+--8<-- "examples/save/save.cpp:read"
+```
+
+There are two ways to come back without a save, and they mean different things. If the file is missing or damaged, there is nothing good in it, and we can go on with the other. If the read failed, we don't know what is in it.
+
+Loading reads both files and takes the higher counter:
 
 ```cpp
 --8<-- "examples/save/save.cpp:load"
 ```
 
-Saving writes over the older copy and gives it a counter one higher. If the write is interrupted, the newer copy is untouched. When it finishes, the copy it wrote is the newest. If either copy can't be read, because the card was pulled or a transfer failed, the save stops there. The copy we couldn't read may be the newest one:
+If one of the reads fails, `load` stops and returns the error, even if the other file was good. The file we couldn't read may be the newer one. If we loaded the other without a word, the player would be back at an earlier point in the game and wouldn't know why. With the error on the screen, they can push the card in properly and try again.
+
+### Saving
+
+To save, we need to know which file is the older one, so we load first:
 
 ```cpp
 --8<-- "examples/save/save.cpp:save"
 ```
 
-The structure has its own checksum, separate from the card's. The card's checksum catches a byte lost on the wire during one transfer. Ours catches a save that was never finished: `load` ignores a copy whose magic or sum is wrong and uses the other one.
+Here too, a failed read ends the attempt. Otherwise we could write over the newest save by mistake. Those are the extra frames we counted before: one to see if there is a card, one for its header, and 20 for each file.
 
-Two more habits, and the example follows both. **Never format without asking.** Formatting erases the directory, and with it every game's files. The `save` example first says that the card is not formatted. It formats only if the player then presses Cross again with Start held down. **Never write to a card you have not checked.** Before each save, the example probes for a card and asks the filesystem whether it is formatted.
+Now go through a save and pull the card at each step:
 
-To run it by hand, move the dot with the arrows, save with Cross and load with Triangle. The test build runs the whole cycle with no player, in an emulator with a memory card of its own. It formats that card, saves twice so that each copy carries a different counter, reads back and confirms the newer one wins, then corrupts the newer copy on purpose, with a bad internal checksum and even a higher counter, and confirms that the loader rejects it and falls back to the older good save. The test passes only if the counter and the position it recovers are those of the older save.
+- While we read, nothing on the card changes.
+- While we write, the older file may be damaged or missing. The next load finds the newer one, and the next save repairs the damage.
+- After the last frame, both files are good, and the one we wrote is the newest.
+
+The player loses at most the save that was interrupted. The price is a second block on the card.
+
+### Before you write
+
+A card belongs to the player, and it holds the saves of their other games. Formatting erases all of them. So `save` checks the card each time, and never formats it without asking:
+
+```cpp
+--8<-- "examples/save/save.cpp:ask"
+```
+
+On an unformatted card, the first press of Cross only asks the question. To say yes, the player holds Start and presses Cross again.
+
+<figure class="book-screen" markdown="0">
+<img src="../img/save.png" width="960" height="720" alt="The save program: a yellow dot at the end of a dotted trail, and below it the lines This card is not formatted, and Start plus X erases it and formats it.">
+<figcaption>The program in PCSX-Redux, with an empty card file in slot 1.</figcaption>
+</figure>
+
+## Running them
+
+Download [cardtalk](/play/cardtalk.ps-exe) and [save](/play/save.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/cardtalk) [sources](https://github.com/ps1dev/learn/tree/main/examples/save). PCSX-Redux has two memory cards, which are files on your computer, so you can try `save` there without risk. Pull the card while it writes: the emulator's Memory Card Manager has a box called *Memory Card 1 inserted*.
+
+If the card goes away in the middle of a frame, the version of psyqo used here waits for it forever, and you have to reset. The other save is still good.
+
+We test the program in the same way each time the book changes. A script holds the buttons of the emulated pad. It answers the question about formatting, saves twice, and pulls the card during a load and again during a save. It puts the card back and saves once more. Then it copies the middle frame of the older file into the newer one, and checks that Triangle brings back the older save.
 
 ## Try it
 
-1. `cardtalk` reads frame 0. Change it to read frame 1, the first directory entry, and look at the first data byte, number 11. On a freshly formatted card, what state will it show, and what does that value mean?
-2. A save holds a 2 KB level plus a 256-byte header. How many 8 KB blocks does its file take, and how many 128-byte frames inside the first block come before your own data begins?
-3. The card's checksum is a single XOR byte. Two different frames can have the same checksum. Why is that acceptable here, when it would not be for, say, a download over a network?
-4. The `save` example keeps two copies. Suppose a player's card has one free block, so there is room for only one file. Describe a save sequence that still never loses the old save, and say what it costs.
-5. Write the title "HI 42" as the title frame stores it, in Shift-JIS fullwidth bytes. Use the fullwidth table: space is `81h 40h`, digits `0` to `9` are `82h 4Fh` upward, capitals `A` to `Z` are `82h 60h` upward.
+1. In `cardtalk`, set `c_frameToRead` to 1, the first directory entry. On a freshly formatted card, what will bytes 11 and 139 be?
+2. A game saves a level of 2 KB and a header of 256 bytes, with a still icon. How many blocks does the file take? How many frames of it are left over?
+3. The checksum of the card is one byte, so many different frames have the same one. Why is that good enough here, but not for a file you download?
+4. The player's card has one free block, so there is no room for two files. Find a way to keep two copies anyway. You can use `listFiles`, which tells you the first block of each file, and `writeSector`, which writes a single frame. What does it cost?
+5. Write the title "HI 42" as the bytes of a title frame. The digits start at `82h 4Fh` for `0`, and the capitals at `82h 60h` for `A`.
 
 ??? question "Answers"
 
-    **1.** `A0h`. The high nibble `A` means the block is free, and the low nibble `0` means it was never used, where `A1h` to `A3h` mark a deleted one. All 15 entries start this way.
+    **1.** Byte 11 is `A0h`: free, never used. Byte 139, the checksum, is `01h`. A directory entry ends in a checksum of its own, like the header, so its bytes XOR to zero. What remains is the frame number, 1.
 
-    **2.** The header and level are 2304 bytes, which fits in one 8 KB block, so the file is one block. Inside it the title frame and one icon frame come first, so 2 frames, 256 bytes, before your data. If you asked psyqo for an animated icon with three frames, it would be 4 frames, 512 bytes.
+    **2.** One block. The title and the icon take 2 frames, and 2304 bytes of data take 18. That leaves 44 of the 64 frames unused.
 
-    **3.** The card's checksum only has to catch a byte dropped or flipped on a short, slow, local wire during one transfer, and you verify it immediately and can read again. A single XOR catches any single-byte error, which is the failure that wire has. A network carries adversaries and long odds of collision, so it needs a wide checksum, or a cryptographic one.
+    **3.** XOR always catches a single wrong byte, and most larger errors. A frame is small, and you can read it again at once. A download has more data and more ways to go wrong, and somebody may change it on purpose. For that you need a longer checksum, or a cryptographic one.
 
-    **4.** Put both copies inside the one file. A block has 64 frames, and the title and one icon frame take 2, so 62 are left: 31 for each copy, or 3,968 bytes. `writeFile` rewrites the whole block, so use it only to create the file. After that, find the block with `listFiles`, and write only the frames of the older copy with `writeSector`. The directory and the newer copy are never touched. The cost is half of the space, and a save that has to fit in 31 frames.
+    **4.** Put both copies in one file. The title and the icon take 2 frames of the block, and 62 remain, so each copy can have 31 frames, or 3,968 bytes. Create the file with `writeFile` once. After that, find its block with `listFiles`, and write only the frames of the older copy with `writeSector`. The directory and the newer copy are never written. It costs you half of the space.
 
-    **5.** `H`=`82h 67h`, `I`=`82h 68h`, space=`81h 40h`, `4`=`82h 53h`, `2`=`82h 51h`. So the five characters are `82 67 82 68 81 40 82 53 82 51`, then `00h` bytes to fill the 64-byte field.
+    **5.** `H` is `82h 67h`, `I` is `82h 68h`, the space is `81h 40h`, `4` is `82h 53h` and `2` is `82h 51h`. The rest of the 64 bytes are zeros.
 
-## What you can now build
+## Where you are now
 
-Go back to the block diagram from chapter 1. The CPU was chapter 2, and chapter 3 started it and gave it a clock to run on. The GPU and VRAM were chapters 4 to 6, and the GTE and its fixed-point numbers were chapters 7 and 8. The CD-ROM controller was chapter 9 and the SPU was chapter 10. One serial port served both the pads in chapter 11 and the cards here. Some boxes are left for you to explore: the [MDEC](https://psx-spx.consoledev.net/dev/ps1/cpu/mdec/macroblockdecodermdec/), the serial port for the link cable, and the expansion port.
+In chapter 1 you drew the block diagram of the console from memory. Try it once more, and see how much more you know about each box.
 
-You can build a whole game with the rest. It boots through the BIOS into your `main`, sets up its framebuffers in VRAM, and runs a loop on the vertical blank. Each frame it reads the pad, moves the world in fixed point, transforms it on the GTE, and sends the drawing to the GPU by DMA. It loads levels from the disc while the picture keeps moving, and plays its sounds on the SPU. When the player asks, it writes a save to the memory card, and the old save stays there until the new one is whole.
+The CPU runs your code, and you can count its cycles (chapter 2). It starts in the BIOS, and then follows the vertical blank, 50 or 60 times a second (chapter 3). The GPU shows a part of VRAM while you draw in another (chapter 4), takes its orders from a list in main RAM (chapter 5), and fills triangles with textures (chapter 6). The GTE turns points in space into points on the screen (chapter 7), with fractions made from integers (chapter 8). The CD-ROM controller brings in the next level while the game goes on (chapter 9), and the SPU plays 24 voices from its own memory (chapter 10). The serial port reads the pads (chapter 11), and now it keeps the player's progress. The timers, the interrupts and the DMA controller had no chapter of their own, because you used them in almost all of them.
+
+Three boxes are left. The [MDEC](https://psx-spx.consoledev.net/dev/ps1/cpu/mdec/macroblockdecodermdec/) decompresses video, the second serial port talks to another console over a cable, and the expansion port is on the back of the older models. You know how to find out about them: read the page, write a small program, and measure.
+
+But first, make a game of your own. Here is one that is small enough to finish. Things fall from the top of the screen, and the player moves a basket left and right to catch them. Miss three and it's over. Build it in this order, and run it after every step:
+
+1. A rectangle that moves with the pad.
+2. One rectangle that falls, and a test for whether it was caught.
+3. Several of them, a score, and an end.
+4. Textures in place of the rectangles.
+5. A sound for a catch, and another for a miss.
+6. The best score, on the memory card, in two copies.
+
+After step 3 you have a game, and after step 6 you have used most of this book. Then give it to somebody, on a real console if you can, and watch them play.

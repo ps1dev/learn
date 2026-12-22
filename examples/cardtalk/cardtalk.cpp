@@ -1,4 +1,4 @@
-// Reads the first frame of a memory card by hand, one byte at a time, and
+// Reads one frame of a memory card by hand, one byte at a time, and
 // shows both sides of the conversation. It never writes to the card.
 // Chapter 12, "Memory cards".
 
@@ -28,6 +28,8 @@ constexpr unsigned c_header = 10;  // Address, command, frame number...
 constexpr unsigned c_frame = 128;  // ...then the frame itself...
 constexpr unsigned c_bytes = c_header + c_frame + 2;  // ...and two more.
 // --8<-- [end:layout]
+
+constexpr unsigned c_frameToRead = 0;  // The header of the card.
 
 struct Talk {
     uint8_t sent[c_bytes];
@@ -149,7 +151,7 @@ void CardTalk::createScene() {
 void CardTalkScene::listen() {
     for (unsigned slot = 0; slot < 2; slot++) {
         psyqo::Kernel::fastEnterCriticalSection();
-        readFrame(m_talk[slot], slot, 0);
+        readFrame(m_talk[slot], slot, c_frameToRead);
         psyqo::Kernel::fastLeaveCriticalSection();
     }
     // Show the first slot with a card that answers.
@@ -195,7 +197,7 @@ void CardTalkScene::frame() {
         return;
     }
     font.printf(gpu(), {{.x = 16, .y = 8}}, white,
-                "Slot %u  frame 0  %u cycles", m_slot + 1,
+                "Slot %u  frame %u  %u cycles", m_slot + 1, c_frameToRead,
                 totalCycles(talk));
     int16_t y = 24;
     for (auto& row : c_rows) {
