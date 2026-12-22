@@ -7,11 +7,11 @@ description: What happens between power-on and main, what a picture is on a tele
 
 # Boot and the frame
 
-Here is a small experiment. A program does some pretend work for each picture it shows, and we can turn the amount up and down. On an NTSC console, one that shows about 60 pictures a second, a picture lasts 263 lines of the television's beam. We set the work, drawing included, to 243 lines. It fits, and the console shows 59.8 pictures a second.
+Here is a small experiment. A program does some pretend work for each picture it shows, and we can turn the amount up and down. On an NTSC console, one that shows about 60 pictures a second, a picture lasts 263 lines of the television's beam. We set the work, drawing included, to 242 lines. It fits, and the console shows 59.8 pictures a second.
 
-Now we add 50 lines. That is 11% more than fits. How many pictures a second do we get?
+Now we add 50 lines of work. That is 11% more than fits. How many pictures a second do we get?
 
-You might expect 11% fewer. The answer is 29.9, half of what we had. There is also a second answer, 53.2, and that one comes with a broken picture. This chapter explains both. First we need to know how your program got to run at all.
+You might expect about 10% fewer. The answer is 29.9, half of what we had. There is also a second answer, 53.2, and that one comes with a broken picture. This chapter explains both. First we need to know how your program got to run at all.
 
 ## From power-on to your program
 
@@ -53,7 +53,7 @@ There is nothing else to loading a program. The BIOS copies the bytes to the add
 <figcaption>Loading a program. The file holds the code and the data. The rest of RAM is up to the program. Heights are not to scale.</figcaption>
 </figure>
 
-The drive delivers [150 sectors a second](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#cdrom-incoming-data-buffer-overrun-timings) at its double speed, 300 KB. So 1 MB of program takes at least 3.4 seconds to load. Our examples are 28 KB, 14 sectors.
+The drive delivers [150 sectors a second](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#cdrom-incoming-data-buffer-overrun-timings) at its double speed, 300 KB. So 1 MB of program takes at least 3.4 seconds to load. The largest of our examples so far is 40 KB, 20 sectors.
 
 ### Before main
 
@@ -95,11 +95,11 @@ The program `boot` writes down the time each of these calls happens. These are t
 
 | From | To | Cycles | What happens in between |
 |---|---|---|---|
-| first constructor | `main` | 7,840 | the other constructors |
-| `main` | `prepare` | 628,840 | psyqo resets the sound chip, DMA and interrupts, and prints a greeting |
-| `prepare` | `Application::start` | 271,712 | our `prepare` sets up the GPU and clears VRAM |
-| `Application::start` | `createScene` | 1,592 | |
-| `createScene` | `Scene::start` | 455,552 | our `createScene` unpacks the font and sends it to VRAM |
+| first constructor | `main` | 7,856 | the other constructors |
+| `main` | `prepare` | 629,208 | psyqo resets the sound chip, DMA and interrupts, and prints a greeting |
+| `prepare` | `Application::start` | 271,584 | our `prepare` sets up the GPU and clears VRAM |
+| `Application::start` | `createScene` | 1,560 | |
+| `createScene` | `Scene::start` | 454,864 | our `createScene` unpacks the font and sends it to VRAM |
 | `Scene::start` | first `frame` | 2,216 | |
 
 The greeting is text for the developer. On this console it left over a serial cable. The three lines have about 100 characters, and printing one line of that length took 128,448 cycles, so some of the second row is due to that.
@@ -108,7 +108,7 @@ All together it makes 1.37 million cycles, 40 milliseconds. You will never notic
 
 ## What a picture is
 
-The CPU and the GPU are finished with a picture long before you have seen it, or so it seems. In fact, the picture never exists on the screen as a whole.
+A picture never exists on the screen as a whole.
 
 A television of the PlayStation's time has a tube with a beam that lights one spot of the screen. The beam runs from left to right and draws a line. It jumps back, moves down a little, and draws the next one. When it reaches the bottom, it goes back to the top and starts over. The console has to deliver the color of each spot at the moment the beam is there. So the GPU reads your picture out of VRAM line by line, all the time, at the speed of the television.
 
@@ -193,7 +193,7 @@ Its `frame` method measures itself with the same counter:
 --8<-- "examples/budget/budget.cpp:frame"
 ```
 
-`m_work` is the part you control with the directional pad. The rest, mostly the drawing of the text, adds about 43 lines on a console. `m_used` is the sum. The Cross button changes `m_wait`, which decides how the frame ends.
+`m_work` is the part you control with the directional pad. The rest, mostly the drawing of the text, adds between 40 and 55 lines on a console. `m_used` is the sum. The Cross button changes `m_wait`, which decides how the frame ends.
 
 ### Missing the vblank
 
@@ -209,49 +209,51 @@ What should we expect? A picture can only change at a vblank. If the work takes 
 
 <figure markdown="0">
 --8<-- "over-budget.svg"
-<figcaption>Four pictures of an NTSC television, with frames that take 243 lines and 343 lines.</figcaption>
+<figcaption>Four pictures of an NTSC television, with frames that take 243 lines and 343 lines. In the last row, all three flips come while the beam is drawing.</figcaption>
 </figure>
 
-Here is the measurement. The first column is the whole frame, in lines.
+Here is the measurement on an SCPH-5501. The second column is the whole frame, and both are in lines.
 
-| Frame | Fits in | Predicted | NTSC, measured |
-|---|---|---|---|
-| 242 | 1 vblank | 59.8 | 59.8 |
-| 305 | 2 | 29.9 | 29.9 |
-| 342 | 2 | 29.9 | 29.9 |
-| 443 | 2 | 29.9 | 29.9 |
-| 555 | 3 | 19.9 | 19.9 |
-| 693 | 3 | 19.9 | 19.9 |
+| Work | Frame | Fits in | Predicted | Measured |
+|---|---|---|---|---|
+| 200 | 242 | 1 vblank | 59.8 | 59.8 |
+| 250 | 305 | 2 | 29.9 | 29.9 |
+| 300 | 342 | 2 | 29.9 | 29.9 |
+| 400 | 443 | 2 | 29.9 | 29.9 |
+| 500 | 555 | 3 | 19.9 | 19.9 |
+| 650 | 693 | 3 | 19.9 | 19.9 |
 
-There is nothing between 59.8 and 29.9. It is a staircase, and the edge is sharp. At 263 lines you fall from one step to the next. A frame of 298 lines and one of 443 look the same to the player, and the first wastes 228 lines on waiting.
+The SCPH-1001 and the SCPH-7001 gave the same rates.
+
+There is nothing between 59.8 and 29.9. It is a staircase, and the edge is sharp. At 263 lines you fall from one step to the next. A frame of 305 lines and one of 443 look the same to the player, and the first spends 221 lines on waiting.
 
 The same work on the PAL console:
 
-| Frame | Fits in | Predicted | PAL, measured |
-|---|---|---|---|
-| 262 | 1 vblank | 49.8 | 49.8 |
-| 319 | 2 | 24.9 | 24.9 |
-| 349 | 2 | 24.9 | 24.9 |
-| 443 | 2 | 24.9 | 24.9 |
-| 543 | 2 | 24.9 | 24.9 |
-| 649 | 3 | 16.6 | 16.6 |
+| Work | Frame | Fits in | Predicted | Measured |
+|---|---|---|---|---|
+| 200 | 242 | 1 vblank | 49.8 | 49.8 |
+| 250 | 292 | 1 | 49.8 | 49.8 |
+| 300 | 348 | 2 | 24.9 | 24.9 |
+| 400 | 442 | 2 | 24.9 | 24.9 |
+| 500 | 542 | 2 | 24.9 | 24.9 |
+| 650 | 692 | 3 | 16.6 | 16.6 |
 
-A PAL picture is 314 lines, so it holds more work before the edge. The frame of 443 lines that fell to 29.9 on NTSC still fits two PAL vblanks, at 24.9, the same step it was already on. The staircase is the same shape, with wider steps.
+A PAL picture is 314 lines, so the edge comes later. The work of 250 lines that was too long for NTSC fits here, and so does 500 lines in two vblanks. The staircase has the same shape, with wider and lower steps.
 
-This has two practical results. If a frame takes 443 lines, making it 100 lines faster changes nothing that anybody can see. If it takes 280, saving 20 lines doubles the rate. And a game that is sometimes above the edge and sometimes below jumps between the two rates, and players see the stutter. Many games are built for 30 pictures a second from the start, and have two vblanks to spend on each.
+This has two practical results. If a frame takes 443 lines, making it 100 lines faster changes nothing that anybody can see. If it takes 280, saving 30 lines doubles the rate. And a game that is sometimes above the edge and sometimes below jumps between the two rates, and players see the stutter. Many games are built for 30 pictures a second from the start, and have two vblanks to spend on each.
 
 ### What flip() does by itself
 
-Now press Cross, so that nothing but `flip()` ends the frame. Work that fits behaves as before. Work that doesn't gives this on the same consoles:
+Now press Cross, so that nothing but `flip()` ends the frame. Work that fits behaves as before. Work that doesn't gives this on the SCPH-5501, in pictures per second:
 
-| Frame | NTSC, waiting | NTSC, `flip()` alone |
+| Work | Waiting | `flip()` alone |
 |---|---|---|
-| 242 | 59.8 | 59.8 |
-| 296 | 29.9 | 53.2 |
-| 346 | 29.9 | 45.5 |
-| 445 | 29.9 | 35.4 |
-| 545 | 19.9 | 28.9 |
-| 696 | 19.9 | 22.6 |
+| 200 | 59.8 | 59.8 |
+| 250 | 29.9 | 53.2 |
+| 300 | 29.9 | 45.5 |
+| 400 | 29.9 | 35.4 |
+| 500 | 19.9 | 28.9 |
+| 650 | 19.9 | 22.6 |
 
 Now the rate falls smoothly. Recall the condition: a vblank has happened since the last flip. When the work is too long, that is already true when `flip()` looks, so it doesn't wait. It trades the pictures at once, wherever the beam is.
 
@@ -259,9 +261,12 @@ The GPU doesn't wait either. We checked this on the consoles by moving the start
 
 So the beam draws the top of the screen from the old frame, and the rest from the new one. Where they meet, everything that moves is cut in two. This is called **tearing**:
 
-TEARFIGURE
+<figure class="book-screen" markdown="0">
+<img src="../img/tear.png" width="720" height="540" alt="The budget program on a television. The tall gray bar at the right is cut a little above the middle of the screen, and its lower part stands one bar's width further to the right than its upper part.">
+<figcaption>A torn picture on a real console (SCPH-7001), with 300 lines of work and flip() alone. The gray bar is a plain rectangle. The part above the cut belongs to the old frame, the part below to the new one.</figcaption>
+</figure>
 
-Which one should you use? If you do nothing, you get the second behavior. It shows more frames, and in a scene with little sideways motion you may never notice the cut. The wait gives whole pictures, and pays for them with time. The function is six lines, so you can try both on your own game. The best answer is to stay within the budget, and then they are the same.
+Which one should you use? If you do nothing, you get the second behavior. It shows more frames, and in a scene with little sideways motion you may never notice the cut. The wait gives whole pictures, and pays for them with time. The function is five lines, so you can try both on your own game. The best answer is to stay within the budget, and then they are the same.
 
 ## Moving at the same speed everywhere
 
@@ -283,7 +288,7 @@ Then we want `120 * passed / rate` pixels. On PAL that is 2.4 for one vblank. If
 
 On PAL, the square is now at pixel 2, 4, 7, 9 and 12 after five calls. The steps differ by one pixel, and the speed is right. Counting in small units is an idea you will see again in chapter 8.
 
-We let both squares run for 12 calls, with a frame of 343 lines and waiting for the vblank:
+We let both squares run for 12 calls, with 300 lines of work and waiting for the vblank:
 
 | This frame | "2 pixels per call" | "120 pixels per second" |
 |---|---|---|
@@ -301,22 +306,25 @@ Many PAL games of the time did neither, and that is why they ran slower than the
 
 ## Running it
 
-BOOTFIGURE
+<figure class="book-screen" markdown="0">
+<img src="../img/boot.png" width="720" height="540" alt="The boot program on a television: the addresses of _start and main, and the list of calls from the first constructor to the second frame, with the cycles between them.">
+<figcaption>The boot program on a real console (SCPH-7001). The numbers change a little from run to run, so they aren't exactly those of the table.</figcaption>
+</figure>
 
 Download [frames](/play/frames.ps-exe), [boot](/play/boot.ps-exe) and [budget](/play/budget.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/frames) [three](https://github.com/ps1dev/learn/tree/main/examples/boot) [sources](https://github.com/ps1dev/learn/tree/main/examples/budget). In `budget`, hold Up until the bar passes the first mark, and then press Cross a few times. Watch the tall gray bar and the squares. An emulator gets the staircase right, so you can explore this one without a console. Its cycle counts are still approximate, and it may not show the tear.
 
 ## Try it
 
-1. In `budget`, with the wait on, we set the work to 250 lines, which makes a frame of about 293. How many pictures a second does an NTSC console show, and how many a PAL one?
+1. In `budget`, with the wait on, we set the work to 250 lines. How many pictures a second does an NTSC console show, and how many a PAL one?
 2. Add `uint8_t buffer[100000];` as a global variable to `frames`, and use it somewhere. How much larger does the `.ps-exe` get? What if you write `= {1}` after it?
 3. A door in your game takes 90 calls of `frame` to open. How long is that on each kind of console? Rewrite it so that it takes 1.5 seconds on both.
 4. With the wait on, what is the largest work that still gives 59.8 pictures a second on an NTSC console? Work it out before you try.
 
 ??? question "Answers"
 
-    **1.** 293 lines are more than 263 and less than 314. So NTSC shows 29.9 and PAL 49.8. For this frame, the "slow" console is the faster one.
+    **1.** With the drawing, we measured frames of 292 to 305 lines. That is more than 263 and less than 314. So NTSC shows 29.9 and PAL 49.8. For this frame, the "slow" console is the faster one.
 
-    **2.** Not at all. crt0 fills the buffer with zeros, so the file doesn't contain it. With `= {1}`, one byte isn't zero, and the whole array has to be in the file. Ours went from 28,672 bytes to 126,976. That is 48 more sectors, about a third of a second of loading.
+    **2.** Not at all. crt0 fills the buffer with zeros, so the file doesn't contain it. With `= {1}`, one byte isn't zero, and the whole array has to be in the file. Ours went from 26,624 bytes to 126,976. That is 49 more sectors, about a third of a second of loading.
 
     **3.** 90 calls take 1.5 seconds on NTSC and 1.8 on PAL, if no vblank is missed. Add up `passed`, and the door is open when the sum reaches `rate * 3 / 2`: 90 on NTSC, 75 on PAL.
 
