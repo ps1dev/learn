@@ -35,8 +35,6 @@ Statements about the hardware link to the page of [psx-spx](https://psx-spx.cons
 11. [Controllers](controllers.md): what a pad really sends.
 12. [Memory cards](memory-cards.md): saving a game safely.
 
-Chapter 8 is written. It describes fixes to psyqo's math that are [on their way](https://github.com/pcsx-redux/nugget/pull/529), and goes up when they are released.
-
 ## Before you start
 
 To build the programs you need a MIPS compiler and an emulator. psyqo's [getting started guide](https://github.com/pcsx-redux/nugget/blob/main/psyqo/GETTING_STARTED.md) covers both on Linux, macOS and Windows. The emulator used throughout is [PCSX-Redux](https://pcsx-redux.consoledev.net/), which has a debugger, a VRAM viewer and a logger built in.
