@@ -328,6 +328,6 @@ Download [frames](/play/frames.ps-exe), [boot](/play/boot.ps-exe) and [budget](/
 
     **3.** 90 calls take 1.5 seconds on NTSC and 1.8 on PAL, if no vblank is missed. Add up `passed`, and the door is open when the sum reaches `rate * 3 / 2`: 90 on NTSC, 75 on PAL.
 
-    **4.** The budget is 263 lines, and the rest of the frame takes about 43, so about 220. On the three NTSC consoles, 200 was fine and 220 was already too much: there the whole frame took 270 to 275 lines. The drawing doesn't take the same time in every frame, so leave some room below the edge.
+    **4.** The budget is 263 lines, and the rest of the frame takes about 43, so about 220. We tried it in small steps on an SCPH-1001. With 212 lines of work the frame was 254 lines and held 59.8; with 214 it was 263, missed the vblank, and fell to 29.9. So about 210 is the most, and the drawing doesn't take the same time in every frame, so leave some room below the edge.
 
 You know now when a picture has to be ready. The next chapter is about where it is kept: how VRAM is laid out, and where to put the two pictures that trade places.
