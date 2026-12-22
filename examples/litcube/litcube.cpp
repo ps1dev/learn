@@ -133,9 +133,9 @@ void LitCube::createScene() {
 
 // --8<-- [start:setup]
 void setUpCamera() {
-    GTE::write<Register::OFX, Unsafe>(160 << 16);  // Middle of the screen,
-    GTE::write<Register::OFY, Unsafe>(120
-                                      << 16);  // in 65536ths of a pixel.
+    // The middle of the screen, in 65536ths of a pixel.
+    GTE::write<Register::OFX, Unsafe>(160 << 16);
+    GTE::write<Register::OFY, Unsafe>(120 << 16);
     GTE::write<Register::H, Unsafe>(256);
     GTE::write<Register::ZSF3, Safe>(4096 / 3 / 4);
 }
@@ -340,12 +340,16 @@ bool checkKnownValues() {
     Kernels::nccs();
     ok &= same("NCCS", GTE::readRaw<Register::RGB2>(), 0x2f5aaf);
 
-    // A point behind the camera, first of three.
+    // A point behind the eye, seen without any turn.
+    GTE::write<Register::R11R12, Unsafe>(xy(4096, 0));
+    GTE::clear<Register::R13R21, Unsafe>();
+    GTE::clear<Register::R31R32, Unsafe>();
+    GTE::write<Register::R33, Unsafe>(4096);
     alignas(4) const Point behind = {100, 0, -600};
     loadTriangle(behind, c_corners[1], c_corners[2]);
     Kernels::rtpt();
     ok &= same("Behind SZ1", GTE::readRaw<Register::SZ1>(), 0);
-    ok &= same("Behind SX0", GTE::readRaw<Register::SXY0>() & 0xffff, 931);
+    ok &= same("Behind SX0", GTE::readRaw<Register::SXY0>() & 0xffff, 359);
     ok &= same("Behind FLAG", GTE::readRaw<Register::FLAG>(), 0x80060000);
     return ok;
 }

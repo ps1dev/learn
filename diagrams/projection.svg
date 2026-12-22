@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 256" role="img" aria-label="Side view of a projection. A line runs from the eye to a vertex at depth z and height x. It crosses the screen, which stands at distance H from the eye, at height x times H divided by z.">
 <path class="d-box d-open" stroke-dasharray="4 3" d="M24 140H440"/>
 <path class="d-wire" d="M24 140L400 30"/>
-<path class="d-wire-fast" d="M146 104V140"/>
 <path class="d-box d-open" d="M146 36V176"/>
+<path class="d-wire-fast" d="M146 104V140"/>
 <path class="d-wire-slow" d="M400 30V140"/>
 <circle class="d-ink" cx="24" cy="140" r="5"/>
 <circle class="d-ink" cx="400" cy="30" r="5"/>
