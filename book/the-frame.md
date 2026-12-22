@@ -108,8 +108,6 @@ All together it makes 1.37 million cycles, 40 milliseconds. You will never notic
 
 ## What a picture is
 
-
-
 A television of the PlayStation's time has a tube with a beam that lights one spot of the screen. The beam runs from left to right and draws a line. It jumps back, moves down a little, and draws the next one. When it reaches the bottom, it goes back to the top and starts over. The console has to deliver the color of each spot at the moment the beam is there. So the GPU reads your picture out of VRAM line by line, all the time, at the speed of the television.
 
 Two short breaks are part of this. After each line, while the beam jumps back, there is the **horizontal blank**. After the last line you can see, there is a longer one, the **vertical blank**, or **vblank**. The beam goes on counting lines during that time, but they show nothing.
@@ -209,7 +207,7 @@ What should we expect? A picture can only change at a vblank. If the work takes 
 
 <figure markdown="0">
 --8<-- "over-budget.svg"
-<figcaption>Four pictures of an NTSC television, with frames that take 243 lines and 343 lines. In the last row, all three flips come while the beam is drawing.</figcaption>
+<figcaption>Four pictures of an NTSC television, with frames of about 242 and 345 lines. In the last row, all three flips come while the beam is drawing.</figcaption>
 </figure>
 
 Here is the measurement on an SCPH-5501. Work and frame are in lines. The prediction is 59.8 divided by the number of vblanks that the frame needs.
