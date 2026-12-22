@@ -1,55 +1,76 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="690" height="510" font-family="DejaVu Sans Mono, monospace">
-<rect width="690" height="510" fill="#16181c"/>
-<text x="130" y="30" fill="#ddd" font-size="18">SXY FIFO (3 deep)</text>
-<text x="390" y="30" fill="#ddd" font-size="18">SZ FIFO (4 deep)</text>
-<text x="161.0" y="60" fill="#999" font-size="14" text-anchor="middle">SXY0</text>
-<text x="231.0" y="60" fill="#999" font-size="14" text-anchor="middle">SXY1</text>
-<text x="301.0" y="60" fill="#999" font-size="14" text-anchor="middle">SXY2</text>
-<text x="421.0" y="60" fill="#999" font-size="14" text-anchor="middle">SZ0</text>
-<text x="491.0" y="60" fill="#999" font-size="14" text-anchor="middle">SZ1</text>
-<text x="561.0" y="60" fill="#999" font-size="14" text-anchor="middle">SZ2</text>
-<text x="631.0" y="60" fill="#999" font-size="14" text-anchor="middle">SZ3</text>
-<text x="15" y="101.0" fill="#ddd" font-size="16">start</text>
-<rect x="130" y="75" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="161.0" y="101.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">x</text>
-<rect x="200" y="75" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="231.0" y="101.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">x</text>
-<rect x="270" y="75" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="301.0" y="101.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">x</text>
-<rect x="390" y="75" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="421.0" y="101.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">z</text>
-<rect x="460" y="75" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="491.0" y="101.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">z</text>
-<rect x="530" y="75" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="561.0" y="101.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">z</text>
-<rect x="600" y="75" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="631.0" y="101.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">z</text>
-<text x="15" y="179.0" fill="#ddd" font-size="16">rtps v0</text>
-<rect x="130" y="153" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="161.0" y="179.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">x</text>
-<rect x="200" y="153" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="231.0" y="179.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">x</text>
-<rect x="270" y="153" width="62" height="40" rx="5" fill="#e8a33d"/><text x="301.0" y="179.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v0</text>
-<rect x="390" y="153" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="421.0" y="179.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">z</text>
-<rect x="460" y="153" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="491.0" y="179.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">z</text>
-<rect x="530" y="153" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="561.0" y="179.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">z</text>
-<rect x="600" y="153" width="62" height="40" rx="5" fill="#e8a33d"/><text x="631.0" y="179.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v0</text>
-<text x="15" y="257.0" fill="#ddd" font-size="16">rtps v1</text>
-<rect x="130" y="231" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="161.0" y="257.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">x</text>
-<rect x="200" y="231" width="62" height="40" rx="5" fill="#e8a33d"/><text x="231.0" y="257.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v0</text>
-<rect x="270" y="231" width="62" height="40" rx="5" fill="#5fb3d9"/><text x="301.0" y="257.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v1</text>
-<rect x="390" y="231" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="421.0" y="257.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">z</text>
-<rect x="460" y="231" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="491.0" y="257.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">z</text>
-<rect x="530" y="231" width="62" height="40" rx="5" fill="#e8a33d"/><text x="561.0" y="257.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v0</text>
-<rect x="600" y="231" width="62" height="40" rx="5" fill="#5fb3d9"/><text x="631.0" y="257.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v1</text>
-<text x="15" y="335.0" fill="#ddd" font-size="16">rtps v2</text>
-<rect x="130" y="309" width="62" height="40" rx="5" fill="#e8a33d"/><text x="161.0" y="335.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v0</text>
-<rect x="200" y="309" width="62" height="40" rx="5" fill="#5fb3d9"/><text x="231.0" y="335.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v1</text>
-<rect x="270" y="309" width="62" height="40" rx="5" fill="#7fc97f"/><text x="301.0" y="335.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v2</text>
-<rect x="390" y="309" width="62" height="40" rx="5" fill="#3a3a3a"/><text x="421.0" y="335.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">z</text>
-<rect x="460" y="309" width="62" height="40" rx="5" fill="#e8a33d"/><text x="491.0" y="335.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v0</text>
-<rect x="530" y="309" width="62" height="40" rx="5" fill="#5fb3d9"/><text x="561.0" y="335.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v1</text>
-<rect x="600" y="309" width="62" height="40" rx="5" fill="#7fc97f"/><text x="631.0" y="335.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v2</text>
-<text x="130" y="369" fill="#f0d070" font-size="14">triangle: nclip SXY0-2, avsz3 SZ1-3</text>
-<text x="15" y="413.0" fill="#ddd" font-size="16">rtps v3</text>
-<rect x="130" y="387" width="62" height="40" rx="5" fill="#5fb3d9"/><text x="161.0" y="413.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v1</text>
-<rect x="200" y="387" width="62" height="40" rx="5" fill="#7fc97f"/><text x="231.0" y="413.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v2</text>
-<rect x="270" y="387" width="62" height="40" rx="5" fill="#d97ab3"/><text x="301.0" y="413.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v3</text>
-<rect x="390" y="387" width="62" height="40" rx="5" fill="#e8a33d"/><text x="421.0" y="413.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v0</text>
-<rect x="460" y="387" width="62" height="40" rx="5" fill="#5fb3d9"/><text x="491.0" y="413.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v1</text>
-<rect x="530" y="387" width="62" height="40" rx="5" fill="#7fc97f"/><text x="561.0" y="413.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v2</text>
-<rect x="600" y="387" width="62" height="40" rx="5" fill="#d97ab3"/><text x="631.0" y="413.0" fill="#111" font-size="17" font-weight="bold" text-anchor="middle">v3</text>
-<text x="130" y="447" fill="#f0d070" font-size="14">quad: avsz4 SZ0-3 (v0's XY gone)</text>
-<text x="320" y="498" fill="#999" font-size="13" text-anchor="middle">new value enters at the right, oldest falls off the left</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 330" role="img" aria-label="The two queues after each RTPS. New values enter at SXY2 and SZ3 and push the older ones to the left. After vertices A, B and C, SXY0 to SXY2 hold A, B, C, and SZ1 to SZ3 hold A, B, C. After a fourth vertex D, SXY0 to SXY2 hold B, C, D, and SZ0 to SZ3 hold all four depths.">
+<text class="d-text d-name d-mid" x="150" y="16">Screen X and Y</text>
+<text class="d-text d-name d-mid" x="330" y="16">Depth</text>
+<text class="d-text d-small d-mid" x="106" y="36">SXY0</text>
+<text class="d-text d-small d-mid" x="150" y="36">SXY1</text>
+<text class="d-text d-small d-mid" x="194" y="36">SXY2</text>
+<text class="d-text d-small d-mid" x="264" y="36">SZ0</text>
+<text class="d-text d-small d-mid" x="308" y="36">SZ1</text>
+<text class="d-text d-small d-mid" x="352" y="36">SZ2</text>
+<text class="d-text d-small d-mid" x="396" y="36">SZ3</text>
+<text class="d-text d-small d-ink" x="2" y="68">before</text>
+<rect class="d-box d-plain d-ghost" x="84" y="46" width="44" height="34" rx="2"/>
+<rect class="d-box d-plain d-ghost" x="128" y="46" width="44" height="34" rx="2"/>
+<rect class="d-box d-plain d-ghost" x="172" y="46" width="44" height="34" rx="2"/>
+<rect class="d-box d-plain d-ghost" x="242" y="46" width="44" height="34" rx="2"/>
+<rect class="d-box d-plain d-ghost" x="286" y="46" width="44" height="34" rx="2"/>
+<rect class="d-box d-plain d-ghost" x="330" y="46" width="44" height="34" rx="2"/>
+<rect class="d-box d-plain d-ghost" x="374" y="46" width="44" height="34" rx="2"/>
+<text class="d-text d-small d-ink" x="2" y="112">RTPS A</text>
+<rect class="d-box d-plain d-ghost" x="84" y="90" width="44" height="34" rx="2"/>
+<rect class="d-box d-plain d-ghost" x="128" y="90" width="44" height="34" rx="2"/>
+<rect class="d-box d-fast" x="172" y="90" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="194" y="112">A</text>
+<rect class="d-box d-plain d-ghost" x="242" y="90" width="44" height="34" rx="2"/>
+<rect class="d-box d-plain d-ghost" x="286" y="90" width="44" height="34" rx="2"/>
+<rect class="d-box d-plain d-ghost" x="330" y="90" width="44" height="34" rx="2"/>
+<rect class="d-box d-fast" x="374" y="90" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="396" y="112">A</text>
+<text class="d-text d-small d-ink" x="2" y="156">RTPS B</text>
+<rect class="d-box d-plain d-ghost" x="84" y="134" width="44" height="34" rx="2"/>
+<rect class="d-box d-fast" x="128" y="134" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="150" y="156">A</text>
+<rect class="d-box d-slow" x="172" y="134" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="194" y="156">B</text>
+<rect class="d-box d-plain d-ghost" x="242" y="134" width="44" height="34" rx="2"/>
+<rect class="d-box d-plain d-ghost" x="286" y="134" width="44" height="34" rx="2"/>
+<rect class="d-box d-fast" x="330" y="134" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="352" y="156">A</text>
+<rect class="d-box d-slow" x="374" y="134" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="396" y="156">B</text>
+<text class="d-text d-small d-ink" x="2" y="200">RTPS C</text>
+<rect class="d-box d-fast" x="84" y="178" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="106" y="200">A</text>
+<rect class="d-box d-slow" x="128" y="178" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="150" y="200">B</text>
+<rect class="d-box d-plain" x="172" y="178" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="194" y="200">C</text>
+<rect class="d-box d-plain d-ghost" x="242" y="178" width="44" height="34" rx="2"/>
+<rect class="d-box d-fast" x="286" y="178" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="308" y="200">A</text>
+<rect class="d-box d-slow" x="330" y="178" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="352" y="200">B</text>
+<rect class="d-box d-plain" x="374" y="178" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="396" y="200">C</text>
+<text class="d-text d-small d-ink" x="2" y="284">RTPS D</text>
+<rect class="d-box d-slow" x="84" y="262" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="106" y="284">B</text>
+<rect class="d-box d-plain" x="128" y="262" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="150" y="284">C</text>
+<rect class="d-box d-open" x="172" y="262" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="194" y="284">D</text>
+<rect class="d-box d-fast" x="242" y="262" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="264" y="284">A</text>
+<rect class="d-box d-slow" x="286" y="262" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="308" y="284">B</text>
+<rect class="d-box d-plain" x="330" y="262" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="352" y="284">C</text>
+<rect class="d-box d-open" x="374" y="262" width="44" height="34" rx="2"/>
+<text class="d-text d-name d-mid" x="396" y="284">D</text>
+<path class="d-wire" d="M86 216v6H214v-6"/>
+<text class="d-text d-small d-mid d-ink" x="150.0" y="240">NCLIP reads these</text>
+<path class="d-wire" d="M288 216v6H416v-6"/>
+<text class="d-text d-small d-mid d-ink" x="352.0" y="240">AVSZ3 reads these</text>
+<path class="d-wire" d="M244 300v6H416v-6"/>
+<text class="d-text d-small d-mid d-ink" x="330.0" y="324">AVSZ4 reads these</text>
 </svg>
