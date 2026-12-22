@@ -119,7 +119,7 @@ An NTSC console, the kind sold in Japan and the Americas, shows about 60 picture
 
 A full 320 by 240 picture at 16 bits per pixel is 38,400 words of 32 bits. Suppose the CPU copies it from main RAM to the GPU. Reading alone takes 7 cycles per word, 268,800 cycles in all. That is almost half of the frame.
 
-The DMA controller exists for this job. You give it an address, a length and a direction, and it does the copy by itself, at [17 cycles for every 16 words](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#dma-transfer-rates). The same picture takes 40,800 cycles, if the GPU can keep up. DMA is faster here because it reads RAM in long runs, while the CPU has to ask for each word from scratch.
+The DMA controller exists for this job. You give it an address, a length and a direction, and it does the copy by itself, at [17 cycles for every 16 words](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#dma-transfer-rates). The same picture takes 40,800 cycles, if the GPU can keep up. DMA is faster here because it reads RAM in long runs, while the CPU has to ask for each word from scratch. Slower devices, like the CD-ROM drive in chapter 9, take longer per word.
 
 It isn't free. While a transfer is using the bus, the CPU [can only go on with what needs no bus](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#cpu-operation-during-dma): code already in the instruction cache, the scratchpad, the GTE. A read from main RAM or from any device register waits. But most transfers are cut into blocks, with a pause after each one while the device deals with what it got. In those pauses the CPU has the bus to itself.
 

@@ -19,7 +19,7 @@ When you switch the console on, the CPU starts reading instructions [at address 
 
 The [BIOS](https://psx-spx.consoledev.net/dev/ps1/kernelbios/overview/) does four things that matter to you.
 
-1. It copies parts of itself into the first 64 KB of RAM. They stay there while your game runs, and offer functions that your program can call.
+1. It copies parts of itself into the first 64 KB of RAM. They stay there while your game runs, and offer functions that your program can call. This part is called the **kernel**.
 2. It shows the Sony intro, and checks that the disc is a licensed one for the console's region.
 3. It reads a small text file from the disc, called `SYSTEM.CNF`.
 4. It loads the program named in that file, and jumps to it.

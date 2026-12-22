@@ -147,14 +147,14 @@ The window stays set until another one replaces it, and it would apply to the en
 
 ## Why textures bend
 
-Set a textured quad at an angle, with one edge near you and the other far, and the picture on it will not look right. Straight lines in the texture break. The second program, `affine`, shows this with a corridor of two brick walls. The left wall is one quad. The right wall is cut into a grid of smaller quads.
+Take a wall that goes away from you, with one edge near and the other far. Draw it as one textured quad, and the picture on it looks wrong: straight lines in the texture break. The second program, `affine`, shows this with a corridor of two brick walls. The left wall is one quad. The right wall is cut into a grid of smaller quads.
 
 <figure class="book-screen" markdown="0">
 <img src="../img/affine.png" width="720" height="540" alt="A brick corridor on a television, seen down its length. The left wall is one quad: its rows of bricks are straight above the diagonal and break there; below it they are squeezed and point another way. The right wall is a 16 by 16 grid of quads: its rows of bricks run straight to the vanishing point. Text reads 16 by 16, off by 1, 130136 cycles.">
 <figcaption>The corridor on a real console (SCPH-7001). The left wall is one quad, and its brick courses break along the diagonal. The right wall is a 16 by 16 grid, and its courses run straight.</figcaption>
 </figure>
 
-The GPU has [no depth to work with](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#perspective-in-correct-rendering) while it fills a quad. It knows the screen position of each corner and the texture coordinate of each corner, and it walks between them in equal steps. For the screen position that is right. The far end of the wall is smaller, and the GPU draws it smaller. The texture coordinate moves in equal steps too, and across a receding wall it should not. A strip of wall near you shows fewer texels than an equally wide strip far away. The GPU gives them the same count, so the bricks stretch where they should shrink. Chapter 5 said that a quad is drawn as two triangles. Equal steps keep a line straight inside each triangle. But the two triangles take different steps, so every mortar line breaks where they meet, at the diagonal of the quad.
+The GPU has [no depth to work with](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#perspective-in-correct-rendering) while it fills a quad. For each corner, it knows a position on the screen and a texture coordinate. Between the corners, it moves both in equal steps. For the screen position that is right. The far end of the wall is smaller, and the GPU draws it smaller. The texture coordinate moves in equal steps too, and across a receding wall it should not. A strip of wall near you shows fewer texels than an equally wide strip far away. The GPU gives them the same count, so the bricks stretch where they should shrink. Chapter 5 said that a quad is drawn as two triangles. Equal steps keep a line straight inside each triangle. But the two triangles take different steps, so every mortar line breaks where they meet, at the diagonal of the quad.
 
 The cure is to cut the wall into pieces and to compute the right texture coordinate for every new corner. Inside a small piece the error is small. The wall has to be cut both ways: with vertical strips alone, the edges between columns become straight, but the rows of bricks stay broken. The example cuts it into a square grid:
 
@@ -206,9 +206,9 @@ Once the texels are cached, a rectangle costs 50 for setup, 2 per row, and 0.53 
 
 The console drew the first in 4815 and the second in 2271.
 
-Whether the second draw is cheap depends on whether the sprite's texels still fit the cache. The cache is divided into **blocks**, and a block's size follows the color mode: [64 by 64 texels at 4-bit, 64 by 32 at 8-bit, 32 by 32 at 15-bit](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/). Each block is 2 KB. A sprite that fits inside one block is held whole, and its redraw is a hit. A sprite wider or taller than a block spills across block boundaries. A block is split into [numbered entries](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/#cache-entries), and the cache holds only one entry of each number at a time. Two texels in different blocks that share an entry number cannot both stay. A sprite that spills keeps evicting its own texels, and its redraw misses as often as the first draw.
+The second draw is only cheap if the texels of the sprite are still in the cache. For the cache, a texture page is divided into **cache blocks**, and their size follows the color mode: [64 by 64 texels at 4-bit, 64 by 32 at 8-bit, 32 by 32 at 15-bit](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/). Each is 2 KB, as large as the whole cache. If a sprite fits inside one cache block, all of it stays in the cache, and drawing it again is cheap. If it is wider or taller, it reaches into the next one. A cache block is split into [numbered entries](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/#cache-entries), and the cache holds only one entry of each number at a time. Two texels in different cache blocks that share an entry number cannot both stay. Such a sprite pushes its own texels out of the cache, and the second draw misses almost as often as the first.
 
-So the example draws six sprites, one that fits its block and one that spills past it, for each of the three modes:
+So the example draws six sprites, one that fits its cache block and one that doesn't, for each of the three modes:
 
 ```cpp
 --8<-- "examples/texcache/texcache.cpp:shapes"
@@ -216,7 +216,7 @@ So the example draws six sprites, one that fits its block and one that spills pa
 
 On an SCPH-7001:
 
-| Sprite | Fits a block | First draw | Redraw |
+| Sprite | Fits a cache block | First draw | Redraw |
 |---|---|---|---|
 | 4-bit 64 x 64 | yes | 4815 | 2271 |
 | 4-bit 128 x 32 | no | 4764 | 4746 |
@@ -225,9 +225,9 @@ On an SCPH-7001:
 | 15-bit 32 x 32 | yes | 3072 | 669 |
 | 15-bit 64 x 32 | no | 5970 | 5979 |
 
-An SCPH-1001 gave the same figures to within a few cycles per draw. The three sprites that fit a block are two to five times cheaper the second time. For the three that spill, the second draw saves 7% at best. A 64 by 32 sprite and a 32 by 64 one have the same number of texels, and at 8-bit the first is cached and the second isn't. So the shape of a sprite matters as much as its size.
+An SCPH-1001 gave the same figures to within a few cycles per draw. The three sprites that fit a cache block are two to five times cheaper the second time. For the three that don't, the second draw saves 7% at best. A 64 by 32 sprite and a 32 by 64 one have the same number of texels, and at 8-bit the first is cached and the second isn't. So the shape of a sprite matters as much as its size.
 
-The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one block, they share the cache, and the sixteen draws cost 12,218 cycles. When the second sprite reads the next block along, at the same entry numbers, each draw evicts the other, and the same sixteen cost 21,694. So put textures that you draw together into the same block.
+The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one cache block, they share the cache, and the sixteen draws cost 12,218 cycles. Then we move the second sprite to the next cache block, where its texels have the same entry numbers. Now each draw pushes the other's texels out, and the same sixteen draws cost 21,694. So put textures that you draw together into the same cache block.
 
 The test build also reads every drawn sprite back from VRAM and checks it against the texels and palette it should hold: 15,360 pixels, none wrong, on both consoles.
 
@@ -258,7 +258,7 @@ Download [palettes](/play/palettes.ps-exe), [affine](/play/affine.ps-exe) and [t
 
     **2.** The picture is 1024 bytes and the five palettes are 5 × 32 = 160, which makes 1184 bytes. Five pictures and one palette would be 5 × 1024 + 32 = 5152.
 
-    **3.** At 4-bit, yes. The sprite lies inside one block of 64 by 64 texels, so all of it is still in the cache. At 15-bit a block is 32 by 32, and the sprite reaches into four of them. Only the entries that a single block uses can stay. The texels from 16 to 31, across and down, have entry numbers that nothing else in the sprite uses, and so they are still there. In the rest, texels 32 apart use the same entries. The second draw is cheaper, but only by a little.
+    **3.** At 4-bit, yes. The sprite lies inside one cache block of 64 by 64 texels, so all of it is still in the cache. At 15-bit a cache block is 32 by 32, and the sprite reaches into four of them. Only the entries that a single cache block uses can stay. The texels from 16 to 31, across and down, have entry numbers that nothing else in the sprite uses, and so they are still there. In the rest, texels 32 apart use the same entries. The second draw is cheaper, but only by a little.
 
     **4.** The first draw is 50 + 32 × 3 + 1024 × 3.03 = 3249 cycles, and the console took 3072. The second is 50 + 32 × 2 + 1024 × 0.53 = 657, and the console took 669.
 

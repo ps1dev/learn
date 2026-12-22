@@ -21,7 +21,7 @@ psyqo has two classes for this. `psyqo::MemoryCard` reads and writes one small p
 
 ## How the card is laid out
 
-The card is divided into 1024 **frames** of 128 bytes. A frame is what one conversation transfers, so you always read or write a whole one. 64 frames make a **block** of 8 KB, and the card has 16 blocks. Block 0 is a directory. Blocks 1 to 15 hold files, and a file takes one or more whole blocks.
+The card is divided into 1024 **frames** of 128 bytes. This has nothing to do with the frames of your game. A frame is what one conversation transfers, so you always read or write a whole one. 64 frames make a **block** of 8 KB, and the card has 16 blocks. Block 0 is a directory. Blocks 1 to 15 hold files, and a file takes one or more whole blocks.
 
 <figure markdown="0">
 --8<-- "card-map.svg"
