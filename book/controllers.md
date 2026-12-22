@@ -140,7 +140,7 @@ psyqo does this for you. It keeps the previous frame's buttons, and between fram
 
 ## Input lag
 
-Count the frames from a finger going down to the pixel that answers. The pad is polled once per frame, just after vblank. A press one microsecond after that poll waits almost a whole frame to be read; a press just before the poll is read almost at once. The frame you build from it is shown at the next vblank. Then the beam needs up to one more frame to reach the place where the answer is. So between one and three frames pass, 17 to 50 ms at 60 Hz, between the press and the light.
+Count the frames from a finger going down to the pixel that answers. The pad is polled once per frame, just after vblank. A press one microsecond after that poll waits almost a whole frame to be read; a press just before the poll is read almost at once. The frame you build from it does not appear at once. As chapter 5 showed, psyqo keeps two sets: a frame is filled in one picture, drawn in the next, and on the screen in the one after. Then the beam needs up to one more picture to reach the place where the answer is. So between two and four frames pass, 33 to 67 ms at 60 Hz, between the press and the light.
 
 You can't remove these frames, but you can avoid adding more. The BIOS driver, which psyqo's `SimplePad` uses, reads both ports every vblank, so neither pad is staler than the other. `AdvancedPad` is the one that chooses: by default (`PollingMode::Normal`) it polls one port per frame, so the port it skipped is a frame older; `PollingMode::Fast` polls both every frame, at the cost of a second poll's wire time. The example uses fast mode for that reason. Buffering a frame of rendering, or letting a slow callback push past vblank, each add a frame you will feel.
 
