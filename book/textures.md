@@ -54,7 +54,7 @@ The table that turns the numbers into colors is called the **CLUT**, for color l
 
 It is kept in VRAM too, as [a single row of cells](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-palettes-clut-color-lookup-table). A 4-bit texture needs 16 cells, one for each number a texel can hold. An 8-bit texture needs 256. Each cell is a color in the same format as a framebuffer pixel. So a 4-bit palette is 32 bytes, and an 8-bit one is 512.
 
-The left edge of a palette is [a multiple of 16 cells](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#clut-attribute-color-lookup-table-aka-palette), and it can be on any row. That makes palettes a good use for the two strips of 16 rows that chapter 4 left over beside the framebuffers. With buffers 320 cells wide, one row of a strip holds 320 / 16 = 20 palettes for 4-bit textures.
+The left edge of a palette is [a multiple of 16 cells](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#clut-attribute-color-lookup-table-aka-palette), and it can be on any row. That makes palettes a good use for the two strips of 16 rows that chapter 4 left over under the framebuffers. With buffers 320 cells wide, one row of a strip holds 320 / 16 = 20 palettes for 4-bit textures.
 
 Nothing in VRAM says which cells are a texture and which are a palette. The commands that read them do. If you give the GPU the wrong position for a palette, it takes whatever is there as colors, and you see the right shapes in the wrong colors.
 
@@ -147,7 +147,7 @@ The window stays set until another one replaces it, and it would apply to the en
 
 ## Why textures bend
 
-Set a textured quad at an angle, with one edge near you and the other far, and the picture on it will not look right. Straight lines in the texture curve. The affine example shows this with a corridor of two brick walls. The left wall is one quad. The right wall is cut into a grid of smaller quads.
+Set a textured quad at an angle, with one edge near you and the other far, and the picture on it will not look right. Straight lines in the texture curve. The second program, `affine`, shows this with a corridor of two brick walls. The left wall is one quad. The right wall is cut into a grid of smaller quads.
 
 <figure class="book-screen" markdown="0">
 <img src="../img/affine.png" width="720" height="540" alt="A brick corridor on a television, seen down its length. The left wall is one quad: its rows of bricks bow, and the mortar lines curve toward the vanishing point in the center. The right wall is a 16 by 16 grid of quads: its rows of bricks run straight to the vanishing point. Text reads 16 by 16, off by 1, 130136 cycles.">
@@ -156,13 +156,13 @@ Set a textured quad at an angle, with one edge near you and the other far, and t
 
 The GPU has [no depth to work with](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#perspective-in-correct-rendering) while it fills a quad. It knows the screen position of each corner and the texture coordinate of each corner, and it walks between them in equal steps. For the screen position that is right. The far end of the wall is smaller, and the GPU draws it smaller. The texture coordinate moves in equal steps too, and across a receding wall it should not. A strip of wall near you shows fewer texels than an equally wide strip far away. The GPU gives them the same count, so the bricks stretch where they should shrink. The mortar lines, straight in the texture, come out curved.
 
-The fix is to cut the wall into pieces and set the texture coordinate exactly at every new corner. Inside a small piece the error is small. The wall distorts in both directions at once, so it has to be cut in both. Cut it only into vertical strips and the column edges straighten while the brick courses stay bent. The example cuts it into a square grid:
+The cure is to cut the wall into pieces and to compute the right texture coordinate for every new corner. Inside a small piece the error is small. The wall has to be cut both ways: with vertical strips alone, the edges between columns become straight, but the rows of bricks stay bent. The example cuts it into a square grid:
 
 ```cpp
 --8<-- "examples/affine/affine.cpp:wall"
 ```
 
-It draws the wall as a 1 by 1 grid, then 2 by 2, and up to 16 by 16, and measures two errors. One is how far the edge of a brick column sits from where perspective puts it. The other is the same for a brick course. It reads the drawn wall back from VRAM and walks it, across the middle row for the columns and down every pixel column for the courses:
+It draws the wall as a 1 by 1 grid, then 2 by 2, and up to 16 by 16. Each time it reads the wall back from VRAM and measures two errors: how far the edges between columns of bricks are from where perspective puts them, and the same for the edges between rows, which bricklayers call courses:
 
 ```cpp
 --8<-- "examples/affine/affine.cpp:measure"
@@ -176,15 +176,15 @@ It draws the wall as a 1 by 1 grid, then 2 by 2, and up to 16 by 16, and measure
 | 8 x 8 | 3 px | 3 px | 45,472 |
 | 16 x 16 | 0 px | 1 px | 130,136 |
 
-Measured on an SCPH-7001. An SCPH-1001 agreed to within a pixel and a percent. Each doubling of the grid roughly halves both errors. The single quad is 40 pixels wrong across and 45 pixels wrong down. The price is drawing time. The 16 by 16 wall is 256 quads, and it costs about seven times the one quad, because each quad pays its own setup and rows. That is a fifth of an NTSC frame for one wall, so you add pieces only until the bend is smaller than the player will see.
+These are the numbers of an SCPH-7001. An SCPH-1001 agreed to within a pixel and a percent. Each doubling of the grid makes both errors at least half as large. The price is drawing time. The 16 by 16 wall is 256 quads, and each of them pays its own setup and rows. It costs almost seven times as much as the single quad, and nearly a quarter of an NTSC frame for one wall. The 4 by 4 wall costs only a third more than the single quad, so start there, and add pieces until you can't see the bend.
 
-One effect to expect, from psx-spx: dividing a polygon can [leave a gap of up to one pixel](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#gaps-between-subdivided-polygons) along a seam, because the GPU rounds each new corner to a whole pixel on its own. The example gives both walls the same grid of seams, so the two sides of the corridor break in the same places.
+Cutting has one side effect: there can be [a gap of up to one pixel](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#gaps-between-subdivided-polygons) between two polygons that are cut differently, because every new corner is rounded to a whole pixel on its own. In our grid each quad has the same corners as its neighbors. When two walls meet, cut them in the same places.
 
 ## The texture cache
 
-A textured primitive reads VRAM for every pixel it draws, and VRAM is slow. The GPU keeps a [2 KB texture cache](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/) to soften that. When a texel it needs is already in the cache, it uses that copy. When the texel is not there, it reads it from VRAM, which is a **miss**.
+A textured primitive reads VRAM for every pixel it draws, and VRAM is slow. So the GPU has a [2 KB texture cache](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/), a small and fast memory for texels it has read before. When a texel it needs is already in the cache, it uses that copy. When the texel is not there, it reads it from VRAM, which is a **miss**.
 
-The texcache example measures the difference. It draws a sprite, empties the cache with the [clear-cache command](https://psx-spx.consoledev.net/dev/ps1/gpu/i-o-ports-dma-channels-commands-vram/#clear-cache) so the first draw has to miss everything, times that draw, then times a second draw that finds its texels waiting:
+The third program, `texcache`, measures the difference. It draws a sprite, empties the cache with the [clear-cache command](https://psx-spx.consoledev.net/dev/ps1/gpu/i-o-ports-dma-channels-commands-vram/#clear-cache) so the first draw has to miss everything, times that draw, then times a second draw that finds its texels waiting:
 
 ```cpp
 --8<-- "examples/texcache/texcache.cpp:shape"
@@ -204,7 +204,7 @@ Once the texels are cached, a rectangle costs 50 for setup, 2 per row, and 0.53 
 
     50 + 64 x 2 + 4096 x 0.53 = 2349 cycles
 
-The console drew the first in 4815 and the second in 2271. So the per-row price is not one number. An uncached 4-bit rectangle pays 1 per row and a cached one pays 2, and the saving is in the per-pixel figure, which falls from 1.21 to 0.53.
+The console drew the first in 4815 and the second in 2271.
 
 Whether the second draw is cheap depends on whether the sprite's texels still fit the cache. The cache is divided into **blocks**, and a block's size follows the color mode: [64 by 64 texels at 4-bit, 64 by 32 at 8-bit, 32 by 32 at 15-bit](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/). Each block is 2 KB. A sprite that fits inside one block is held whole, and its redraw is a hit. A sprite wider or taller than a block spills across block boundaries. A block is split into [numbered entries](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/#cache-entries), and the cache holds only one entry of each number at a time. Two texels in different blocks that share an entry number cannot both stay. A sprite that spills keeps evicting its own texels, and its redraw misses as often as the first draw.
 
@@ -225,9 +225,9 @@ On an SCPH-7001:
 | 15-bit 32 x 32 | yes | 3072 | 669 |
 | 15-bit 64 x 32 | no | 5970 | 5979 |
 
-An SCPH-1001 gave the same figures to within a few cycles per draw. The three sprites that fit a block are two to five times cheaper the second time. The three that spill are no cheaper, and the 15-bit pair is a hair slower, inside the scatter of the measurement. This is psx-spx's own rule, measured: an 8-bit 64 by 32 sprite drawn twice is cached the second time, and a 32 by 64 one is not cached at all.
+An SCPH-1001 gave the same figures to within a few cycles per draw. The three sprites that fit a block are two to five times cheaper the second time. For the three that spill, the second draw saves 7% at best. A 64 by 32 sprite and a 32 by 64 one have the same number of texels, and at 8-bit the first is cached and the second isn't. So the shape of a sprite matters as much as its size.
 
-The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one block, they share the cache, and the sixteen draws cost 12,218 cycles. When the second sprite reads the next block along, at the same entry numbers, each draw evicts the other, and the same sixteen cost 21,694. Lay the textures you draw together in different cache entries and you pay the smaller of the two.
+The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one block, they share the cache, and the sixteen draws cost 12,218 cycles. When the second sprite reads the next block along, at the same entry numbers, each draw evicts the other, and the same sixteen cost 21,694. So put textures that you draw together into the same block.
 
 The test build also reads every drawn sprite back from VRAM and checks it against the texels and palette it should hold: 15,360 pixels, none wrong, on both consoles.
 
