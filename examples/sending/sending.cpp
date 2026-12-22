@@ -1,4 +1,4 @@
-// Times two ways of sending triangles, and what it costs to fill the same
+// Times three ways of sending triangles, and what it costs to fill the same
 // area with one large triangle or many small ones. Chapter 5, "Primitives,
 // ordering tables and DMA".
 
@@ -59,23 +59,44 @@ HOT void sendByWord(const Packet* packets, unsigned count) {
 }
 // --8<-- [end:by-word]
 
+// --8<-- [start:by-queue]
+HOT void sendByQueue(const Packet* packets, unsigned count) {
+    s_gp1 = 0x04000001;  // Bit 25 now means "there is room".
+    for (unsigned i = 0; i < count; i++) {
+        auto words = &packets[i].head + 1;
+        for (unsigned j = 0; j < 4; j++) {
+            while ((s_gp1 & 0x02000000) == 0);
+            s_gp0 = words[j];
+        }
+    }
+}
+// --8<-- [end:by-queue]
+
 uint32_t dmaAddress(const void* pointer) {
     return reinterpret_cast<uint32_t>(pointer) & 0x00ffffff;
 }
 
 // --8<-- [start:by-dma]
-HOT void sendByDma(Packet* packets, unsigned count) {
+HOT uint32_t linkPackets(Packet* packets, unsigned count) {
     uint32_t next = 0x00ffffff;
     for (unsigned i = count; i-- > 0;) {
         packets[i].head = (4 << 24) | next;
         next = dmaAddress(&packets[i]);
     }
+    return next;
+}
+
+HOT void startDma(uint32_t first) {
     psyqo::Kernel::dmaReleaseBarrier();
     while ((s_gp1 & 0x10000000) == 0);
     s_gp1 = 0x04000002;
-    s_dma2.address = next;
+    s_dma2.address = first;
     s_dma2.count = 0;
     s_dma2.control = 0x01000401;
+}
+
+void sendByDma(Packet* packets, unsigned count) {
+    startDma(linkPackets(packets, count));
 }
 // --8<-- [end:by-dma]
 
@@ -98,7 +119,7 @@ HOT uint32_t workInMemory(unsigned turns) {
     return total;
 }
 
-constexpr int c_left = 112;
+constexpr int c_left = 124;
 constexpr int c_top = 40;
 constexpr int c_side = 192;
 
@@ -151,11 +172,12 @@ constexpr unsigned c_sendCount = sizeof(c_sends) / sizeof(c_sends[0]);
 const int c_splits[] = {1, 2, 4, 8, 16, 32};
 constexpr unsigned c_splitCount = sizeof(c_splits) / sizeof(c_splits[0]);
 
+constexpr unsigned c_framesPerTest = 15;
 constexpr unsigned c_tests = c_sendCount + c_splitCount + 1;
 
 // The fastest of all the runs so far, in CPU cycles.
 struct SendResult {
-    uint32_t wordCpu, wordDone, dmaCpu, dmaDone;
+    uint32_t wordCpu, wordDone, queueCpu, queueDone, dmaCpu, dmaDone;
 };
 
 struct Results {
@@ -192,7 +214,7 @@ class SendingScene final : public psyqo::Scene {
     void showResults();
 
     Results m_best = {};
-    unsigned m_test = 0;
+    unsigned m_turn = 0;
 };
 
 Sending sending;
@@ -215,6 +237,8 @@ void Sending::createScene() {
 }
 
 void SendingScene::start(StartReason) {
+    // Nothing is visible before the first flip without this.
+    gpu().enableScissor();
     for (unsigned i = 0; i < 256; i++) s_data[i] = i;
 }
 
@@ -231,6 +255,12 @@ void SendingScene::runSend(unsigned index) {
     keep(best.wordDone, s_timerCount * 8);
 
     startTimer(true);
+    sendByQueue(s_packets, send.count);
+    keep(best.queueCpu, s_timerCount * 8);
+    waitUntilDrawn();
+    keep(best.queueDone, s_timerCount * 8);
+
+    startTimer(true);
     sendByDma(s_packets, send.count);
     keep(best.dmaCpu, s_timerCount * 8);
     waitUntilDrawn();
@@ -239,9 +269,10 @@ void SendingScene::runSend(unsigned index) {
 
 void SendingScene::runSplit(unsigned index) {
     unsigned count = makeSplit(c_splits[index]);
+    uint32_t first = linkPackets(s_packets, count);
     waitUntilDrawn();
     startTimer(true);
-    sendByDma(s_packets, count);
+    startDma(first);
     waitUntilDrawn();
     keep(m_best.splits[index], s_timerCount * 8);
 }
@@ -286,20 +317,23 @@ void SendingScene::runWaiting() {
 void SendingScene::showResults() {
     constexpr psyqo::Color white = {{.r = 0xff, .g = 0xff, .b = 0xff}};
     auto& font = sending.m_font;
-    font.print(gpu(), "Cycles until drawn", {{.x = 16, .y = 16}}, white);
-    font.print(gpu(), "count      word       DMA", {{.x = 16, .y = 40}},
-               white);
-    int16_t y = 56;
-    for (unsigned i = 0; i < 3; i++, y += 16) {
-        const auto& best = m_best.sends[i];
-        font.printf(gpu(), {{.x = 16, .y = y}}, white, "%4u  %8u  %8u",
-                    c_sends[i].count, best.wordDone, best.dmaDone);
-    }
+    const auto& best = m_best.sends[2];
+    int16_t y = 16;
+    auto line = [&](const char* name, uint32_t value) {
+        font.printf(gpu(), {{.x = 16, .y = y}}, white, "%s%7u", name,
+                    value);
+        y += 16;
+    };
+    font.print(gpu(), "200 triangles", {{.x = 16, .y = y}}, white);
+    y += 16;
+    line("word  ", best.wordDone);
+    line("queue ", best.queueDone);
+    line("DMA   ", best.dmaDone);
     y += 8;
-    font.print(gpu(), "One area, N triangles", {{.x = 16, .y = y}}, white);
+    font.print(gpu(), "Same area", {{.x = 16, .y = y}}, white);
     y += 16;
     for (unsigned i = 0; i < c_splitCount; i++, y += 16) {
-        font.printf(gpu(), {{.x = 16, .y = y}}, white, "%4u  %8u",
+        font.printf(gpu(), {{.x = 16, .y = y}}, white, "%4u  %7u",
                     c_splits[i] * c_splits[i], m_best.splits[i]);
     }
 }
@@ -307,19 +341,20 @@ void SendingScene::showResults() {
 void SendingScene::frame() {
     gpu().clear({{.r = 0x18, .g = 0x10, .b = 0x28}});
 
-    // One test per frame. psyqo listens to this DMA channel's interrupt, so
+    // One test at a time. psyqo listens to this DMA channel's interrupt, so
     // turn it off while the tests use the channel.
+    unsigned test = m_turn / c_framesPerTest;
     psyqo::Kernel::fastEnterCriticalSection();
     uint32_t interrupts = s_dmaInterrupts & 0x00ff7fff;
     s_dmaInterrupts = interrupts & ~0x00040000;
-    if (m_test < c_sendCount) {
-        runSend(m_test);
-    } else if (m_test < c_sendCount + c_splitCount) {
-        runSplit(m_test - c_sendCount);
+    if (test < c_sendCount) {
+        runSend(test);
+    } else if (test < c_sendCount + c_splitCount) {
+        runSplit(test - c_sendCount);
     } else {
         runWaiting();
     }
-    m_test = (m_test + 1) % c_tests;
+    m_turn = (m_turn + 1) % (c_tests * c_framesPerTest);
     s_dmaInterrupts = interrupts;
     s_gp1 = 0x04000001;  // What psyqo expects between transfers.
     psyqo::Kernel::fastLeaveCriticalSection();
@@ -369,7 +404,7 @@ void SendingScene::frame() {
                           drawn, m_best.splits[i]);
     }
 
-    // Both ways of sending draw the same picture.
+    // All ways of sending draw the same picture.
     unsigned equal = 0;
     for (unsigned i = 0; i < c_sendCount; i++) {
         const auto& best = m_best.sends[i];
@@ -380,14 +415,23 @@ void SendingScene::frame() {
         Sum byWord = look();
         gpu().clear();
         waitUntilDrawn();
+        sendByQueue(s_packets, c_sends[i].count);
+        Sum byQueue = look();
+        gpu().clear();
+        waitUntilDrawn();
         sendByDma(s_packets, c_sends[i].count);
         Sum byDma = look();
-        if (byWord.drawn > 0 && byWord.hash == byDma.hash) equal++;
+        if (byWord.drawn > 0 && byWord.hash == byDma.hash &&
+            byWord.hash == byQueue.hash) {
+            equal++;
+        }
         ramsyscall_printf(
-            "%u of side %d: word cpu %u done %u, dma cpu %u done %u, "
+            "%u of side %d: word cpu %u done %u, queue cpu %u done %u, dma "
+            "cpu %u done %u, "
             "%u pixels\n",
             c_sends[i].count, c_sends[i].side, best.wordCpu, best.wordDone,
-            best.dmaCpu, best.dmaDone, byWord.drawn);
+            best.queueCpu, best.queueDone, best.dmaCpu, best.dmaDone,
+            byWord.drawn);
     }
     ramsyscall_printf("first %u, second %u\n", m_best.first, m_best.second);
     ramsyscall_printf("registers: alone %u, during DMA %u\n",
