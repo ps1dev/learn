@@ -11,7 +11,8 @@ import sys
 import time
 import urllib.request
 
-LINK = re.compile(r"\]\((https?://[^)\s]+(?:\([^)\s]*\)[^)\s]*)?)\)")
+# Any address in the text, whatever Markdown syntax makes it a link.
+LINK = re.compile(r"https?://(?:[^()\s<>\"`]|\([^()\s]*\))+")
 OURS = "https://github.com/ps1dev/learn/"
 
 
@@ -33,7 +34,7 @@ def main():
     links = {}
     for page in sorted(pathlib.Path("book").rglob("*.md")):
         for url in LINK.findall(page.read_text()):
-            links.setdefault(url, set()).add(str(page))
+            links.setdefault(url.rstrip(".,;:"), set()).add(str(page))
     pages, bad = {}, 0
     for url in sorted(links):
         address, _, anchor = url.partition("#")
@@ -50,7 +51,7 @@ def main():
         problem = None
         if text is None:
             problem = f"UNREACHABLE ({failure})"
-        elif anchor and not re.search(rf"""id=["']?{re.escape(anchor)}["'\s>]""", text):
+        elif anchor and not re.search(rf"""(?<![\w-])id=["']?{re.escape(anchor)}["'\s>]""", text):
             problem = "NO SUCH SECTION"
         if problem:
             print(f"{problem} {url} in {', '.join(links[url])}")
