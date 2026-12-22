@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 230" role="img" aria-label="An ADSR envelope over time. From key on the level rises steeply through the attack to the top, falls through the decay to the sustain level, holds roughly flat through the sustain, and from key off falls through the release back to zero.">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 230" role="img" aria-label="An ADSR envelope over time. From key on the level rises steeply through the attack to the top, falls along a curve through the decay to the sustain level, holds roughly flat through the sustain, and from key off falls through the release back to zero.">
 <line class="d-open" x1="40" y1="30" x2="40" y2="190"/>
 <line class="d-open" x1="40" y1="190" x2="500" y2="190"/>
 <text class="d-text d-small d-end" x="34" y="44">7FFF</text>
 <text class="d-text d-small d-end" x="34" y="194">0</text>
-<polyline class="d-wire-fast" points="40,190 108,40 180,96 330,108 430,190"/>
+<path class="d-wire-fast" d="M40 190 L100 40 C116 74 138 92 180 96 L330 104 L430 190"/>
 <line class="d-tick" x1="40" y1="24" x2="40" y2="190" stroke-dasharray="4 3"/>
 <line class="d-tick" x1="330" y1="24" x2="330" y2="190" stroke-dasharray="4 3"/>
 <text class="d-text d-small d-mid d-ink" x="40" y="18">key on</text>
 <text class="d-text d-small d-mid d-ink" x="330" y="18">key off</text>
-<text class="d-text d-small d-mid d-ink" x="74" y="214">attack</text>
-<text class="d-text d-small d-mid d-ink" x="144" y="214">decay</text>
+<text class="d-text d-small d-mid d-ink" x="68" y="214">attack</text>
+<text class="d-text d-small d-mid d-ink" x="140" y="214">decay</text>
 <text class="d-text d-small d-mid d-ink" x="255" y="214">sustain</text>
 <text class="d-text d-small d-mid d-ink" x="380" y="214">release</text>
 <line class="d-open" x1="180" y1="96" x2="180" y2="190" stroke-dasharray="2 3"/>

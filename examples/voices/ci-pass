@@ -1,1 +1,1 @@
-^BOOK-PASS voices upload=[0-9]+ attack=[0-9]+$
+^BOOK-PASS voices upload=512 attacks=6$

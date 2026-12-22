@@ -15,6 +15,7 @@
 #include "psyqo/scene.hh"
 #include "psyqo/simplepad.hh"
 #include "psyqo/spu.hh"
+#include "reverb.hh"
 #include "soundram.hh"
 
 namespace {
@@ -73,16 +74,19 @@ constexpr adpcm::Sample<c_padBlocks> c_pad =
 constexpr uint32_t c_toneAddr = 0x1010;
 constexpr uint32_t c_padAddr = 0x1800;
 
+// --8<-- [start:pitch]
 // A pitch of 0x1000 plays a sample at 44100 Hz, the rate it was written
 // for. These eight multiply that by the frequency ratios of a major scale.
 constexpr uint16_t c_pitch[8] = {0x1000, 0x11f6, 0x1428, 0x155b,
                                  0x17f9, 0x1ae9, 0x1e34, 0x2000};
+// --8<-- [end:pitch]
 
-// A plucked envelope: fast attack, a slow decay through a held sustain,
-// then a half-second release when the key goes up. The fields are laid out
-// in the chapter: attack shift 2, decay shift 10, sustain level 10, release
-// shift 14.
-constexpr uint32_t c_keyAdsr = 0x5f0e'08aa;
+// --8<-- [start:adsr]
+// ADSR1 is the low half. Attack: linear, shift 2. Decay: shift 10, down to
+// sustain level 10. ADSR2 is the high half. Sustain: falls, but at the
+// slowest setting. Release: linear, shift 15, one second from that level.
+constexpr uint32_t c_keyAdsr = 0x5f0f'08aa;
+// --8<-- [end:adsr]
 
 // The eight keys of the keyboard, and the voice each one owns.
 constexpr psyqo::SimplePad::Button c_keys[8] = {
@@ -99,10 +103,9 @@ uint16_t envelopeOf(unsigned voice) {
 }
 // --8<-- [end:envx]
 
-volatile uint16_t& s_timerCount =
-    *reinterpret_cast<volatile uint16_t*>(0xbf801120);
-volatile uint16_t& s_timerMode =
-    *reinterpret_cast<volatile uint16_t*>(0xbf801124);
+#ifdef BOOK_CI
+#include "measure.hh"
+#endif
 
 class Voices final : public psyqo::Application {
     void prepare() override;
@@ -120,13 +123,15 @@ class VoicesScene final : public psyqo::Scene {
     void release(psyqo::SimplePad::Button button);
 
     int keyOf(psyqo::SimplePad::Button button);
-    int m_octave = 0;
+    uint16_t pitchOf(unsigned key) {
+        return c_pitch[key] << 3 >> (3 - m_octave);
+    }
+    // The tone is 1575 Hz at its own rate. Two octaves down is 394 Hz.
+    int m_octave = -2;
+    bool m_reverb = false;
     bool m_demo = true;  // Plays by itself until the first key is pressed.
-    unsigned m_demoNote = 0;
+    unsigned m_demoNote = 7;
 };
-
-// A rising major scale, so there is something to see and hear with no pad.
-constexpr unsigned c_demoSteps[8] = {0, 1, 2, 3, 4, 5, 6, 7};
 
 Voices voices;
 VoicesScene voicesScene;
@@ -160,6 +165,7 @@ void Voices::createScene() {
     psyqo::SPU::dmaWrite(c_toneAddr, &c_tone, sizeof(c_tone));
     psyqo::SPU::dmaWrite(c_padAddr, &c_pad, sizeof(c_pad));
     // --8<-- [end:upload]
+    setUpReverb();
     m_pad.initialize();
     pushScene(&voicesScene);
 }
@@ -172,16 +178,19 @@ int VoicesScene::keyOf(psyqo::SimplePad::Button button) {
 }
 
 void VoicesScene::press(psyqo::SimplePad::Button button) {
-    m_demo = false;  // The player has taken over.
+    if (m_demo) SPU_KEY_OFF_LOW = 0xff;  // The player has taken over.
+    m_demo = false;
     int key = keyOf(button);
     if (key >= 0) {
-        uint16_t pitch = c_pitch[key] << m_octave;
-        if (pitch > 0x3fff) pitch = 0x3fff;  // The SPU clamps here anyway.
-        playKey(key, pitch);
+        playKey(key, pitchOf(key));
         return;
     }
-    if (button == psyqo::SimplePad::L1 && m_octave > -1) m_octave--;
-    if (button == psyqo::SimplePad::R1 && m_octave < 2) m_octave++;
+    if (button == psyqo::SimplePad::L1 && m_octave > -3) m_octave--;
+    if (button == psyqo::SimplePad::R1 && m_octave < 1) m_octave++;
+    if (button == psyqo::SimplePad::Select) {
+        m_reverb = !m_reverb;
+        feedReverb(m_reverb ? 0x8000ff : 0);
+    }
     if (button == psyqo::SimplePad::Start) {
         // The long pad sample, on the last voice, held until Start is up.
         psyqo::SPU::ChannelPlaybackConfig config = {};
@@ -202,7 +211,6 @@ void VoicesScene::release(psyqo::SimplePad::Button button) {
 }
 
 void VoicesScene::start(StartReason) {
-    s_timerMode = 0;
     voices.m_pad.setOnEvent([this](psyqo::SimplePad::Event event) {
         if (event.pad != psyqo::SimplePad::Pad1) return;
         if (event.type == psyqo::SimplePad::Event::ButtonPressed) {
@@ -221,11 +229,16 @@ void VoicesScene::frame() {
                          "voices: envelope of each key");
 
 #ifndef BOOK_CI
-    // With no pad, step through the scale, one note every 24 frames.
-    if (m_demo && (gpu().getFrameCount() % 24) == 0) {
-        unsigned key = c_demoSteps[m_demoNote % 8];
-        m_demoNote++;
-        playKey(key, c_pitch[key]);
+    // With no pad, step through the scale: a new note every 24 frames, and
+    // its key goes up 14 frames later.
+    if (m_demo) {
+        unsigned tick = gpu().getFrameCount() % 24;
+        if (tick == 0) {
+            m_demoNote = (m_demoNote + 1) % 8;
+            playKey(m_demoNote, pitchOf(m_demoNote));
+        } else if (tick == 14) {
+            SPU_KEY_OFF_LOW = 1 << m_demoNote;
+        }
     }
 #endif
 
@@ -241,84 +254,17 @@ void VoicesScene::frame() {
         gpu().sendPrimitive(bar);
     }
     // --8<-- [end:bars]
+    voices.m_font.printf(gpu(), {{.x = 16, .y = 32}}, white,
+                         "Start: pad   Select: reverb %s",
+                         m_reverb ? "on" : "off");
     voices.m_font.printf(gpu(), {{.x = 16, .y = 212}}, white,
-                         "octave %d   L1/R1 shift   Start: pad", m_octave);
+                         "octave %d (L1/R1)", m_octave);
 
 #ifdef BOOK_CI
-    static int s_step = 0;
-    if (gpu().getFrameCount() < 30) return;
-
-    if (s_step == 0) {
-        // Claim 1: the bytes we uploaded are the bytes in sound RAM. Read
-        // the pad sample back and compare, and time the upload while we are
-        // at it.
-        psyqo::Kernel::fastEnterCriticalSection();
-        uint16_t begin = s_timerCount;
-        psyqo::SPU::dmaWrite(c_padAddr, &c_pad, sizeof(c_pad));
-        uint16_t end = s_timerCount;
-        psyqo::Kernel::fastLeaveCriticalSection();
-        uint32_t cycles = uint16_t(end - begin);
-
-        static adpcm::Sample<c_padBlocks> readback;
-        readSoundRam(c_padAddr, &readback, sizeof(readback));
-        const uint8_t* a = reinterpret_cast<const uint8_t*>(&c_pad);
-        const uint8_t* b = reinterpret_cast<const uint8_t*>(&readback);
-        unsigned wrong = 0;
-        for (unsigned i = 0; i < sizeof(c_pad); i++) {
-            if (a[i] != b[i]) wrong++;
-        }
-        unsigned us = cycles * 1000u / 33869u;
-        ramsyscall_printf("upload %u bytes: %u cycles, %u us\n",
-                          unsigned(sizeof(c_pad)), cycles, us);
-        ramsyscall_printf("readback: %u of %u bytes differ\n", wrong,
-                          unsigned(sizeof(c_pad)));
-        if (wrong != 0) return;  // No pass if sound RAM did not match.
-        s_step = 1;
-        return;
-    }
-
-    if (s_step == 1) {
-        // Claim 2: a linear attack with shift 11, step 0 steps the envelope
-        // by 7 every sample, so it climbs from 0 to 0x7fff in 0x7fff/7 =
-        // 4681 samples, about 106 ms. Key the pad voice on with that
-        // envelope, then time how long ENVX takes to reach the top.
-        psyqo::SPU::ChannelPlaybackConfig config = {};
-        config.sampleRate.value = 0x1000;
-        config.volumeLeft = config.volumeRight = 0x3fff;
-        config.adsr =
-            0x001f'2cff;  // Attack lin, shift 11, step 0; sus max.
-        psyqo::SPU::playADPCM(23, c_padAddr, config, true);
-
-        // Interrupts off, or a vblank handler can hide a 16-bit timer wrap
-        // and make the climb look shorter than it is.
-        uint16_t atKeyOn = envelopeOf(23);
-        psyqo::Kernel::fastEnterCriticalSection();
-        uint32_t cycles = 0;
-        uint16_t last = s_timerCount;
-        bool rose = false;
-        for (unsigned guard = 0; guard < 8000000u; guard++) {
-            uint16_t now = s_timerCount;
-            cycles += uint16_t(now - last);
-            last = now;
-            uint16_t level = envelopeOf(23);
-            if (level > 0) rose = true;
-            if (level >= 0x7ff0) break;
-        }
-        psyqo::Kernel::fastLeaveCriticalSection();
-        unsigned us = cycles * 1000u / 33869u;
-        unsigned predicted = 106140;  // 4681 samples at 44100 Hz.
-        ramsyscall_printf("attack: predicted %u us, measured %u us\n",
-                          predicted, us);
-        // The envelope began near zero, rose, and reached the top within a
-        // fifth of the prediction.
-        unsigned low = predicted - predicted / 5;
-        unsigned high = predicted + predicted / 5;
-        if (atKeyOn < 0x1000 && rose && us > low && us < high) {
-            BOOK_CI_PASS("voices upload=%u attack=%u",
-                         unsigned(sizeof(c_pad)), us);
-        }
-        s_step = 2;
-    }
+    static bool s_measured = false;
+    if (s_measured || gpu().getFrameCount() < 30) return;
+    s_measured = true;
+    measureEverything();
 #endif
 }
 
