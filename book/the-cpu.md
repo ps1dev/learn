@@ -149,11 +149,7 @@ While RAM prepares its answer, the CPU [can go on with other instructions](https
 |---|---|---|
 | 0 | 7 | |
 | 1 | 8 | 9 |
-| 2 | 9 | 10 |
-| 3 | 9 | 10 |
-| 4 | 9 | 10 |
-| 5 | 9 | 10 |
-| 6 | 9 | 10 |
+| 2 to 6 | 9 | 10 |
 | 7 | 10 | 11 |
 | 8 | 11 | 12 |
 
