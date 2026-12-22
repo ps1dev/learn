@@ -178,7 +178,7 @@ It draws the wall as a 1 by 1 grid, then 2 by 2, and up to 16 by 16. Each time i
 
 These are the numbers of an SCPH-7001. An SCPH-1001 agreed to within a pixel and a percent. Each doubling of the grid makes both errors at least half as large. The price is drawing time. The 16 by 16 wall is 256 quads, and each of them pays its own setup and rows. It costs almost seven times as much as the single quad, and nearly a quarter of an NTSC frame for one wall. The 4 by 4 wall costs only a third more than the single quad, so start there, and add pieces until you can't see the bend.
 
-Cutting has one side effect: there can be [a gap of up to one pixel](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#gaps-between-subdivided-polygons) between two polygons that are cut differently, because every new corner is rounded to a whole pixel on its own. In our grid each quad has the same corners as its neighbors. When two walls meet, cut them in the same places.
+Cutting has one side effect. Along the edge to a neighboring polygon there can be [a gap of up to one pixel](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#gaps-between-subdivided-polygons), because every new corner is rounded to a whole pixel on its own. The same section of psx-spx has a cure from Sony's documentation, which fills such gaps with thin triangles.
 
 ## The texture cache
 
