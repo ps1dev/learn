@@ -31,8 +31,10 @@ jobs:
           for d in examples/*/; do
             make -C "$d" -j2 all
             cp "$d$(basename "$d").ps-exe" play/
-            # Disc programs (chapter 9) ship their .cue and the .bin it names.
-            cp "$d"*.cue "$d"*.bin play/ 2>/dev/null || true
+          done
+          # Chapter 9's programs run from a disc.
+          for n in loader styles seektime; do
+            cp examples/$n/$n.cue examples/$n/$n.bin play/
           done
 
       - uses: actions/upload-artifact@v7
