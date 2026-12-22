@@ -32,7 +32,7 @@ Statements about the hardware link to the page of [psx-spx](https://psx-spx.cons
 8. Fixed point: fractions without floating point.
 9. CD-ROM: loading data while the game keeps running.
 10. Sound: 24 voices and half a megabyte.
-11. Controllers: what a pad really sends.
+11. [Controllers](controllers.md): what a pad really sends.
 12. Memory cards: saving a game safely.
 
 Chapters without a link are not written yet. The [outline](https://github.com/ps1dev/learn/blob/main/OUTLINE.md) says what each will cover.
