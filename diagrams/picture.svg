@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 262" role="img" aria-label="Two pictures drawn to the same scale, one line per unit of height. NTSC: 240 lines with a picture, then 23 lines of vertical blanking, 263 in all. PAL: 240 lines with a picture, then 74 lines of vertical blanking, 314 in all. The vblank interrupt comes where the blanking starts.">
+<defs><marker id="beam-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="d-ink" d="M0 0L10 5L0 10z"/></marker></defs>
+<text class="d-text d-name" x="4" y="20">NTSC: 263 lines</text>
+<rect class="d-box d-fast" x="4" y="32" width="180" height="149"/>
+<path class="d-wire" d="M16 56H172" marker-end="url(#beam-arrow)"/>
+<path class="d-wire" d="M16 70H172" marker-end="url(#beam-arrow)"/>
+<path class="d-wire" d="M16 84H172" marker-end="url(#beam-arrow)"/>
+<text class="d-text d-mid" x="94" y="132">240 lines shown</text>
+<rect class="d-box d-slow" x="4" y="181" width="180" height="14"/>
+<text class="d-text d-small" x="192" y="193">23 blank</text>
+<text class="d-text d-small" x="192" y="175">vblank</text>
+<text class="d-text d-name" x="300" y="20">PAL: 314 lines</text>
+<rect class="d-box d-fast" x="300" y="32" width="180" height="149"/>
+<path class="d-wire" d="M312 56H468" marker-end="url(#beam-arrow)"/>
+<path class="d-wire" d="M312 70H468" marker-end="url(#beam-arrow)"/>
+<path class="d-wire" d="M312 84H468" marker-end="url(#beam-arrow)"/>
+<text class="d-text d-mid" x="390" y="132">240 lines shown</text>
+<rect class="d-box d-slow" x="300" y="181" width="180" height="46"/>
+<text class="d-text d-small" x="488" y="209">74 blank</text>
+<text class="d-text d-small" x="488" y="175">vblank</text>
+</svg>

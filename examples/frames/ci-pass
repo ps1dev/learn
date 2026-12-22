@@ -1,1 +1,1 @@
-^BOOK-PASS frames count=[0-9]+ rate=(50|60)$
+^BOOK-PASS frames (rate=60 lines=263|rate=50 lines=314)$
