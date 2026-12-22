@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 292" role="img" aria-label="An empty map of VRAM, 1024 cells wide and 512 rows high, ruled every 64 cells and every 64 rows, with heavier lines every 256.">
+<path class="d-wire" style="stroke-width:1.5" d="M40.0 26.0V282.0"/>
+<text class="d-text d-small d-mid" x="40.0" y="18">0</text>
+<path class="d-open" stroke-width="0.7" d="M72.0 26.0V282.0"/>
+<path class="d-open" stroke-width="0.7" d="M104.0 26.0V282.0"/>
+<path class="d-open" stroke-width="0.7" d="M136.0 26.0V282.0"/>
+<path class="d-wire" style="stroke-width:1.5" d="M168.0 26.0V282.0"/>
+<text class="d-text d-small d-mid" x="168.0" y="18">256</text>
+<path class="d-open" stroke-width="0.7" d="M200.0 26.0V282.0"/>
+<path class="d-open" stroke-width="0.7" d="M232.0 26.0V282.0"/>
+<path class="d-open" stroke-width="0.7" d="M264.0 26.0V282.0"/>
+<path class="d-wire" style="stroke-width:1.5" d="M296.0 26.0V282.0"/>
+<text class="d-text d-small d-mid" x="296.0" y="18">512</text>
+<path class="d-open" stroke-width="0.7" d="M328.0 26.0V282.0"/>
+<path class="d-open" stroke-width="0.7" d="M360.0 26.0V282.0"/>
+<text class="d-text d-small d-mid" x="360.0" y="18">640</text>
+<path class="d-open" stroke-width="0.7" d="M392.0 26.0V282.0"/>
+<path class="d-wire" style="stroke-width:1.5" d="M424.0 26.0V282.0"/>
+<text class="d-text d-small d-mid" x="424.0" y="18">768</text>
+<path class="d-open" stroke-width="0.7" d="M456.0 26.0V282.0"/>
+<path class="d-open" stroke-width="0.7" d="M488.0 26.0V282.0"/>
+<text class="d-text d-small d-mid" x="488.0" y="18">896</text>
+<path class="d-open" stroke-width="0.7" d="M520.0 26.0V282.0"/>
+<path class="d-wire" style="stroke-width:1.5" d="M552.0 26.0V282.0"/>
+<text class="d-text d-small d-end" x="558.0" y="18">1024</text>
+<path class="d-wire" style="stroke-width:1.5" d="M40.0 26.0H552.0"/>
+<text class="d-text d-small d-end" x="34" y="31.0">0</text>
+<path class="d-open" stroke-width="0.7" d="M40.0 58.0H552.0"/>
+<path class="d-open" stroke-width="0.7" d="M40.0 90.0H552.0"/>
+<text class="d-text d-small d-end" x="34" y="95.0">128</text>
+<path class="d-open" stroke-width="0.7" d="M40.0 122.0H552.0"/>
+<path class="d-wire" style="stroke-width:1.5" d="M40.0 154.0H552.0"/>
+<text class="d-text d-small d-end" x="34" y="159.0">256</text>
+<path class="d-open" stroke-width="0.7" d="M40.0 186.0H552.0"/>
+<path class="d-open" stroke-width="0.7" d="M40.0 218.0H552.0"/>
+<text class="d-text d-small d-end" x="34" y="223.0">384</text>
+<path class="d-open" stroke-width="0.7" d="M40.0 250.0H552.0"/>
+<path class="d-wire" style="stroke-width:1.5" d="M40.0 282.0H552.0"/>
+<text class="d-text d-small d-end" x="34" y="287.0">512</text>
+</svg>
