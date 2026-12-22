@@ -152,6 +152,10 @@ int32_t hide(int32_t value) {
 
 // The claims of the chapter that are about values.
 void checkValues() {
+    // The smallest negative number.
+    check("-1 >> 12", hide(-1) >> 12, -1);
+    check("-1 / 4096", hide(-1) / 4096, 0);
+
     // Three ways to drop the fraction, on three numbers.
     for (int32_t value : {-5120, -7168, 7168}) {
         Fixed x = raw(hide(value));
@@ -184,6 +188,7 @@ void checkValues() {
 
     Fixed far = raw(hide((800.0_fp).raw()));
     check("800.0 squared", (far * far).raw(), -1673527296);
+    check("  its root", psyqo::SoftMath::squareRoot(far * far).raw(), 0);
     check("  in whole units", far.integer() * far.integer(), 640000);
     check("  its root", psyqo::SoftMath::squareRoot(uint32_t(hide(640000))),
           800);

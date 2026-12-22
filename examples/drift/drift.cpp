@@ -9,6 +9,7 @@
 #include "psyqo/fixed-point.hh"
 #include "psyqo/font.hh"
 #include "psyqo/gpu.hh"
+#include "psyqo/gte-math.hh"
 #include "psyqo/kernel.hh"
 #include "psyqo/matrix.hh"
 #include "psyqo/primitives/quads.hh"
@@ -199,14 +200,18 @@ void DriftScene::frame() {
                           name, row.x.raw(), row.y.raw(), size, behind);
         return size * 1000 + behind;
     };
+    // The same multiplications on the GTE.
+    Matrix33 onGTE = c_identity;
     int32_t accumulated = 0, straightened = 0, rebuilt = 0;
     for (unsigned turns = 1; turns <= 1800; turns++) {
         advance();
+        psyqo::GteMath::multiplyMatrix33(onGTE, m_step, &onGTE);
         if (turns % 600 != 0) continue;
         ramsyscall_printf("after %u turns\n", turns);
         accumulated = report("accumulated", m_accumulated);
         straightened = report("straightened", m_straightened);
         rebuilt = report("rebuilt", m_rebuilt);
+        report("on the GTE", onGTE);
     }
 
     volatile uint16_t& count =
