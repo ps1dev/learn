@@ -73,7 +73,7 @@ body:
 
 Two things look wrong. The `sll` is needed by the loop body, but it sits after the `bne` that jumps there. And the last `addu`, the one that does the work of the whole function, comes after the jump back.
 
-Both are correct. On this CPU, [the instruction after a jump always runs](https://psx-spx.consoledev.net/dev/ps1/cpu/cpuspecifications/#jumps-and-branches), whether or not the jump is taken. By the time the CPU knows it has to jump, it is already busy with the next instruction, and it finishes it. That place after a jump is called the **branch delay slot**. The compiler fills it with something useful when it can, and with a `nop` when it can't.
+Both are correct. On this CPU, [the instruction after a jump always runs](https://psx-spx.consoledev.net/dev/ps1/cpu/cpuspecifications/#jumps-and-branches), whether or not the jump is taken. By the time the CPU works out that it has to jump, the next instruction has already started, and it runs. That place after a jump is called the **branch delay slot**. The compiler fills it with something useful when it can, and with a `nop` when it can't.
 
 Loads have [a delay slot of their own](https://psx-spx.consoledev.net/dev/ps1/cpu/cpuspecifications/#caution-load-delay). This one is separate from the time RAM takes to answer. Even when the CPU has waited for RAM, the value reaches the register one instruction late, and the instruction right after the `lw` would still see the old content. In `sum`, the `i++` sits in that place, so nothing is lost.
 
@@ -110,7 +110,7 @@ More than half of that time is spent waiting for RAM. If the data is in the scra
 <figcaption>One turn of the loop. Each tick is a cycle.</figcaption>
 </figure>
 
-So this loop runs two and a half times faster on a table in the scratchpad. That is a lot, and the scratchpad is only 1 KB. Put things there that you read many times: lookup tables, the matrix you are applying, the state of the inner loop. Data that you read once has to be copied in first, and the copy costs as much as the read you wanted to avoid.
+A table in the scratchpad runs this loop two and a half times faster, in 1 KB of room. Put things there that you read many times: lookup tables, the matrix you are applying, the state of the inner loop. Data that you read once has to be copied in first, and the copy costs as much as the read you wanted to avoid.
 
 ## What the console says
 
@@ -139,7 +139,7 @@ Two of the four instructions in `sumFast` only manage the loop. We can share the
 
 This is called **unrolling**. One turn is now ten instructions for four elements. In the scratchpad that helps, from 4.2 cycles to 2.7. From main RAM it helps less, because the four loads still have to wait.
 
-It is also the one row where the prediction is too high. Our rule says that a load costs six extra cycles, always. The truth is a little kinder, and worth a closer look.
+It is also the one row where the prediction is too high. Our rule says that a load costs six extra cycles, always. The real cost is a little lower, for a reason worth seeing.
 
 ### Hiding the wait
 
@@ -227,7 +227,7 @@ This happens most often with data files, where a 32-bit field follows a string o
 --8<-- "examples/loops/loops.cpp:unaligned"
 ```
 
-That is what `packed` does here. The compiler then uses [a pair of instructions](https://psx-spx.consoledev.net/dev/ps1/cpu/cpuspecifications/#unaligned-loadstore), `lwl` and `lwr`, that each load the part of the word on one side of a boundary. That makes two reads in place of one, so 18 cycles per element in place of 10. It is safe, and it is fine for reading a file header. Don't use it in a hot loop.
+That is what `packed` does here. The compiler then uses [a pair of instructions](https://psx-spx.consoledev.net/dev/ps1/cpu/cpuspecifications/#unaligned-loadstore), `lwl` and `lwr`, that each load the part of the word on one side of a boundary. That makes two reads in place of one, so 18 cycles per element in place of 10. It is safe for a file header. Don't use it in a hot loop.
 
 ### A float
 
