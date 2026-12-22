@@ -238,6 +238,11 @@ The test build also reads every drawn sprite back from VRAM and checks it agains
 <figcaption>The palettes program on a real console (SCPH-7001). The five enemies and the ghost use the same 1024 bytes of texels.</figcaption>
 </figure>
 
+<p class="book-run">
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/palettes.ps-exe">Run palettes</a>
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/affine.ps-exe">Run affine</a>
+</p>
+
 Download [palettes](/play/palettes.ps-exe), [affine](/play/affine.ps-exe) and [texcache](/play/texcache.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/palettes) [three](https://github.com/ps1dev/learn/tree/main/examples/affine) [sources](https://github.com/ps1dev/learn/tree/main/examples/texcache). `affine` and `texcache` do the measurements, and their numbers only mean something on a real console. To see textures used without any library, ps1-bare-metal has programs for [textures](https://github.com/spicyjpeg/ps1-bare-metal/tree/main/src/04_textures) and [palettes](https://github.com/spicyjpeg/ps1-bare-metal/tree/main/src/05_palettes).
 
 ## Try it

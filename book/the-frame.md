@@ -311,6 +311,12 @@ PAL has one more difference that you can see. Its television has room for [about
 <figcaption>The boot program on a real console (SCPH-7001). The numbers change a little from run to run, so they aren't exactly those of the table.</figcaption>
 </figure>
 
+<p class="book-run">
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/frames.ps-exe">Run frames</a>
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/boot.ps-exe">Run boot</a>
+<a class="md-button" data-pad target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/budget.ps-exe">Run budget</a>
+</p>
+
 Download [frames](/play/frames.ps-exe), [boot](/play/boot.ps-exe) and [budget](/play/budget.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/frames) [three](https://github.com/ps1dev/learn/tree/main/examples/boot) [sources](https://github.com/ps1dev/learn/tree/main/examples/budget). In `budget`, hold Up until the horizontal gauge passes its first mark, which is one picture's time, and then press Cross a few times. Watch the tall gray bar and the two squares. An emulator shows the steps too, so you can explore this one without a console. Its cycle counts are still approximate, and it may not show the tear.
 
 ## Try it

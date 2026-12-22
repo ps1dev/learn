@@ -1,37 +1,59 @@
-// Turns every <p class="book-run"> link into a button that runs the example
-// inside the page. The link itself opens the emulator in a new tab, and stays
-// as the fallback where the browser can't share memory between threads.
-for (const box of document.querySelectorAll(".book-run")) {
-  const link = box.querySelector("a");
-  if (!link || !window.crossOriginIsolated || !window.SharedArrayBuffer) continue;
+// Runs the examples inside the page. Every link in a <p class="book-run">
+// opens the emulator in a new tab. Where the browser lets a page share memory
+// between threads, a plain click puts the emulator below the links instead.
+if (window.crossOriginIsolated && window.SharedArrayBuffer) {
+  let stop = () => {};
 
-  const query = new URL(link.href).search.replaceAll("https://learn.consoledev.net/", "/");
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "md-button";
-  button.textContent = "Run it here";
-  link.textContent = "Open in a new tab";
-  link.classList.remove("md-button");
-  box.prepend(button);
+  for (const box of document.querySelectorAll(".book-run")) {
+    for (const link of box.querySelectorAll("a")) {
+      link.addEventListener("click", (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        stop();
 
-  let frame = null;
-  button.addEventListener("click", () => {
-    if (frame) {
-      frame.remove();
-      frame = null;
-      button.textContent = "Run it here";
-      return;
+        const frame = document.createElement("iframe");
+        frame.className = "book-run-frame";
+        frame.title = "PCSX-Redux running the example";
+        frame.allow = "cross-origin-isolated; autoplay; gamepad; fullscreen";
+        const query = new URL(link.href).search;
+        frame.src = "/redux/" + query.replaceAll("https://learn.consoledev.net/", "/") + "&embed";
+        frame.addEventListener("load", () => {
+          const canvas = frame.contentDocument.getElementById("canvas");
+          if (canvas) canvas.focus();
+        });
+
+        const bar = document.createElement("p");
+        bar.className = "book-run-bar";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Stop";
+        const tab = document.createElement("a");
+        tab.href = link.href;
+        tab.target = "_blank";
+        tab.textContent = "Open in a new tab";
+        bar.append(button, tab);
+        if ("pad" in link.dataset) {
+          const keys = document.createElement("span");
+          keys.textContent =
+            "Pad 1: arrow keys, X = Cross, Z = Square, S = Triangle, D = Circle, " +
+            "Q = L1, R = R1, Enter = Start, Backspace = Select";
+          bar.append(keys);
+        }
+
+        // One emulator at a time, because
+        // only one can keep the settings and memory cards.
+        stop = () => {
+          frame.remove();
+          bar.remove();
+          stop = () => {};
+        };
+        button.addEventListener("click", () => {
+          stop();
+          link.focus();
+        });
+        tab.addEventListener("click", () => stop());
+        box.after(frame, bar);
+      });
     }
-    frame = document.createElement("iframe");
-    frame.className = "book-run-frame";
-    frame.title = "PCSX-Redux running the example";
-    frame.allow = "cross-origin-isolated; autoplay; gamepad; fullscreen";
-    frame.src = "/redux/" + query + "&embed";
-    frame.addEventListener("load", () => {
-      const canvas = frame && frame.contentDocument.getElementById("canvas");
-      if (canvas) canvas.focus();
-    });
-    box.after(frame);
-    button.textContent = "Stop";
-  });
+  }
 }

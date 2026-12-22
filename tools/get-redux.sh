@@ -25,9 +25,11 @@ page = open(path).read()
 style = """<style>
       .embed body, .embed main { margin: 0; padding: 0; max-width: none; background: #000; }
       .embed main > :not(.frame, #status, progress) { display: none; }
-      .embed #status { padding: 0 .8rem; }
+      .embed #status, .embed progress { position: fixed; left: 0; z-index: 1; pointer-events: none; }
+      .embed #status { top: .4rem; padding: 0 .8rem; }
+      .embed progress { bottom: 0; }
       .embed .frame { border: 0; }
-      .embed canvas.emscripten { width: 100% !important; height: auto !important; }
+      .embed canvas.emscripten { width: 100vw !important; height: 100vh !important; }
     </style>
     <script>
       if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('embed');

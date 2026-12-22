@@ -237,6 +237,10 @@ Each frame builds a rotation, sets the position, and calls `drawCube`. We draw t
 
 The top line is the corner as the model has it, and it never changes. The line below is what RTPS makes of it. Watch the third number, the depth: it grows as the marked corner turns away from you. The square is always drawn on top, so you can follow it around the back.
 
+<p class="book-run">
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/litcube.ps-exe">Run litcube</a>
+</p>
+
 [Download the program](/play/litcube.ps-exe) or build it from [its source](https://github.com/ps1dev/learn/tree/main/examples/litcube).
 
 ## When numbers don't fit

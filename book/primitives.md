@@ -332,6 +332,11 @@ In PCSX-Redux, the same broken program looks perfect. There the whole transfer h
 
 ## Running it
 
+<p class="book-run">
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/packets.ps-exe">Run packets</a>
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/painter.ps-exe">Run painter</a>
+</p>
+
 Download [packets](/play/packets.ps-exe), [painter](/play/painter.ps-exe) and [sending](/play/sending.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/packets) [three](https://github.com/ps1dev/learn/tree/main/examples/painter) [sources](https://github.com/ps1dev/learn/tree/main/examples/sending). `sending` does the measurements, and its numbers only mean something on a real console. To see the same hardware driven without any library, ps1-bare-metal has programs for [the linked list](https://github.com/spicyjpeg/ps1-bare-metal/tree/main/src/03_dmaChain) and [the ordering table](https://github.com/spicyjpeg/ps1-bare-metal/tree/main/src/07_orderingTable).
 
 ## Try it

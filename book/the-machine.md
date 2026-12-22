@@ -154,7 +154,9 @@ It takes three precautions:
 <figcaption>The program on a real console (SCPH-7001), started over a serial cable.</figcaption>
 </figure>
 
-<p class="book-run"><a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/tour.ps-exe">Run it in your browser</a></p>
+<p class="book-run">
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/tour.ps-exe">Run it in your browser</a>
+</p>
 
 You can [download the program](/play/tour.ps-exe) or build it from [its source](https://github.com/ps1dev/learn/tree/main/examples/tour) with `make`. In PCSX-Redux, use *File, Load binary*. The numbers there will be wrong: every line shows two or three cycles. The emulator charges each instruction a rough average cost, whatever it reads. When a cycle count matters, measure it on a real console.
 

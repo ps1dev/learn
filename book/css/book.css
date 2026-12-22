@@ -193,7 +193,8 @@
   font-size: 0.8rem;
 }
 
-.md-typeset .book-run {
+.md-typeset .book-run,
+.md-typeset .book-run-bar {
   align-items: center;
   display: flex;
   flex-wrap: wrap;
@@ -203,12 +204,21 @@
 }
 
 .book-run-frame {
-  aspect-ratio: 16 / 11;
+  aspect-ratio: 4 / 3;
   background: #000;
   border: 0;
   border-radius: 0.2rem;
   display: block;
   width: 100%;
+}
+
+.book-run-bar button {
+  color: var(--md-typeset-a-color);
+  cursor: pointer;
+}
+
+.book-run-bar button:hover {
+  text-decoration: underline;
 }
 
 /* Diagram vocabulary, shared by every inline SVG. */
