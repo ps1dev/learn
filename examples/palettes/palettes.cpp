@@ -267,9 +267,9 @@ void PalettesScene::frame() {
 
     constexpr psyqo::Color white = {{.r = 0xff, .g = 0xff, .b = 0xff}};
     auto& font = palettes.m_font;
-    font.print(gpu(), "One texture: 1024 bytes", {{.x = 24, .y = 32}},
-               white);
-    font.print(gpu(), "Eight palettes: 256 bytes", {{.x = 24, .y = 52}},
+    font.print(gpu(), "Creatures: 1024 bytes", {{.x = 24, .y = 24}}, white);
+    font.print(gpu(), "Water: 512 bytes", {{.x = 24, .y = 44}}, white);
+    font.print(gpu(), "Eight palettes: 256 bytes", {{.x = 24, .y = 64}},
                white);
 
 #ifdef BOOK_CI

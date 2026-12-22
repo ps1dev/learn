@@ -13,190 +13,202 @@ The rectangles in chapter 5 had one flat color. Here is one with a picture on it
 --8<-- "examples/palettes/palettes.cpp:sprite"
 ```
 
-That draws a 32 by 32 enemy. The picture it reads is 1024 bytes. The program for this chapter draws five of these enemies in five colors, a drifting ghost, and a band of water, and every one of them reads the same 1024 bytes. To see how, we start with the picture itself.
+That draws a 32 by 32 enemy. The program for this chapter, `palettes`, draws five of them in five colors, and a gray ghost that drifts in front of them. All six come from one picture, which holds the enemy in two poses and takes 1024 bytes of VRAM. To see how that works, we start with the way a picture is stored.
 
-## Texels and pixels
+## Texels and cells
 
-A **texel** is one dot of a texture, the thing a texture is made of. A pixel is one cell of VRAM, the 16-bit cell from chapter 4. The two are not the same size.
+The dots of a texture are called **texels**, to tell them apart from the pixels on the screen. Chapter 4 described VRAM as a sheet of cells, 16 bits each. A framebuffer keeps one pixel in each cell. A texture can keep more than one texel there, and the GPU knows [three ways](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-bitmaps) of doing it:
 
-The GPU stores a texture in VRAM, so it has to pack texels into those 16-bit cells. It can do that in [three ways](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-bitmaps):
+- **15-bit**, one texel per cell. The texel is a color, with five bits each for red, green and blue, as in a framebuffer.
+- **8-bit**, two texels per cell. Each texel is a number from 0 to 255.
+- **4-bit**, four texels per cell. Each texel is a number from 0 to 15.
 
-- **15-bit**, one texel per cell. The texel is a color, five bits each for red, green and blue, exactly like a framebuffer pixel.
-- **8-bit**, two texels per cell. Each texel is a number from 0 to 255, an index into a table of colors.
-- **4-bit**, four texels per cell. Each texel is a number from 0 to 15, an index into a table of 16 colors.
+In the last two, the number is a position in a separate table of colors. We'll come to that table after the texture page.
 
-The indexed modes do not hold colors. They hold numbers that name a color in a separate table, which we come to in a moment. That is where the savings come from. The enemy is 4-bit, so its 64 by 32 texels take 64 × 32 / 4 = 512 cells, 1024 bytes.
+Our picture is 4-bit and has 64 by 32 texels. That makes 64 × 32 / 4 = 512 cells, or 1024 bytes. In 15-bit it would need four times as much. Here are the three modes for a texture of 256 by 256 texels:
 
-The same picture costs four times as much in 15-bit as in 4-bit. A texture that is 256 texels on a side shows this at its clearest:
+| Mode | Texels per cell | Size | Cells across | Rows |
+|---|---|---|---|---|
+| 4-bit | 4 | 32 KB | 64 | 256 |
+| 8-bit | 2 | 64 KB | 128 | 256 |
+| 15-bit | 1 | 128 KB | 256 | 256 |
 
-| Mode | Texels per cell | 256 x 256 texels | Cells across |
-|---|---|---|---|
-| 4-bit | 4 | 32 KB | 64 |
-| 8-bit | 2 | 64 KB | 128 |
-| 15-bit | 1 | 128 KB | 256 |
-
-The last column is the one to keep in mind. A 256-texel-wide image is 64 cells wide at 4-bit, 128 at 8-bit, 256 at 15-bit. The height is 256 cells in every mode. So a 4-bit texture is a tall, thin block in VRAM, and you read it as if it were four times wider than it is stored.
+Only the width changes. A square 4-bit texture is a tall, narrow block on the sheet, a quarter as wide as it is high.
 
 ## The texture page
 
-The GPU does not let a textured primitive point anywhere in VRAM. It reads texels out of a window called a **texture page**: a region [256 texels wide and 256 texels tall](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-bitmaps). Every texel a primitive uses comes from inside its page.
+A textured primitive reads its texels from one region of VRAM, called a **texture page**. A page is always [256 texels wide and 256 texels high](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-bitmaps). The size comes from the way a primitive names a texel. It gives two coordinates, **U** across and **V** down, counted from the top left corner of the page. Each of them is [one byte](https://psx-spx.consoledev.net/dev/ps1/gpu/render-rectangle-commands/), so it goes from 0 to 255.
 
-Why 256? Because a textured primitive gives each corner a texture coordinate, a **U** across and a **V** down, and each of these is [one byte](https://psx-spx.consoledev.net/dev/ps1/gpu/render-rectangle-commands/). A byte counts from 0 to 255. There is no room to name a 257th texel, so the page is as large as the coordinates can reach.
+The left edge of a page is [a multiple of 64 cells](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e1h-draw-mode-setting-aka-tpage), and its top edge is row 0 or row 256. That gives sixteen possible places across the sheet and two down. These are the blocks that chapter 4 counted in the free space, 64 cells by 256 rows, 32 KB each.
 
-A page cannot start at any cell. Its left edge is [a multiple of 64 cells](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e1h-draw-mode-setting-aka-tpage), and its top edge is 0 or 256. That divides the 1024 by 512 sheet into a grid of pages, sixteen across and two down. This is the grid chapter 4 promised to explain: a texture block starts at row 0 or row 256 because a texture page does, and the free space was measured in those blocks so that whole pages would fit.
-
-A page is 256 cells wide whatever the color mode, so what fills it depends on the mode. At 4-bit, 256 cells hold 1024 texels across, so one page can hold a 1024 by 256 texel sheet, or sixteen 64-wide enemies side by side. At 15-bit, 256 cells hold 256 texels, and the page is full at one 256 by 256 image.
+A 4-bit page fills exactly one of these blocks. An 8-bit page is twice as wide in VRAM and covers two of them, and a 15-bit page covers four. One 4-bit page has room for 64 pictures of 32 by 32 texels, eight across and eight down.
 
 <figure markdown="0">
 --8<-- "texture-page.svg"
-<figcaption>Two framebuffers on the left, one texture page on the right. The shaded strip is a 4-bit image, 256 texels across but only 64 cells wide. Its palette sits in a free strip, one row high.</figcaption>
+<figcaption>VRAM to scale, with the two framebuffers, one page of each mode, and some palettes in the strip under the first buffer.</figcaption>
 </figure>
 
 ## The palette
 
-An indexed texel is a number, and the number means nothing until a table turns it into a color. That table is the **CLUT**, the color lookup table, and most people call it a palette.
+The table that turns the numbers into colors is called the **CLUT**, for color lookup table. Most people call it a palette, and so will we.
 
-The GPU keeps the palette in VRAM too, as [a row of cells](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-palettes-clut-color-lookup-table). A 4-bit texture reads a palette of 16 cells, one for each value a texel can take. An 8-bit texture reads 256. Each cell is a 15-bit color, the same layout as a framebuffer pixel. So a 4-bit palette is 32 bytes, and an 8-bit one is 512.
+It is kept in VRAM too, as [a single row of cells](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-palettes-clut-color-lookup-table). A 4-bit texture needs 16 cells, one for each number a texel can hold. An 8-bit texture needs 256. Each cell is a color in the same format as a framebuffer pixel. So a 4-bit palette is 32 bytes, and an 8-bit one is 512.
 
-A palette also has to be aligned. Its left edge is [a multiple of 16 cells](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#clut-attribute-color-lookup-table-aka-palette), and its row can be anywhere from 0 to 511. A row is one cell high, which is why chapter 4 put palettes in the 16-cell strips left over under the framebuffers. Sixteen 4-bit palettes fit in one row of such a strip.
+The left edge of a palette is [a multiple of 16 cells](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#clut-attribute-color-lookup-table-aka-palette), and it can be on any row. That makes palettes a good use for the two strips of 16 rows that chapter 4 left over beside the framebuffers. With buffers 320 cells wide, one row of a strip holds 320 / 16 = 20 palettes for 4-bit textures.
 
-Nothing in VRAM says which cells are a texture and which are a palette. The same bytes could be read either way. What a region is depends only on the command that reads it.
+Nothing in VRAM says which cells are a texture and which are a palette. The commands that read them do. If you give the GPU the wrong position for a palette, it takes whatever is there as colors, and you see the right shapes in the wrong colors.
 
 ## Naming the page and the palette
 
-A textured primitive carries two extra pieces of information: which page its texels are in, and which palette turns them into colors. Each is packed into one 16-bit word.
+The GPU has to be told which page to read from and which palette to use. Each of the two is packed into one 16-bit word.
 
 The **page word** names the page and the color mode. psyqo builds it through `TPageAttr`:
 
 - bits 0 to 3, the page's left edge in units of 64 cells, so 0 to 15;
 - bit 4, the page's top edge, 0 or 256;
-- bits 5 and 6, the semi-transparency mode, which we meet below;
+- bits 5 and 6, the semi-transparency mode, which we'll use further down;
 - bits 7 and 8, the color mode: 0 for 4-bit, 1 for 8-bit, 2 for 15-bit.
 
-The **palette word** names the palette's position: its left edge in units of 16 cells in the low 6 bits, and its row in the next 9. psyqo's `ClutIndex` takes an ordinary vertex and does the division for you, rounding the x down to a multiple of 16.
+The **palette word** has the palette's left edge in its low 6 bits, in units of 16 cells, and its row in the next 9. In psyqo it is a `ClutIndex`. You can make one from an ordinary vertex, and it divides the x by 16 for you.
 
-A sprite is the simplest textured primitive. It is the rectangle from chapter 5 with a texture coordinate and a palette added. The `drawEnemy` at the top of the chapter fills one in: `texInfo.clut` is the palette word, built by `ClutIndex` from a plain vertex, and `texInfo.u` and `texInfo.v` are the top-left corner of the picture inside the page.
+Look at `drawEnemy` again. A **sprite** is the rectangle of chapter 5 with one more word, which psyqo calls `texInfo`. It holds the palette word and the U and V of the sprite's top left corner. The two poses are side by side in the picture, 32 texels apart, so `pose * 32` picks one of them.
 
-A sprite has no page word of its own. A [sprite takes its page](https://psx-spx.consoledev.net/dev/ps1/gpu/render-rectangle-commands/) from the last page word the GPU was given, which the program sends once per frame:
+The page isn't in there. A rectangle [uses the page of the last page word](https://psx-spx.consoledev.net/dev/ps1/gpu/render-rectangle-commands/) that the GPU has received. psyqo's font has a page of its own and leaves it set after printing, so our program sends this in every frame, before its first sprite:
 
 ```cpp
 --8<-- "examples/palettes/palettes.cpp:page"
 ```
 
-A textured polygon is different: it carries its page word inside itself, in the second texture coordinate, because a sorted list can send its triangles in any order and each one has to stand alone. We use that in the affine example later.
+A textured polygon brings its page word along, in the same word as its second U and V. We'll use that for the walls further down.
 
 ## One texture, many palettes
 
-Now the trick from the start of the chapter. The enemy's texels are fixed, but the palette they point into is not. Draw the enemy with one palette and it is green. Point the same sprite at a different palette and the same texels become a different set of colors. The picture is 1024 bytes; a palette is 32.
+The enemy's texels say "color 2 here, color 5 there". They don't say what color 2 is. Draw the sprite with one palette and the enemy is green. Give it another palette and the same texels come out red. Each new color costs 32 bytes, where a second picture would cost 1024.
 
-The art is a 4-bit PNG, drawn by hand and converted by a small script in the repository, `tools/png2tex.py`, which packs the texels four to a cell and writes the 16 colors in the GPU's format. Four of those colors are the body of the enemy. To recolor it, the program copies the artist's palette and overwrites those four:
+The art is a PNG file with 16 colors. A small script in the repository, `tools/png2tex.py`, packs its texels four to a cell and writes its colors in the GPU's format. Four of the colors are the shades of the body. For each enemy, the program copies the artist's palette and replaces those four:
 
 ```cpp
 --8<-- "examples/palettes/palettes.cpp:palettes"
 ```
 
-It uploads the texture once and each palette once, with `uploadToVRAM`, the same DMA transfer chapter 4 used for pixels. A palette is a one-row rectangle:
+The picture and the palettes start out in main RAM. `uploadToVRAM` has the DMA controller copy them to a rectangle of cells. For a palette, that rectangle is one row high:
 
 ```cpp
 --8<-- "examples/palettes/palettes.cpp:upload"
 ```
 
-Five enemies then draw from five palettes with the one texture. A sixth palette makes the flash when an enemy is hit, by filling all 16 colors with white. The test build reads each enemy back from VRAM and checks every pixel against the palette entry its texel names. On an SCPH-7001 and an SCPH-1001, all 6144 checked pixels matched.
+When an enemy is hit, it flashes. That is one more palette, in which every color except number 0 is white. Number 0 is special, and we'll get to it in the next section.
+
+The test build reads five enemies and the ghost back from VRAM. It looks up each texel in its palette and compares the color with the pixel on the screen. On an SCPH-7001 and an SCPH-1001, all 6 × 32 × 32 = 6144 pixels were right.
 
 ### Palette animation
 
-If changing the palette changes the colors, then changing it every frame animates them, without touching a single texel. The water at the bottom of the screen is a 4-bit texture whose values run from 1 to 8. Each frame the program writes a palette that rotates eight shades of blue through those eight values:
+A palette can also change while the program runs. The water at the bottom of the screen is a second small texture, 32 by 32 texels, with the numbers 1 to 8 in wavy bands. In every frame the program writes its palette again, and every sixth frame the eight blues in it move on by one place:
 
 ```cpp
 --8<-- "examples/palettes/palettes.cpp:cycle"
 ```
 
-The texels never move. The wave travels because the color under each value shifts by one place per frame. This is how PlayStation games made waterfalls flow and lights pulse for almost no cost: one 32-byte upload, and the GPU redraws nothing it did not already draw.
+The texels stay as they are, and the waves travel down the screen. The cost is one upload of 32 bytes per frame. Many games of the time used this for waterfalls, lava and blinking lights.
 
 ## Transparent black and semi-transparency
 
-Look again at the enemy. It is round, but a sprite is a rectangle. The corners are not drawn, and they are not drawn because of a rule about the color zero.
+The enemy is round, but a sprite is a rectangle. In the picture, everything around the enemy has the number 0, and the program puts the color `0x0000` there in every palette.
 
-In a texture, [color 0 is transparent](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-color-black-limitations). For an indexed texture it is palette entry 0; for a 15-bit texture it is the cell value `0x0000`. Where a texel is 0, the GPU draws nothing and the pixel behind it shows through. The enemy's background is palette entry 0, so the corners of its rectangle vanish.
+A texel whose color is `0x0000` [is not drawn](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-color-black-limitations). The pixel behind it stays. This holds in all three modes. In a 15-bit texture the GPU looks at the texel itself, and in the other two at the color it finds in the palette.
 
-The cost of this rule is that a texture cannot hold ordinary black, because black is `0x0000` and `0x0000` is the hole. To draw a solid black texel you use `0x8000`: black with bit 15 set. That bit 15 is the **semi-transparency flag**, and what it does depends on the primitive.
+But `0x0000` is also black. If you want black that covers what is behind it, use `0x8000`, which is black with bit 15 set.
 
-Bit 15 of a texel, or of a palette entry for an indexed texture, marks that texel as semi-transparent. If the primitive is opaque, the flag is ignored and `0x8000` is solid black. If the primitive is drawn with its own semi-transparency bit set, then every texel whose flag is on is [mixed with the pixel behind it](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#semi-transparency) instead of replacing it. There are four blend modes; the default adds half the new color to half the old.
+Bit 15 of a color has another use. Chapter 5 drew a pane of glass with `setSemiTrans()`, and the whole rectangle was mixed with what was behind it. A textured primitive decides this for each texel. When its semi-transparency is on, the texels with bit 15 set are [mixed with the pixel behind them](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#semi-transparency), and the others are drawn solid. When it is off, all texels are solid and bit 15 makes no difference to the color.
 
-The ghost uses this. Its palette is built from the enemy's, with bit 15 set on every color except the eyes:
+There are four ways of mixing, and the page word chooses one. Ours is `HalfBackAndHalfFront`, half of the old color plus half of the new.
+
+The ghost is the same picture again. Its palette has bit 15 set on every color except the two of the eyes:
 
 ```cpp
 --8<-- "examples/palettes/palettes.cpp:ghost"
 ```
 
-Drawn with `setSemiTrans()`, its body is half-transparent and lets the scene behind it through, while the eyes, whose flag is off, stay solid. The test build reads the ghost back where it overlaps an enemy and confirms each blended pixel is the half-and-half of the two colors.
+`drawEnemy` calls `setSemiTrans()` for it, so you can see the scene through its body while the eyes stay solid. The test build checks this too. It reads the pixels before and after drawing the ghost, at a moment when it overlaps the red enemy, and works out the mixture itself.
 
-Semi-transparency costs time, because the GPU has to read each pixel before it writes it. We measure that cost in chapter 5's terms below.
+Mixing takes time, because the GPU reads each pixel before it writes it. Chapter 5 measured this on a flat rectangle the size of the screen: about 41,000 cycles opaque, about 62,000 semi-transparent. A sprite pays the same way, over its own smaller area.
 
 ## The texture window
 
-The water is one row of enemies wide but has to cover the whole screen. The program stores a small texture and repeats it across the sprite with the **texture window**.
+The water covers 320 by 52 pixels, and its texture is only 32 by 32 texels. The GPU can repeat a small tile like this by itself, with the **texture window**.
 
-The window command, [GP0(E2h)](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e2h-texture-window-setting), gives a mask and an offset, both in units of 8 texels. The GPU replaces the high bits of every U and V with the offset and keeps only the low bits named by the mask. The effect is that the texture coordinate wraps inside a small box, so a 32-texel tile repeats across a 320-pixel sprite:
+The command is [GP0(E2h)](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e2h-texture-window-setting). It takes a mask and an offset for U, and the same for V, all in units of 8 texels. The mask says which bits of the coordinate the GPU should replace, and the offset says what to put there. Our mask is `0x1c`, or 224 texels, which is the upper three bits of the byte. The lower five are left alone. They count from 0 to 31 and start again, and so the tile repeats:
 
 ```cpp
 --8<-- "examples/palettes/palettes.cpp:window"
 ```
 
-psyqo has no type for this command, so the program sends the raw word. The window stays set until it is changed, so the code turns it off again afterward with a zero mask, which means the full 256 by 256 page.
+The window stays set until another one replaces it, and it would apply to the enemies too. So the last line sends a window with a mask of zero, which replaces nothing.
 
 ## Why textures bend
 
-Set a textured quad at an angle, so that one edge is near and the other is far, and the texture on it will not look right. Straight lines in the picture curve. The affine example shows this with a brick corridor: two walls running away from you, one drawn as a single quad, the other cut into pieces.
+Set a textured quad at an angle, with one edge near you and the other far, and the picture on it will not look right. Straight lines in the texture curve. The affine example shows this with a corridor of two brick walls. The left wall is one quad. The right wall is cut into a grid of smaller quads.
 
 <figure class="book-screen" markdown="0">
-<img src="../img/affine.png" width="720" height="540" alt="A brick corridor on a television. The left wall is one quad: its courses of bricks bow and the mortar lines curve toward the vanishing point. The right wall is cut into sixteen pieces: its courses run straight, with faint seams between the pieces. Text reads 16 pieces, off by 0, 32225 cycles.">
-<figcaption>The corridor on a real console (SCPH-7001). The left wall is one quad and bows; the right wall is sixteen pieces and runs straight.</figcaption>
+<img src="../img/affine.png" width="720" height="540" alt="A brick corridor on a television, seen down its length. The left wall is one quad: its rows of bricks bow, and the mortar lines curve toward the vanishing point in the center. The right wall is a 16 by 16 grid of quads: its rows of bricks run straight to the vanishing point. Text reads 16 by 16, off by 1, 130136 cycles.">
+<figcaption>The corridor on a real console (SCPH-7001). The left wall is one quad, and its brick courses bow. The right wall is a 16 by 16 grid, and its courses run straight.</figcaption>
 </figure>
 
-The cause is that the GPU has [no depth information](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#perspective-in-correct-rendering) when it fills a triangle. It knows each corner's screen position and each corner's texture coordinate, and it walks from one to the other in equal steps. On the screen that is correct: the far end of the wall is smaller, and the GPU draws it smaller. But the texture coordinate also moves in equal steps across the screen, and across a wall that recedes it should not. A band of wall near you covers fewer texels than an equally wide band far away. The GPU gives them the same number, so the bricks stretch where they should shrink, and the mortar lines bow.
+The GPU has [no depth to work with](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#perspective-in-correct-rendering) while it fills a quad. It knows the screen position of each corner and the texture coordinate of each corner, and it walks between them in equal steps. For the screen position that is right. The far end of the wall is smaller, and the GPU draws it smaller. The texture coordinate moves in equal steps too, and across a receding wall it should not. A strip of wall near you shows fewer texels than an equally wide strip far away. The GPU gives them the same count, so the bricks stretch where they should shrink. The mortar lines, straight in the texture, come out curved.
 
-The cure is to cut the wall into pieces. Each piece is small enough that the error inside it is small, and the corners, where the texture coordinate is set exactly, are more frequent. The wall is drawn as a row of textured quads, each given equal steps in depth and in the texture:
+The fix is to cut the wall into pieces and set the texture coordinate exactly at every new corner. Inside a small piece the error is small. The wall distorts in both directions at once, so it has to be cut in both. Cut it only into vertical strips and the column edges straighten while the brick courses stay bent. The example cuts it into a square grid:
 
 ```cpp
 --8<-- "examples/affine/affine.cpp:wall"
 ```
 
-The example draws the same wall with 1, 2, 4, 8 and 16 pieces, and measures how far the edge of a brick column sits from where perspective says it should:
+It draws the wall as a 1 by 1 grid, then 2 by 2, and up to 16 by 16, and measures two errors. One is how far the edge of a brick column sits from where perspective puts it. The other is the same for a brick course. It reads the drawn wall back from VRAM and walks it, across the middle row for the columns and down every pixel column for the courses:
 
-| Pieces | Edge off by | Cycles to draw |
-|---|---|---|
-| 1 | 40 px | 19,925 |
-| 2 | 22 px | 20,433 |
-| 4 | 10 px | 22,353 |
-| 8 | 3 px | 25,781 |
-| 16 | 0 px | 32,228 |
+```cpp
+--8<-- "examples/affine/affine.cpp:measure"
+```
 
-Measured on an SCPH-7001; an SCPH-1001 agreed to within 1 pixel and 1%. Each doubling of the pieces roughly halves the error, and the single quad is 40 pixels wrong at its worst. The price is drawing time: 16 pieces cost 1.6 times the one quad, because each piece pays its own setup. You buy straightness with cycles, and you stop when the bend is smaller than the player will notice.
+| Grid | Column off by | Course off by | Cycles to draw |
+|---|---|---|---|
+| 1 x 1 | 40 px | 45 px | 19,384 |
+| 2 x 2 | 22 px | 19 px | 20,968 |
+| 4 x 4 | 10 px | 8 px | 26,512 |
+| 8 x 8 | 3 px | 3 px | 45,472 |
+| 16 x 16 | 0 px | 1 px | 130,136 |
 
-One warning from psx-spx, which the chapter does not need to lean on but you will meet: dividing a polygon can [leave a one-pixel gap](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#gaps-between-subdivided-polygons) along the seam, because the new corner is rounded to a whole pixel on its own. The example avoids this by giving both halves of the corridor the same seams.
+Measured on an SCPH-7001. An SCPH-1001 agreed to within a pixel and a percent. Each doubling of the grid roughly halves both errors. The single quad is 40 pixels wrong across and 45 pixels wrong down. The price is drawing time. The 16 by 16 wall is 256 quads, and it costs about seven times the one quad, because each quad pays its own setup and rows. That is a fifth of an NTSC frame for one wall, so you add pieces only until the bend is smaller than the player will see.
+
+One effect to expect, from psx-spx: dividing a polygon can [leave a gap of up to one pixel](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#gaps-between-subdivided-polygons) along a seam, because the GPU rounds each new corner to a whole pixel on its own. The example gives both walls the same grid of seams, so the two sides of the corridor break in the same places.
 
 ## The texture cache
 
-A textured primitive reads VRAM for every pixel, and VRAM is slow. To soften that, the GPU has a [2 KB texture cache](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/). When it needs a texel that is already in the cache, it uses that copy and the primitive draws faster. When the texel is not there, it has to read it from VRAM, and that is a **miss**.
+A textured primitive reads VRAM for every pixel it draws, and VRAM is slow. The GPU keeps a [2 KB texture cache](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/) to soften that. When a texel it needs is already in the cache, it uses that copy. When the texel is not there, it reads it from VRAM, which is a **miss**.
 
-The texcache example measures the difference. It draws a sprite, empties the cache with the [clear-cache command](https://psx-spx.consoledev.net/dev/ps1/gpu/i-o-ports-dma-channels-commands-vram/#clear-cache) so the first draw must miss everything, times that draw, then times a second draw of the same sprite, which finds its texels already cached:
+The texcache example measures the difference. It draws a sprite, empties the cache with the [clear-cache command](https://psx-spx.consoledev.net/dev/ps1/gpu/i-o-ports-dma-channels-commands-vram/#clear-cache) so the first draw has to miss everything, times that draw, then times a second draw that finds its texels waiting:
 
 ```cpp
 --8<-- "examples/texcache/texcache.cpp:shape"
 ```
 
-The timing reads the cycle counter around the four command words, through the uncached segment so a status read cannot overtake them, the same rule chapter 1 met for device registers:
+The timing reads the cycle counter around the four command words, through the uncached part of the address space, so that a status read cannot overtake them. Chapter 1 met the same rule for device registers:
 
 ```cpp
 --8<-- "examples/texcache/texcache.cpp:time"
 ```
 
-To predict the first draw, use the price list from chapter 5. A 4-bit sprite with every texel fetched once costs about 1.21 cycles per pixel. A 64 by 64 sprite is 4096 pixels, so 50 setup plus 64 rows plus 4096 × 1.21 is about 5070 cycles. A cached redraw costs 0.53 per pixel, about 2349. The console drew the first in 4815 and the second in 2271.
+psx-spx gives [the price of a rectangle](https://psx-spx.consoledev.net/dev/ps1/gpu/drawing-timings/#v2-gpu-scph-1001-scph-7001) as three numbers: a setup cost, a cost for each row, and a cost for each pixel. The three depend on the texture and on whether the texels are cached. An uncached 4-bit sprite is 50 for setup, 1 per row, and 1.21 per pixel. A 64 by 64 sprite has 64 rows and 4096 pixels:
 
-Whether the second draw is cheaper depends on whether the sprite's texels still fit the cache. The cache is divided into **blocks** whose size follows the color mode: [64 by 64 texels at 4-bit, 64 by 32 at 8-bit, 32 by 32 at 15-bit](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/). Each is 2 KB. A sprite that fits inside one block is held whole, and its redraw is a hit. A sprite wider or taller than a block spills across block boundaries, and here is the catch: a block is split into [numbered entries](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/#cache-entries), and the cache holds only one entry of each number at a time. Two texels in different blocks but with the same entry number cannot both be cached. A spilling sprite keeps evicting its own texels, and its redraw misses as badly as the first.
+    50 + 64 x 1 + 4096 x 1.21 = 5070 cycles
 
-So the example draws six sprites: for each color mode, one that fits a block and one that spills past it.
+Once the texels are cached, a rectangle costs 50 for setup, 2 per row, and 0.53 per pixel, whatever its texture:
+
+    50 + 64 x 2 + 4096 x 0.53 = 2349 cycles
+
+The console drew the first in 4815 and the second in 2271. So the per-row price is not one number. An uncached 4-bit rectangle pays 1 per row and a cached one pays 2, and the saving is in the per-pixel figure, which falls from 1.21 to 0.53.
+
+Whether the second draw is cheap depends on whether the sprite's texels still fit the cache. The cache is divided into **blocks**, and a block's size follows the color mode: [64 by 64 texels at 4-bit, 64 by 32 at 8-bit, 32 by 32 at 15-bit](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/). Each block is 2 KB. A sprite that fits inside one block is held whole, and its redraw is a hit. A sprite wider or taller than a block spills across block boundaries. A block is split into [numbered entries](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/#cache-entries), and the cache holds only one entry of each number at a time. Two texels in different blocks that share an entry number cannot both stay. A sprite that spills keeps evicting its own texels, and its redraw misses as often as the first draw.
+
+So the example draws six sprites, one that fits its block and one that spills past it, for each of the three modes:
 
 ```cpp
 --8<-- "examples/texcache/texcache.cpp:shapes"
@@ -213,36 +225,36 @@ On an SCPH-7001:
 | 15-bit 32 x 32 | yes | 3072 | 669 |
 | 15-bit 64 x 32 | no | 5970 | 5979 |
 
-An SCPH-1001 gave the same figures to within a few cycles. The three sprites that fit a block are two to five times cheaper the second time. The three that spill are no cheaper at all, and the 15-bit pair is a hair slower the second time, inside the noise of the measurement. This is psx-spx's own rule, measured: an 8-bit 64 by 32 sprite drawn twice is cached the second time, a 32 by 64 one is not cached at all.
+An SCPH-1001 gave the same figures to within a few cycles per draw. The three sprites that fit a block are two to five times cheaper the second time. The three that spill are no cheaper, and the 15-bit pair is a hair slower, inside the scatter of the measurement. This is psx-spx's own rule, measured: an 8-bit 64 by 32 sprite drawn twice is cached the second time, and a 32 by 64 one is not cached at all.
 
-The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one block, they share the cache and the sixteen draws cost 12,218 cycles. When the second sprite reads the next block along, at the same entry numbers, each draw evicts the other and the same sixteen cost 21,694. Lay the textures you draw together in different cache entries and you pay the smaller of those two.
+The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one block, they share the cache, and the sixteen draws cost 12,218 cycles. When the second sprite reads the next block along, at the same entry numbers, each draw evicts the other, and the same sixteen cost 21,694. Lay the textures you draw together in different cache entries and you pay the smaller of the two.
 
 The test build also reads every drawn sprite back from VRAM and checks it against the texels and palette it should hold: 15,360 pixels, none wrong, on both consoles.
 
 ## Running it
 
 <figure class="book-screen" markdown="0">
-<img src="../img/palettes.png" width="720" height="540" alt="The palettes program on a television: five round enemies in green, red, blue, gold and purple standing on a band of blue water, with a grey semi-transparent ghost drifting over them, and two lines of text giving the byte costs.">
-<figcaption>The palettes program on a real console (SCPH-7001). Five colors and the ghost, all from one 1024-byte texture.</figcaption>
+<img src="../img/palettes.png" width="720" height="540" alt="The palettes program on a television: five round enemies in green, red, blue, gold and purple standing on a band of blue water, with a gray semi-transparent ghost, and three lines of text: creatures 1024 bytes, water 512 bytes, eight palettes 256 bytes.">
+<figcaption>The palettes program on a real console (SCPH-7001). The five enemies and the ghost use the same 1024 bytes of texels.</figcaption>
 </figure>
 
-Download [palettes](/play/palettes.ps-exe), [affine](/play/affine.ps-exe) and [texcache](/play/texcache.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/palettes) [three](https://github.com/ps1dev/learn/tree/main/examples/affine) [sources](https://github.com/ps1dev/learn/tree/main/examples/texcache). `affine` and `texcache` do the measurements, so their numbers only mean something on a real console. If you would like to see textures driven without an SDK, ps1-bare-metal has programs for [textures](https://github.com/spicyjpeg/ps1-bare-metal/tree/main/src/04_textures) and [palettes](https://github.com/spicyjpeg/ps1-bare-metal/tree/main/src/05_palettes).
+Download [palettes](/play/palettes.ps-exe), [affine](/play/affine.ps-exe) and [texcache](/play/texcache.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/palettes) [three](https://github.com/ps1dev/learn/tree/main/examples/affine) [sources](https://github.com/ps1dev/learn/tree/main/examples/texcache). `affine` and `texcache` do the measurements, and their numbers only mean something on a real console. To see textures used without any library, ps1-bare-metal has programs for [textures](https://github.com/spicyjpeg/ps1-bare-metal/tree/main/src/04_textures) and [palettes](https://github.com/spicyjpeg/ps1-bare-metal/tree/main/src/05_palettes).
 
 ## Try it
 
-1. You want a 128 by 128 texel texture at 8-bit, with its 256-color palette. How many VRAM cells does the texture take, and how wide is it on the sheet? Where may the palette's left edge sit?
-2. In `palettes`, every enemy shares one texture and differs only by its palette. How many bytes would five separate 4-bit textures cost instead, and how many does the five palettes cost?
-3. A sprite is 48 texels wide in 4-bit. Which cache block size is it, and will a second draw of it be a hit? What if it were 48 texels tall as well?
-4. Predict the first-draw cost of a 15-bit 32 by 32 sprite from the price list, then check it against the table. Why is the redraw so much cheaper?
+1. You have a texture of 128 by 128 texels at 8-bit. How many cells wide is it on the sheet, and how many kilobytes does it take? Its palette has 256 colors. Does that fit in one of chapter 4's strips, under a buffer 320 cells wide?
+2. In `palettes`, how many bytes of VRAM do the five enemies take, with their palettes? How many would they take if each had a picture of its own and they all shared one palette?
+3. You draw a 4-bit sprite of 48 by 48 texels twice in a row, starting at U and V 0. Is the second draw cheaper? What about a 15-bit sprite of the same size?
+4. Work out both draws of the 15-bit 32 by 32 sprite from the price list, and compare them with the table.
 
 ??? question "Answers"
 
-    **1.** At 8-bit the texture is 128 texels wide across 64 cells, and 128 rows, so 64 × 128 = 8192 cells, 16 KB. The palette is 256 cells in one row, and its left edge is a multiple of 16.
+    **1.** Two texels per cell make it 64 cells wide. With 128 rows, that is 64 × 128 = 8192 cells, or 16 KB. The palette is 256 cells wide and one row high, so it fits in a strip of 320 cells, at x = 0, 16, 32, 48 or 64.
 
-    **2.** One 4-bit enemy is 64 × 32 / 4 = 512 cells, 1024 bytes. Five of them would be 5120 bytes. The five palettes are 16 cells each, 32 bytes, so 160 bytes in all. Sharing the texture turns 5120 bytes into 1024 plus 160.
+    **2.** The picture is 1024 bytes and the five palettes are 5 × 32 = 160, which makes 1184 bytes. Five pictures and one palette would be 5 × 1024 + 32 = 5152.
 
-    **3.** 48 texels wide in 4-bit fits inside the 64 by 64 block, so its redraw is a hit. At 48 tall it still fits the 64-tall block, so still a hit. It would spill only past 64 in either direction.
+    **3.** At 4-bit, yes. The sprite lies inside one block of 64 by 64 texels, so all of it is still in the cache. At 15-bit a block is 32 by 32, and the sprite reaches into four of them. Only the entries that a single block uses can stay. The texels from 16 to 31, across and down, have entry numbers that nothing else in the sprite uses, and so they are still there. In the rest, texels 32 apart use the same entries. The second draw is cheaper, but only by a little.
 
-    **4.** 50 setup, plus 32 rows, plus 1024 pixels at about 3.03 cycles each for an uncached 15-bit texture, is about 3249. The console drew it in 3072. The redraw is 669 because a 32 by 32 texture is exactly one 15-bit cache block, so every texel is a hit the second time, and the per-pixel cost falls to 0.53.
+    **4.** The first draw is 50 + 32 × 3 + 1024 × 3.03 = 3249 cycles, and the console took 3072. The second is 50 + 32 × 2 + 1024 × 0.53 = 657, and the console took 669.
 
-The next chapter leaves the GPU for the GTE, the coprocessor that turns 3D points into the screen coordinates we have been handing to these primitives.
+In this chapter the corners of our walls came from a small division in the program. The next chapter is about the GTE, the part of the CPU chip that does this work for thousands of corners in every frame.

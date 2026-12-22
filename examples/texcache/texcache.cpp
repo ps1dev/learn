@@ -51,9 +51,7 @@ constexpr int16_t c_clutX = 0;
 constexpr int16_t c_clutY = 240;
 
 // We draw the timed sprites here, off to the right where the television
-// never looks (the picture is 320 pixels wide). A sprite drawn into the
-// buffer that is on screen is skipped a row at a time, which would time as
-// almost nothing.
+// never looks (the picture is 320 pixels wide).
 constexpr int16_t c_scratchX = 640;
 constexpr int16_t c_scratchY = 0;
 
