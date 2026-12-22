@@ -1,16 +1,21 @@
 // Times the drive: the same 150 sectors read in one, ten and 150 requests,
-// what a read leaves of the CPU, and one sector at growing distances.
+// what a read takes from the CPU and which part of it takes how much, and
+// one sector at growing distances.
 // Chapter 9, "CD-ROM".
 
 #include <stdint.h>
 
 #include "ci.hh"
+#include "common/hardware/dma.h"
+#include "common/kernel/events.h"
 #include "common/syscalls/syscalls.h"
 #include "psyqo/adler32.hh"
 #include "psyqo/application.hh"
 #include "psyqo/cdrom-device.hh"
 #include "psyqo/font.hh"
 #include "psyqo/gpu.hh"
+#include "psyqo/hardware/sbus.hh"
+#include "psyqo/kernel.hh"
 #include "psyqo/msf.hh"
 #include "psyqo/scene.hh"
 
@@ -41,6 +46,18 @@ constexpr uint32_t c_distances[] = {1,     10,    75,    750,   4500,
 constexpr unsigned c_distanceCount =
     sizeof(c_distances) / sizeof(c_distances[0]);
 
+// Timer 2, counting CPU cycles, as in chapter 1.
+volatile uint16_t& s_timerCount =
+    *reinterpret_cast<volatile uint16_t*>(0xbf801120);
+volatile uint16_t& s_timerMode =
+    *reinterpret_cast<volatile uint16_t*>(0xbf801124);
+
+// Filled in at each interrupt of the drive, by the two events that
+// SeekTime::prepare puts around psyqo's own.
+uint16_t s_handlerBegin;
+volatile uint32_t s_handlerCycles;
+volatile unsigned s_interrupts;
+
 class SeekTime final : public psyqo::Application {
     void prepare() override;
     void createScene() override;
@@ -56,7 +73,9 @@ class SeekTimeScene final : public psyqo::Scene {
     uint32_t read(uint32_t sector, unsigned count, uint8_t* buffer);
     uint32_t timeWay(const Way& way);
     uint32_t timeSeek(uint32_t distance);
+    void startReading(bool* done);
     unsigned work(bool reading);
+    void timeInterrupts();
     void measure();
 
     enum { WAITING, MEASURED, FAILED } m_state = WAITING;
@@ -79,7 +98,20 @@ void SeekTime::prepare() {
         .set(psyqo::GPU::ColorMode::C15BITS)
         .set(psyqo::GPU::Interlace::PROGRESSIVE);
     gpu().initialize(config);
+
+    // The BIOS calls the handlers of an interrupt in the order in which
+    // they were opened, so these two run right before and right after
+    // psyqo's.
+    using psyqo::Kernel::openEvent;
+    s_timerMode = 0;
+    syscall_enableEvent(openEvent(EVENT_CDROM, 0x1000, EVENT_MODE_CALLBACK,
+                                  []() { s_handlerBegin = s_timerCount; }));
     m_cdrom.prepare();
+    syscall_enableEvent(
+        openEvent(EVENT_CDROM, 0x1000, EVENT_MODE_CALLBACK, []() {
+            s_handlerCycles += uint16_t(s_timerCount - s_handlerBegin);
+            s_interrupts = s_interrupts + 1;
+        }));
 }
 
 void SeekTime::createScene() {
@@ -124,21 +156,23 @@ uint32_t SeekTimeScene::timeSeek(uint32_t distance) {
     return eastl::max(low, eastl::min(high, t[2]));
 }
 
+// Starts the long read, and returns when the sectors are coming in.
+void SeekTimeScene::startReading(bool* done) {
+    read(c_home, 1, s_buffer);
+    seekTime.m_cdrom.readSectors(c_start, c_count, s_buffer,
+                                 [this, done](bool success) {
+                                     m_ok &= success;
+                                     *done = true;
+                                 });
+    uint32_t begin = gpu().now();
+    while (gpu().now() - begin < 200000) gpu().pumpCallbacks();
+}
+
 // How often a fixed piece of work fits into half a second.
 unsigned SeekTimeScene::work(bool reading) {
     static uint32_t s_data[128];
     bool done = false;
-    if (reading) {
-        read(c_home, 1, s_buffer);
-        seekTime.m_cdrom.readSectors(c_start, c_count, s_buffer,
-                                     [this, &done](bool success) {
-                                         m_ok &= success;
-                                         done = true;
-                                     });
-        // Wait for the seek to be over and the sectors to come in.
-        uint32_t begin = gpu().now();
-        while (gpu().now() - begin < 200000) gpu().pumpCallbacks();
-    }
+    if (reading) startReading(&done);
     unsigned rounds = 0;
     gpu().pumpCallbacks();
     uint32_t begin = gpu().now();
@@ -149,6 +183,58 @@ unsigned SeekTimeScene::work(bool reading) {
     }
     while (reading && !done) gpu().pumpCallbacks();
     return rounds;
+}
+
+// Cycles for one transfer of a sector's 512 words, with the given settings
+// for the drive's bus. The drive has nothing to send at this point, but
+// each word takes its time on the bus all the same.
+uint16_t timeTransfer(uint32_t dev5, uint32_t com) {
+    using namespace psyqo::Hardware;
+    uint32_t oldDev5 = SBus::Dev5Ctrl, oldCom = SBus::ComCtrl;
+    psyqo::Kernel::fastEnterCriticalSection();
+    SBus::Dev5Ctrl = dev5;
+    SBus::ComCtrl = com;
+    DMA_CTRL[DMA_CDROM].MADR = reinterpret_cast<uintptr_t>(s_buffer);
+    DMA_CTRL[DMA_CDROM].BCR = 512 | 0x10000;
+    uint16_t begin = s_timerCount;
+    DMA_CTRL[DMA_CDROM].CHCR = 0x11000000;
+    while (DMA_CTRL[DMA_CDROM].CHCR & 0x01000000) {
+        if (uint16_t(s_timerCount - begin) > 60000) break;
+    }
+    uint16_t cycles = s_timerCount - begin;
+    SBus::Dev5Ctrl = oldDev5;
+    SBus::ComCtrl = oldCom;
+    psyqo::Kernel::fastLeaveCriticalSection();
+    return cycles;
+}
+
+// Watches the timer during a read. While nothing happens, two looks at it
+// are a few cycles apart. When a sector arrives, they are thousands apart.
+// --8<-- [start:interrupts]
+void SeekTimeScene::timeInterrupts() {
+    bool done = false;
+    startReading(&done);
+
+    uint32_t away = 0;
+    unsigned gaps = 0;
+    s_interrupts = 0;
+    s_handlerCycles = 0;
+    uint16_t last = s_timerCount;
+    for (bool more = true; more;) {
+        more = s_interrupts < 100;
+        uint16_t now = s_timerCount;
+        uint16_t step = now - last;
+        last = now;
+        if (step < 4000) continue;
+        away += step;
+        gaps++;
+    }
+    uint32_t handler = s_handlerCycles / 100;
+    // --8<-- [end:interrupts]
+    while (!done) gpu().pumpCallbacks();
+    ramsyscall_printf(
+        "%u sectors kept us away for %u cycles, %u each in the handler\n",
+        gaps, away, handler);
 }
 
 void SeekTimeScene::measure() {
@@ -183,10 +269,14 @@ void SeekTimeScene::measure() {
     m_cpuLeft = busy * 1000 / idle;
     ramsyscall_printf("work: %u idle, %u while reading\n", idle, busy);
 
+    timeInterrupts();
+    ramsyscall_printf("transfer: %u cycles, with the BIOS's settings %u\n",
+                      timeTransfer(0x20943, 0x132c),
+                      timeTransfer(0x20843, 0x31125));
+
     // Stay on the data track: it ends where track 2 begins, less the two
-    // seconds before each of the two tracks. The result isn't checked,
-    // because psyqo reports a failure on discs with ten tracks or more,
-    // after it has filled in the tracks that exist.
+    // seconds before each of the two tracks. Track 2 is the only
+    // entry we use, so we look at that and not at the result of the call.
     psyqo::MSF toc[100];
     cdrom.readTOCBlocking(toc, 100, gpu());
     uint32_t end = toc[2].toLBA();
