@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="The two-dimensional field of an analog stick. A square holds every reported value, from 00h in the top-left corner to FFh in the bottom-right, with 80h at the center. A small filled circle at the center is the dead zone that reads as no input. A dashed circle inside the square is the stick's mechanical reach, which falls short of the corners. A dot up and to the right marks a held position outside the dead zone.">
+<rect class="d-box d-open" x="40" y="30" width="240" height="240" rx="2"/>
+<text class="d-text d-small" x="36" y="24">00h</text>
+<text class="d-text d-small d-end" x="284" y="288">FFh</text>
+
+<circle class="d-open" cx="160" cy="150" r="118" stroke-dasharray="5 4"/>
+<circle class="d-box d-fast" cx="160" cy="150" r="30"/>
+
+<path class="d-tick" d="M160 30v240"/>
+<path class="d-tick" d="M40 150h240"/>
+<text class="d-text d-small d-mid" x="160" y="166">80h</text>
+
+<circle class="d-ink" cx="232" cy="92" r="5"/>
+<path class="d-wire" d="M160 150 211 109" />
+
+<text class="d-text d-name" x="300" y="120">dead zone</text>
+<path class="d-wire" d="M298 115 196 143"/>
+<text class="d-text d-name d-end" x="372" y="250">reach</text>
+<path class="d-wire" d="M330 245 268 210"/>
+<text class="d-text d-small" x="244" y="86">held</text>
+</svg>
