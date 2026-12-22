@@ -173,10 +173,10 @@ void StylesScene::frame() {
     font.print(gpu(), c_name, {{.x = 16, .y = 24}}, white);
     for (unsigned i = 0; i < m_done; i++) {
         auto& result = m_results[i];
-        int16_t y = 48 + i * 32;
+        int16_t y = 48 + i * 40;
         font.printf(gpu(), {{.x = 16, .y = y}}, white, "%s: %s",
                     c_styles[i], result.success ? "read" : "failed");
-        font.printf(gpu(), {{.x = 32, .y = int16_t(y + 14)}}, white,
+        font.printf(gpu(), {{.x = 32, .y = int16_t(y + 16)}}, white,
                     "%u ms, checksum %08x", result.micros / 1000,
                     result.sum);
     }

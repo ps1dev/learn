@@ -32,6 +32,10 @@ jobs:
             make -C "$d" -j2 all
             cp "$d$(basename "$d").ps-exe" play/
           done
+          # Chapter 9's programs run from a disc.
+          for n in loader styles seektime; do
+            cp examples/$n/$n.cue examples/$n/$n.bin play/
+          done
 
       - uses: actions/upload-artifact@v7
         with:

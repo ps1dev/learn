@@ -283,7 +283,19 @@ That leaves a game three choices:
 <figcaption>The file has arrived, and track 2 is playing. In the emulator.</figcaption>
 </figure>
 
-These programs need a disc, so there is no single file to download. Build [loader](https://github.com/ps1dev/learn/tree/main/examples/loader), [styles](https://github.com/ps1dev/learn/tree/main/examples/styles) or [seektime](https://github.com/ps1dev/learn/tree/main/examples/seektime) with `make`, and open the `.cue` file in PCSX-Redux with *File, Open Disk Image*. The image is written by a [short Python script](https://github.com/ps1dev/learn/blob/main/tools/make-disc.py), which is also a readable description of everything in the sections on sectors and files. A real console needs a disc burned from the image, and must be able to start burned discs.
+<p class="book-run">
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?cue=https://learn.consoledev.net/play/loader.cue">Run loader</a>
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?cue=https://learn.consoledev.net/play/styles.cue">Run styles</a>
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?cue=https://learn.consoledev.net/play/seektime.cue">Run seektime</a>
+</p>
+
+These programs need a disc. A disc image is two files, a small `.cue` that describes the tracks and a `.bin` with the data, and you have to keep them in the same folder:
+
+- `loader`: [loader.cue](/play/loader.cue) and [loader.bin](/play/loader.bin)
+- `styles`: [styles.cue](/play/styles.cue) and [styles.bin](/play/styles.bin)
+- `seektime`: [seektime.cue](/play/seektime.cue) and [seektime.bin](/play/seektime.bin)
+
+Open the `.cue` in PCSX-Redux with *File, Open Disk Image*. You can also build the images from [their](https://github.com/ps1dev/learn/tree/main/examples/loader) [three](https://github.com/ps1dev/learn/tree/main/examples/styles) [sources](https://github.com/ps1dev/learn/tree/main/examples/seektime) with `make`. The image is written by a [short Python script](https://github.com/ps1dev/learn/blob/main/tools/make-disc.py), which is also a readable description of everything in the sections on sectors and files. A real console needs a disc burned from the image, and must be able to start burned discs.
 
 In PCSX-Redux, `seektime` shows about 1.09 s for one long read, close to the console's 1.06. Don't trust the emulator for seeks or for the CPU's share. On our image, a sector 75 places away costs the same there as the next one.
 
