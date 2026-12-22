@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 210" role="img" aria-label="Timeline of one pad poll. The console sends five bytes, left to right: 01h to address the controller, 42h to read, then three 00h. The pad replies in step: a floating ignored byte, then the id 41h, the fixed 5Ah, and two FFh button bytes. Between bytes the pad pulses the slash-ACK line low to request the next byte; it does not pulse after the last byte.">
+<text class="d-text d-name" x="8" y="44">console</text>
+<text class="d-text d-small" x="8" y="60">sends</text>
+<text class="d-text d-name" x="8" y="118">pad</text>
+<text class="d-text d-small" x="8" y="134">replies</text>
+
+<rect class="d-box d-plain" x="72" y="28" width="88" height="34" rx="2"/>
+<text class="d-text d-mid d-ink" x="116" y="50">01h</text>
+<rect class="d-box d-plain" x="168" y="28" width="88" height="34" rx="2"/>
+<text class="d-text d-mid d-ink" x="212" y="50">42h</text>
+<rect class="d-box d-plain" x="264" y="28" width="88" height="34" rx="2"/>
+<text class="d-text d-mid d-ink" x="308" y="50">00h</text>
+<rect class="d-box d-plain" x="360" y="28" width="88" height="34" rx="2"/>
+<text class="d-text d-mid d-ink" x="404" y="50">00h</text>
+<rect class="d-box d-plain" x="456" y="28" width="88" height="34" rx="2"/>
+<text class="d-text d-mid d-ink" x="500" y="50">00h</text>
+
+<rect class="d-box d-fast" x="72" y="100" width="88" height="34" rx="2"/>
+<text class="d-text d-mid d-ink" x="116" y="122">hi-Z</text>
+<rect class="d-box d-fast" x="168" y="100" width="88" height="34" rx="2"/>
+<text class="d-text d-mid d-ink" x="212" y="122">41h</text>
+<rect class="d-box d-fast" x="264" y="100" width="88" height="34" rx="2"/>
+<text class="d-text d-mid d-ink" x="308" y="122">5Ah</text>
+<rect class="d-box d-fast" x="360" y="100" width="88" height="34" rx="2"/>
+<text class="d-text d-mid d-ink" x="404" y="122">FFh</text>
+<rect class="d-box d-fast" x="456" y="100" width="88" height="34" rx="2"/>
+<text class="d-text d-mid d-ink" x="500" y="122">FFh</text>
+
+<text class="d-text d-small d-mid" x="116" y="152">ignored</text>
+<text class="d-text d-small d-mid" x="212" y="152">id</text>
+<text class="d-text d-small d-mid" x="308" y="152">fixed</text>
+<text class="d-text d-small d-mid" x="404" y="152">buttons lo</text>
+<text class="d-text d-small d-mid" x="500" y="152">buttons hi</text>
+
+<path class="d-wire" d="M160 178h-4v10h8v-10h-4"/>
+<path class="d-wire" d="M256 178h-4v10h8v-10h-4"/>
+<path class="d-wire" d="M352 178h-4v10h8v-10h-4"/>
+<path class="d-wire" d="M448 178h-4v10h8v-10h-4"/>
+<text class="d-text d-small" x="8" y="188">/ACK:</text>
+<text class="d-text d-small d-end" x="552" y="202">a pulse after each byte but the last</text>
+</svg>
