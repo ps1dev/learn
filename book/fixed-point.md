@@ -22,7 +22,7 @@ Pick a scale. We will use 4096, the one the GTE uses. To store `1.5`, multiply b
 
 This format has a name, written as the count of bits on each side of the point: **20.12**, because a 32-bit integer split at bit 12 leaves 20 bits for the integer part, one of them the sign, and 12 for the fraction. "4096 means one" is the same statement, since `2^12 = 4096`.
 
-Nothing in the number says where the point is. If you add two integers with different scales, you get nonsense, and nothing warns you. A C++ type that knows its scale can refuse to do that, and psyqo has one. We'll come to it below.
+Nothing in the number says where the point is. If you add two integers with different scales, you get nonsense, and nothing warns you. A C++ type that knows its scale can refuse to do that, and psyqo has one. We'll come to it after the next section.
 
 ## Range and precision come from the same bits
 
@@ -35,7 +35,27 @@ There is less room in 16 bits, which the GTE uses for vectors and matrices. Here
 <figcaption>The same 16 bits, split three ways. Each split moves the step and the range together.</figcaption>
 </figure>
 
-A 12.4 number steps by `1/16` and reaches `±2048`. A 4.12 number steps by `1/4096` and reaches only `±8`. The example at the end of this chapter draws one curve in each of these formats, and one of them runs out of range while another cannot see its own small steps.
+A 12.4 number steps by `1/16` and reaches `±2048`. A 4.12 number steps by `1/4096` and reaches only `±8`. The example at the end of this chapter draws one curve in each of these formats. One of them runs out of range. Another can't hold the small steps of the curve.
+
+## psyqo's FixedPoint
+
+You rarely write the scale yourself. psyqo's [`FixedPoint`](https://github.com/pcsx-redux/nugget/blob/main/psyqo/fixed-point.hh) carries it in the type:
+
+```cpp
+template <unsigned precisionBits = 12, std::integral T = int32_t,
+          unsigned Scale = 1 << precisionBits>
+class FixedPoint;
+```
+
+`FixedPoint<>` is 20.12 in an `int32_t`, and `psyqo::GTE::Short` is 4.12 in an `int16_t`. It is the same size as its integer, holds the raw value in a public `value`, and overloads the arithmetic so the scale is handled for you. The literal `_fp` makes one at compile time:
+
+```cpp
+using namespace psyqo::fixed_point_literals;
+constexpr auto half = 0.5_fp;       // raw 2048
+constexpr auto speed = 0.72_fp;     // raw 2949
+```
+
+The conversion from a floating-point literal is `consteval`: it runs on your PC, at compile time, and no float reaches the console. You can do the math in `constexpr` and ship only the result.
 
 ## Adding
 
@@ -53,7 +73,7 @@ int64_t product = int64_t(a.value) * b.value;
 result.value = product / 4096;
 ```
 
-The product has to be 64 bits. Two numbers near 100 have raw values near 410,000, and their product is near `2^37`, past what a 32-bit integer holds. The R3000A's `mult` produces its 64-bit result in the `hi` and `lo` registers, read with `mfhi` and `mflo`. Chapter 2 measured the hardware `mult`: 6 cycles when the first factor is under 2048, 9 up to a million, 13 beyond. On top of that come the moves and the divide across the 64-bit boundary.
+The product has to be 64 bits. Two numbers near 100 have raw values near 410,000, and their product is near `2^37`, past what a 32-bit integer holds. The CPU's `mult` leaves its 64-bit result in two registers, `hi` and `lo`. Chapter 2 gave its cost: 6 cycles when the first factor is under 2048, 9 up to a million, 13 beyond. Then the CPU has to fetch both halves of the result, and divide a 64-bit number by the scale. That costs more cycles.
 
 These are the cycles per call, on the same three consoles, which again agreed:
 
@@ -74,11 +94,11 @@ The largest value a 20.12 raw holds is just under `2^31`, so the largest number 
 
 ## Dividing
 
-To divide `a` by `b` and keep the scale, you first scale `a` up, then divide: `(a << 12) / b`. That is one hardware `div`, which chapter 2 measured at a flat 36 cycles. We measured the open-coded form at **40 cycles**, and a 20.12 number divided by a plain integer at **39**.
+To divide `a` by `b` and keep the scale, you first scale `a` up, then divide: `(a << 12) / b`. That is one hardware `div`, which always takes 36 cycles (chapter 2). Written by hand like this, we measured it at **40 cycles**, and a 20.12 number divided by a plain integer at **39**.
 
-The shift limits it. `a << 12` overflows 32 bits once `a` reaches `128.0`, because `128 * 4096 * 4096` is `2^31`. We measured `127.0 / 2.0` correct at `260096` raw and `128.0 / 2.0` wrong, wrapped to `-262144`. So the fast form is yours to write when `|a|` stays under 128.
+The shift limits it. `a << 12` overflows 32 bits once `a` reaches `128.0`, because `128 * 4096 * 4096` is `2^31`. We measured `127.0 / 2.0` correct at `260096` raw and `128.0 / 2.0` wrong, wrapped to `-262144`. So you can use the fast form when `|a|` stays under 128.
 
-psyqo's `FixedPoint<> / FixedPoint<>` cannot assume that, so for the signed 32-bit type it calls a software routine, `dDiv`, a shift-subtract loop wide enough to keep every bit. Its length grows with the size of the quotient, so its cost depends on the numbers:
+psyqo's `FixedPoint<> / FixedPoint<>` cannot assume that, so for the signed 32-bit type it calls a function, `dDiv`. That is a loop of shifts and subtractions, and it keeps every bit. A larger quotient takes more turns of the loop, so the cost depends on the numbers:
 
 | Divide | Quotient (raw) | Cycles |
 |---|---|---|
@@ -109,7 +129,7 @@ When a value grows past its bits, it wraps to the other end of the range. The CP
 
 ## The formats the GTE expects
 
-The GTE does not take 20.12 everywhere. Each register has its own split, fixed in hardware, and writing the wrong scale gives a wrong answer that looks plausible. These are the formats, as `sign . integer . fraction` bit counts, from the [GTE register summary](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/geometrytransformationenginegte/#gte-registers):
+The GTE does not take 20.12 everywhere. Each register has its own split, and you can't change it. If you write a number in the wrong scale, you get a wrong answer, and it may look right. These are the formats, as `sign . integer . fraction` bit counts, from the [GTE register summary](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/geometrytransformationenginegte/#gte-registers):
 
 | Register | Bits (s.i.f) | Reads as |
 |---|---|---|
@@ -120,31 +140,11 @@ The GTE does not take 20.12 everywhere. Each register has its own split, fixed i
 | Screen Z out (SZ) | 0.16.0 | unsigned whole |
 | Projection distance H | 0.16.0 | unsigned whole |
 | Screen offset OFX, OFY | 1.15.16 | 16 fraction bits |
-| Depth cue DQA | 1.7.8 | 8 fraction bits |
-| Depth cue DQB | 1.7.24 | 24 fraction bits (psx-spx marks this uncertain) |
+| Fog factor DQA | 1.7.8 | 8 fraction bits |
+| Fog factor DQB | 1.7.24 | 24 fraction bits (psx-spx marks this uncertain) |
 | Average-Z scale ZSF3, ZSF4 | 1.3.12 | 4.12 |
 
-The matrix elements are 4.12, range `±8`. A rotation matrix holds only values between `-1` and `1`, since its entries are sines and cosines. The vectors are plain signed 16-bit, and the scale they read as is set by what they are for. In `RTPS` the transform computes `TR * 1000h + RT * V`, so a vertex in `V` shares TR's whole units, which is why chapter 7's cube used corners at 60. A surface normal fed to `NCCS` goes through the 4.12 light matrix and must be a unit vector, so it is 4.12. The offsets `OFX`/`OFY` carry 16 fraction bits to match the 16-bit fraction of the perspective quotient from chapter 7. psyqo names the 4.12 type `Short`, a `FixedPoint<12, int16_t>`, and packs vertices into `PackedVec3` with it.
-
-## psyqo's FixedPoint
-
-You rarely write the scale yourself. psyqo's [`FixedPoint`](https://github.com/pcsx-redux/nugget/blob/main/psyqo/fixed-point.hh) carries it in the type:
-
-```cpp
-template <unsigned precisionBits = 12, std::integral T = int32_t,
-          unsigned Scale = 1 << precisionBits>
-class FixedPoint;
-```
-
-`FixedPoint<>` is 20.12 in an `int32_t`, and `psyqo::GTE::Short` is 4.12 in an `int16_t`. It is the same size as its integer, holds the raw value in a public `value`, and overloads the arithmetic so the scale is handled for you. The literal `_fp` makes one at compile time:
-
-```cpp
-using namespace psyqo::fixed_point_literals;
-constexpr auto half = 0.5_fp;       // raw 2048
-constexpr auto speed = 0.72_fp;     // raw 2949
-```
-
-The conversion from a floating-point literal is `consteval`: it runs on your PC, at compile time, and no float reaches the console. You can do the math in `constexpr` and ship only the result.
+The matrix elements are 4.12, range `±8`. A rotation matrix holds only values between `-1` and `1`, since its entries are sines and cosines. The vectors are signed 16-bit numbers. Their scale depends on what you use them for. In `RTPS` the transform computes `TR * 1000h + RT * V`, so a vertex in `V` shares TR's whole units, which is why chapter 7's cube used corners at 60. A surface normal fed to `NCCS` goes through the 4.12 light matrix and must be a unit vector, so it is 4.12. The offsets `OFX`/`OFY` carry 16 fraction bits to match the 16-bit fraction of the perspective quotient from chapter 7. psyqo names the 4.12 type `Short`, a `FixedPoint<12, int16_t>`, and packs vertices into `PackedVec3` with it.
 
 ## Angles as fractions of a turn
 
@@ -155,19 +155,19 @@ using namespace psyqo::trig_literals;
 constexpr psyqo::Angle step = 0.01_pi;   // raw 10, about 1.76 degrees
 ```
 
-With ten fraction bits a full turn is 2048 steps, so raw `1` is one 2048th of a turn. Let an angle grow and it folds back through the low bits on its own, with no comparison. `0.01_pi` stores raw `10`, which is `10/2048` of a turn, about 1.76 degrees.
+With ten fraction bits a full turn is 2048 steps, so raw `1` is one 2048th of a turn. You can let an angle grow. The lookup uses only its low bits, so after a full circle it starts again, and you don't need a comparison. `0.01_pi` stores raw `10`, which is `10/2048` of a turn, about 1.76 degrees.
 
-`psyqo::Trig<>` turns an angle into a sine or cosine. Its constructor builds a table of 513 entries, one per step from `cos(0)` to `cos(pi/2)`, with a [recurrence](https://github.com/pcsx-redux/nugget/blob/main/psyqo/src/trigonometry.cpp) rather than a library call. A lookup folds the angle into one quadrant and reads the table. We measured a `sin` at **53 cycles**. A power series would need several multiplies at about 20 cycles each, plus the additions, and would still have to reach the table's accuracy. The table is faster, if you can spare its 2 KB. You could step a spinning object's sine and cosine with the angle-addition rule instead of looking them up, but that accumulates the error the drift section describes.
+`psyqo::Trig<>` turns an angle into a sine or cosine. Its constructor builds a table of 513 entries, one per step from `cos(0)` to `cos(pi/2)`, with a [recurrence](https://github.com/pcsx-redux/nugget/blob/main/psyqo/src/trigonometry.cpp) rather than a library call. A lookup folds the angle into one quadrant and reads the table. We measured a `sin` at **53 cycles**. A power series would need several multiplies at about 20 cycles each, plus the additions, and would still have to reach the table's accuracy. The table is faster, if you can spare its 2 KB. You could also compute each new sine and cosine from the last ones, with the angle-addition rule. But then small errors add up. We'll see that below, with a rotation matrix.
 
 ## Square roots
 
-There is no square-root instruction either. `psyqo::SoftMath::squareRoot` computes one for a `FixedPoint<>` with a seed and Newton steps and no divide. We measured `sqrt(2.0)` returning `5793` against a true `5792.6`, in **301 cycles**. `inverseSquareRoot`, used to normalize a vector without a divide, cost **418 cycles** and gave `1/sqrt(2) = 2896` against a true `2896.3`.
+There is no square-root instruction either. `psyqo::SoftMath::squareRoot` computes one for a `FixedPoint<>` without a divide. It starts from a guess and improves it a few times, with Newton's method. We measured `sqrt(2.0)` returning `5793` against a true `5792.6`, in **301 cycles**. `inverseSquareRoot`, used to normalize a vector without a divide, cost **418 cycles** and gave `1/sqrt(2) = 2896` against a true `2896.3`.
 
 For a whole number there is a faster path. `squareRoot` of an unsigned integer calls `integerSquareRoot`, which uses the GTE's leading-zero counter to normalize and a small table. Write a number to `LZCS` and `LZCR` returns how many leading zeros it has. We measured `squareRoot(2000000u)` at **49 cycles**, giving `1414` for a true `1414.2`, six times faster than the fixed-point root. If you only need the integer part of a root, ask for it in integers.
 
 ## The GTE's divider
 
-The perspective divide inside `RTPS` is its own piece of hardware. It computes `H / SZ3`, the projection distance over the depth, and it does not use a long division. It uses a [fast reciprocal](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/geometrytransformationenginegte/#gte-division-inaccuracy) with a 257-entry table and a Newton step, the Unsigned Newton-Raphson method, which is close to the exact quotient.
+The perspective divide inside `RTPS` is its own piece of hardware. It computes `H / SZ3`, the projection distance over the depth, and it does not use a long division. It looks up a first guess for one over the depth, in a [table of 257 entries](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/geometrytransformationenginegte/#gte-division-inaccuracy), and improves the guess with Newton's method. psx-spx calls this the Unsigned Newton-Raphson division. The result is close to the exact quotient.
 
 You can measure it without any 3D. `RTPS` ends with `MAC0 = H / SZ3 * DQA + DQB`, and the quotient carries 16 fraction bits. Set `DQA` to 1 and `DQB` to 0, and `RTPS` becomes a divide you can call directly:
 
@@ -177,7 +177,7 @@ You can measure it without any 3D. `RTPS` ends with `MAC0 = H / SZ3 * DQA + DQB`
 
 We reproduced the published algorithm on a PC and ran it over every `H` from 1 to 65535 and every valid depth, about 3.2 billion divisions. Three quarters of the results, 75.3%, matched a rounded long division exactly. Another 24.2% were off by one in the last of the 16 fraction bits, and the worst case was off by three. The accuracy depends on `H`. For `H = 120` over its 65475 valid depths, the console's divider ran 101 quotients one under and 99 one over, none further, and the PC model gave the same counts.
 
-The divider also saturates. When the depth is half the projection distance or less, the vertex is as near as the point where chapter 7's projection overflows, with `z` below half of `H`, and the quotient pins to its maximum `0x1ffff` with an overflow flag. We measured `120 / 60`, exactly half, returning that. The vertex is too close. The example plots the error across three ranges of depth, as ticks above, below and on the center line.
+Chapter 7 showed that the division overflows when the depth is half of `H` or less. The result is then the largest value there is, `0x1ffff`, and a flag is set. We measured `120 / 60`, exactly half, and got that. The example plots the error across three ranges of depth, as ticks above, below and on the center line.
 
 ## Error in a rotation matrix
 
@@ -189,15 +189,15 @@ The example turns three squares by `0.01_pi` every frame. The first keeps multip
 --8<-- "examples/drift/drift.cpp:accumulate"
 ```
 
-After 1800 turns we measured its rows down to `2969` of `4096`. The square has shrunk to 72% of its size and is still shrinking. Each product is truncated toward zero, so the entries lose a little length every time, and the loss only grows. The row has also fallen 9 degrees behind where it should point.
+After 1800 frames we measured its rows down to `2969` of `4096`. The square has shrunk to 72% of its size and is still shrinking. Each product is truncated toward zero, so the entries lose a little length every time, and the loss only grows. The row has also fallen 9 degrees behind where it should point.
 
-Two repairs help. The first re-makes the matrix orthonormal, rebuilding two rows from cross products and normalizing all three:
+Two repairs help. The first makes the rows perpendicular again, and gives each of them length one. It rebuilds two rows with cross products, then normalizes all three:
 
 ```cpp
 --8<-- "examples/drift/drift.cpp:straighten"
 ```
 
-After the same 1800 turns the straightened matrix held its length at `4095`, one short of perfect. But it keeps the drifted direction of its first row, so it is still 7 degrees behind. The second repair keeps the angle as a number and rebuilds the matrix from it each frame, so nothing accumulates: it held both its length, `4095`, and its angle, 0 degrees off.
+After the same 1800 frames the straightened matrix held its length at `4095`, one short of perfect. But it keeps the drifted direction of its first row, so it is still 7 degrees behind. The second repair keeps the angle as a number and rebuilds the matrix from it each frame, so nothing accumulates: it held both its length, `4095`, and its angle, 0 degrees off.
 
 On an SCPH-5501 and an SCPH-7001 we measured the three per frame: the plain multiply **1217 cycles**, the straighten **3585** on top of a multiply, the rebuild from the angle **803**. The rebuild is the cheapest of the three, and the only one that doesn't drift. When you can describe an orientation by a few angles, store those and rebuild. Accumulate a matrix only when you must, and straighten it from time to time.
 
@@ -206,7 +206,7 @@ These use `psyqo::SoftMath`, which does the matrix math on the CPU. The GTE can 
 ## Choosing a format, in three questions
 
 1. **How big does it get?** The largest magnitude you must hold sets the integer bits. A world coordinate needs many, a cosine needs two counting the sign. Leave a margin, and remember that squaring a value needs twice the integer bits.
-2. **What is the smallest step you must see?** The finest difference that matters sets the fraction bits. A sub-pixel position wants many, a loop counter wants none.
+2. **What is the smallest step you must see?** The finest difference that matters sets the fraction bits. A position that moves by less than a pixel needs many. A loop counter needs none.
 3. **Does it pass through the GTE?** If it does, the register's format is chosen for you. Match it, and keep your own working copy in whatever is convenient.
 
 If the answers to 1 and 2 don't fit in 16 bits together, use 32. That costs twice the memory and a much slower divide.
