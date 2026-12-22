@@ -123,7 +123,7 @@ The DMA controller exists for this job. You give it an address, a length and a d
 
 It isn't free. While a transfer is using the bus, the CPU [can only go on with what needs no bus](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#cpu-operation-during-dma): code already in the instruction cache, the scratchpad, the GTE. A read from main RAM or from any device register waits. But most transfers are cut into blocks, with a pause after each one while the device deals with what it got. In those pauses the CPU has the bus to itself.
 
-This shapes how PlayStation programs are written. The CPU prepares a batch of work in main RAM, starts a DMA transfer, and builds the next batch in the pauses. You will do this for drawing commands in chapter 5, for textures in chapter 6 and for sound in chapter 10.
+This shapes how PlayStation programs are written. The CPU prepares a batch of work in main RAM, starts a DMA transfer, and builds the next batch in the pauses. You will do this for drawing commands in chapter 5. Textures and sound go by DMA too, in chapters 6 and 10, but the programs there wait for each transfer to finish.
 
 ## Knowing when something is done
 
