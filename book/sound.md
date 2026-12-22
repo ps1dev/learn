@@ -1,6 +1,7 @@
 ---
 title: Sound
 description: How the SPU turns small samples into 24 voices of sound, how ADPCM packs a waveform, and how to play notes with an envelope from the pad.
+image: img/voices.png
 ---
 
 <p class="book-chapter">Chapter 10</p>

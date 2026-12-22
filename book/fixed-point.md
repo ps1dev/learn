@@ -1,6 +1,7 @@
 ---
 title: Fixed point
 description: How to hold fractions in integers on a console with no floating-point unit, how to pick a format, and what each operation costs.
+image: img/precision.png
 ---
 
 <p class="book-chapter">Chapter 8</p>

@@ -1,6 +1,7 @@
 ---
 title: Memory cards
 description: How a PlayStation memory card is laid out, read and written, and how to store a save the BIOS shell can show, while keeping the previous one.
+image: img/cardtalk.png
 ---
 
 <p class="book-chapter">Chapter 12</p>

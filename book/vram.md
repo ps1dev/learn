@@ -1,6 +1,7 @@
 ---
 title: VRAM and framebuffers
 description: How the PlayStation keeps its pictures in one megabyte of video memory, why it needs two of them, and how much room each resolution leaves for textures.
+image: img/vram-map.png
 ---
 
 <p class="book-chapter">Chapter 4</p>

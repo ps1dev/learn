@@ -1,6 +1,7 @@
 ---
 title: CD-ROM
 description: How a disc is laid out, what a read and a seek cost, and how to load a file while the picture keeps moving.
+image: img/loader.png
 ---
 
 <p class="book-chapter">Chapter 9</p>

@@ -1,6 +1,7 @@
 ---
 title: Primitives, ordering tables and DMA
 description: What a drawing command looks like word by word, how to send thousands of them without waiting, and how to decide what ends up in front.
+image: img/painter.png
 ---
 
 <p class="book-chapter">Chapter 5</p>

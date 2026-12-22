@@ -1,6 +1,7 @@
 ---
 title: Controllers
 description: The serial protocol under a PlayStation pad, how one poll is a short conversation of a few bytes, what it costs, and how psyqo reads it.
+image: img/pads.png
 ---
 
 <p class="book-chapter">Chapter 11</p>

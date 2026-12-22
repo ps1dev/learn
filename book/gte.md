@@ -1,6 +1,7 @@
 ---
 title: The GTE
 description: The PlayStation's 3D math unit, from one vertex worked out by hand to a lit, sorted, spinning cube.
+image: img/litcube.png
 ---
 
 <p class="book-chapter">Chapter 7</p>

@@ -1,6 +1,7 @@
 ---
 title: The CPU
 description: How to read what your C++ compiles to on the PlayStation, count its cycles by hand, and avoid the habits that hurt.
+image: img/loops.png
 ---
 
 <p class="book-chapter">Chapter 2</p>
