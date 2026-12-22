@@ -5,3 +5,11 @@
 *.ps-exe
 site/
 .cache/
+examples/loader/level.dat
+examples/loader/music.raw
+examples/loader/level-sum.hh
+examples/loader/loader.bin
+examples/loader/loader.cue
+examples/seektime/filler.bin
+examples/seektime/seektime.bin
+examples/seektime/seektime.cue

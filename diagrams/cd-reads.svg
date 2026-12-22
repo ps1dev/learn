@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 200" role="img" aria-label="Two ways to read the same 150 sectors, drawn on the same time axis. One request is a short seek then one long read, finishing at about 1.1 seconds. Reading one sector at a time is 150 short reads, each preceded by its own seek and followed by the drive's pause, and it runs off the right edge at about 10.8 seconds.">
+<text class="d-text d-name d-ink" x="12" y="30">One request</text>
+<rect class="d-box d-slow" x="12" y="40" width="22" height="26" rx="2"/>
+<rect class="d-box d-fast" x="34" y="40" width="150" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="109" y="57">read 150 sectors</text>
+<text class="d-text d-small d-ink" x="192" y="58">about 1.1 s</text>
+
+<text class="d-text d-name d-ink" x="12" y="104">One sector at a time</text>
+<g>
+<rect class="d-box d-slow" x="12" y="114" width="14" height="26" rx="1"/>
+<rect class="d-box d-fast" x="26" y="114" width="6" height="26" rx="1"/>
+<rect class="d-box d-slow" x="40" y="114" width="14" height="26" rx="1"/>
+<rect class="d-box d-fast" x="54" y="114" width="6" height="26" rx="1"/>
+<rect class="d-box d-slow" x="68" y="114" width="14" height="26" rx="1"/>
+<rect class="d-box d-fast" x="82" y="114" width="6" height="26" rx="1"/>
+<rect class="d-box d-slow" x="96" y="114" width="14" height="26" rx="1"/>
+<rect class="d-box d-fast" x="110" y="114" width="6" height="26" rx="1"/>
+<rect class="d-box d-slow" x="124" y="114" width="14" height="26" rx="1"/>
+<rect class="d-box d-fast" x="138" y="114" width="6" height="26" rx="1"/>
+</g>
+<text class="d-text d-name d-ink" x="152" y="132">...</text>
+<text class="d-text d-small d-ink" x="180" y="132">about 10.8 s</text>
+<rect class="d-box d-slow" x="12" y="160" width="18" height="14" rx="1"/>
+<text class="d-text d-small d-ink" x="38" y="171">seek and the drive's pause</text>
+<rect class="d-box d-fast" x="246" y="160" width="18" height="14" rx="1"/>
+<text class="d-text d-small d-ink" x="272" y="171">sectors moving</text>
+</svg>
