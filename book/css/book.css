@@ -1,0 +1,210 @@
+/* Ink on paper by day, phosphor on gunmetal by night. */
+
+:root {
+  --book-sans: "Avenir Next", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+}
+
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #23292b;
+  --md-primary-bg-color: #f4f1e8;
+  --md-primary-bg-color--light: #f4f1e8b3;
+  --md-accent-fg-color: #b3560a;
+  --md-accent-fg-color--transparent: #b3560a14;
+  --md-default-bg-color: #fbf9f4;
+  --md-default-fg-color: #22282a;
+  --md-default-fg-color--light: #525b5e;
+  --md-default-fg-color--lighter: #a9afac;
+  --md-default-fg-color--lightest: #22282a14;
+  --md-typeset-a-color: #0c6b45;
+  --md-code-bg-color: #f1ede2;
+  --md-code-fg-color: #2a3133;
+  --md-footer-bg-color: #23292b;
+  --md-footer-bg-color--dark: #1c2123;
+
+  --d-ink: #22282a;
+  --d-soft: #525b5e;
+  --d-paper: #fbf9f4;
+  --d-fast: #dcefe2;
+  --d-fast-line: #0c6b45;
+  --d-slow: #fbe5cc;
+  --d-slow-line: #b3560a;
+  --d-plain: #ece8dc;
+  --d-plain-line: #7f8885;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 190;
+  --md-primary-fg-color: #1a1f21;
+  --md-primary-bg-color: #e8e6dc;
+  --md-primary-bg-color--light: #e8e6dcb3;
+  --md-accent-fg-color: #ffb454;
+  --md-accent-fg-color--transparent: #ffb45418;
+  --md-default-bg-color: #15191b;
+  --md-default-fg-color: #dcdcd2;
+  --md-default-fg-color--light: #a3aaa6;
+  --md-default-fg-color--lighter: #5d6664;
+  --md-default-fg-color--lightest: #dcdcd21a;
+  --md-typeset-a-color: #6fdc9c;
+  --md-code-bg-color: #1e2426;
+  --md-code-fg-color: #dcdcd2;
+  --md-footer-bg-color: #111416;
+  --md-footer-bg-color--dark: #0d1011;
+
+  --d-ink: #e2e2d8;
+  --d-soft: #a3aaa6;
+  --d-paper: #15191b;
+  --d-fast: #1a3a2a;
+  --d-fast-line: #6fdc9c;
+  --d-slow: #42301a;
+  --d-slow-line: #ffb454;
+  --d-plain: #262d30;
+  --d-plain-line: #6d7775;
+}
+
+/* Interface in a sans, prose in the serif. */
+.md-header,
+.md-nav,
+.md-footer,
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-typeset table:not([class]),
+.md-typeset figcaption,
+.md-typeset .book-chapter {
+  font-family: var(--book-sans);
+}
+
+.md-header {
+  box-shadow: none;
+}
+
+.md-grid {
+  max-width: 62rem;
+}
+
+.md-content__inner {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 0.6rem 0.8rem 2rem;
+}
+
+.md-content__inner::before {
+  display: none;
+}
+
+.md-typeset {
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.md-typeset h1 {
+  color: var(--md-default-fg-color);
+  font-weight: 700;
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.6em;
+}
+
+.md-typeset h2 {
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+  margin-top: 2em;
+}
+
+.md-typeset h3 {
+  font-weight: 650;
+  font-size: 1rem;
+}
+
+.md-typeset .book-chapter {
+  color: var(--md-accent-fg-color);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 0.2rem;
+}
+
+.md-typeset pre > code {
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+.md-typeset code {
+  font-size: 0.82em;
+}
+
+.md-typeset td code {
+  white-space: nowrap;
+}
+
+.md-typeset .highlight .cp {
+  color: inherit;
+}
+
+.md-typeset table:not([class]) {
+  font-size: 0.72rem;
+  border: 0;
+  border-bottom: 0.05rem solid var(--md-default-fg-color--lighter);
+}
+
+.md-typeset table:not([class]) th {
+  border-bottom: 0.05rem solid var(--md-default-fg-color--lighter);
+}
+
+.md-typeset figure {
+  margin: 1.8em 0;
+  max-width: 100%;
+  width: 100%;
+}
+
+.md-typeset figure > svg,
+.md-typeset figure > img {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+  max-width: 100%;
+  width: 100%;
+}
+
+.md-typeset figure.book-screen > img {
+  image-rendering: auto;
+  max-width: 28rem;
+  border-radius: 0.2rem;
+}
+
+.md-typeset figcaption {
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  font-style: normal;
+  line-height: 1.5;
+  margin: 0.8em auto 0;
+  max-width: 32rem;
+  text-align: left;
+}
+
+.md-typeset .admonition,
+.md-typeset details {
+  font-size: 0.8rem;
+}
+
+/* Diagram vocabulary, shared by every inline SVG. */
+.d-text { fill: var(--d-ink); font-family: var(--book-sans); font-size: 15px; }
+.d-name { font-weight: 700; }
+.d-small { fill: var(--d-soft); font-size: 13px; }
+.d-mid { text-anchor: middle; }
+.d-end { text-anchor: end; }
+.d-box { stroke-width: 1.5; }
+.d-fast { fill: var(--d-fast); stroke: var(--d-fast-line); }
+.d-slow { fill: var(--d-slow); stroke: var(--d-slow-line); }
+.d-plain { fill: var(--d-plain); stroke: var(--d-plain-line); }
+.d-ghost { fill-opacity: 0.35; stroke-dasharray: 4 3; }
+.d-open { fill: none; stroke: var(--d-plain-line); }
+.d-wire { fill: none; stroke: var(--d-ink); stroke-width: 2; }
+.d-wire-fast { fill: none; stroke: var(--d-fast-line); stroke-width: 6; }
+.d-wire-slow { fill: none; stroke: var(--d-slow-line); stroke-width: 3; }
+
+@media screen and (max-width: 44.9375em) {
+  .md-typeset { font-size: 0.86rem; }
+  .md-typeset h1 { font-size: 1.6rem; }
+}

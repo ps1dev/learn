@@ -4,4 +4,13 @@ Programming the PlayStation with modern C++ and [psyqo](https://github.com/pcsx-
 
 Each chapter explains what the hardware does, then builds a small runnable example on top of psyqo. Hardware facts cite [psx-spx](https://psx-spx.consoledev.net/dev/) or a measurement on real hardware. For the same ground without an SDK, read [ps1-bare-metal](https://github.com/spicyjpeg/ps1-bare-metal).
 
-Work in progress: the chapter outline is up for comments first.
+Read it at https://learn.consoledev.net. The plan for the chapters still to come is in [OUTLINE.md](OUTLINE.md).
+
+## Working on the book
+
+```
+pip install -r requirements.txt
+mkdocs serve
+```
+
+The text is in `book/`, the programs in `examples/`, the drawings in `diagrams/`. Code shown in a chapter is included from the example it belongs to. `tools/check-links.py` checks every external link and its section, `ci/run-examples.sh` boots every example in PCSX-Redux, and `tools/screenshot.sh` takes a picture of one.

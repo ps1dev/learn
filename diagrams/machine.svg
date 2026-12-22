@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" role="img" aria-label="Block diagram: the CPU chip in the middle, main RAM and the GPU above it on wide buses, and the SPU, CD-ROM, BIOS ROM and expansion port below it on the narrow system bus.">
+<rect class="d-box d-fast" x="20" y="12" width="190" height="66" rx="5"/>
+<text class="d-text d-name d-mid" x="115" y="41">Main RAM</text>
+<text class="d-text d-small d-mid" x="115" y="62">2 MB</text>
+<rect class="d-box d-fast" x="250" y="12" width="140" height="66" rx="5"/>
+<text class="d-text d-name d-mid" x="320" y="50">GPU</text>
+<rect class="d-box d-plain" x="430" y="12" width="110" height="66" rx="5"/>
+<text class="d-text d-name d-mid" x="485" y="41">VRAM</text>
+<text class="d-text d-small d-mid" x="485" y="62">1 MB</text>
+<path class="d-wire-fast" d="M115 78V140M320 78V140"/>
+<path class="d-wire" d="M390 45H430"/>
+<text class="d-text d-small" x="128" y="114">32 bits</text>
+<text class="d-text d-small" x="333" y="114">32 bits</text>
+<rect class="d-box d-open" x="20" y="140" width="520" height="210" rx="8"/>
+<text class="d-text d-name" x="36" y="165">The CPU chip</text>
+<rect class="d-box d-plain" x="36" y="180" width="200" height="70" rx="5"/>
+<text class="d-text d-name d-mid" x="136" y="202">CPU core</text>
+<text class="d-text d-small d-mid" x="136" y="221">4 KB instruction cache</text>
+<text class="d-text d-small d-mid" x="136" y="238">1 KB scratchpad</text>
+<rect class="d-box d-plain" x="252" y="180" width="128" height="70" rx="5"/>
+<text class="d-text d-name d-mid" x="316" y="210">GTE</text>
+<text class="d-text d-small d-mid" x="316" y="230">3D math</text>
+<rect class="d-box d-plain" x="396" y="180" width="128" height="70" rx="5"/>
+<text class="d-text d-name d-mid" x="460" y="210">MDEC</text>
+<text class="d-text d-small d-mid" x="460" y="230">video decoder</text>
+<rect class="d-box d-plain" x="36" y="266" width="110" height="68" rx="5"/>
+<text class="d-text d-name d-mid" x="91" y="295">DMA</text>
+<text class="d-text d-small d-mid" x="91" y="315">7 channels</text>
+<rect class="d-box d-plain" x="162" y="266" width="110" height="68" rx="5"/>
+<text class="d-text d-name d-mid" x="217" y="295">Interrupts</text>
+<text class="d-text d-small d-mid" x="217" y="315">11 sources</text>
+<rect class="d-box d-plain" x="288" y="266" width="92" height="68" rx="5"/>
+<text class="d-text d-name d-mid" x="334" y="295">Timers</text>
+<text class="d-text d-small d-mid" x="334" y="315">3 of them</text>
+<rect class="d-box d-plain" x="396" y="266" width="128" height="68" rx="5"/>
+<text class="d-text d-name d-mid" x="460" y="295">Serial ports</text>
+<text class="d-text d-small d-mid" x="460" y="315">pads and cards</text>
+<path class="d-wire-slow" d="M280 350V400M80 400H480M80 400V426M213 400V426M347 400V426M480 400V426"/>
+<text class="d-text d-small" x="293" y="378">system bus, 16 bits</text>
+<rect class="d-box d-slow" x="20" y="426" width="120" height="58" rx="5"/>
+<text class="d-text d-name d-mid" x="80" y="460">SPU</text>
+<rect class="d-box d-slow" x="153" y="426" width="120" height="58" rx="5"/>
+<text class="d-text d-name d-mid" x="213" y="460">CD-ROM</text>
+<rect class="d-box d-slow" x="287" y="426" width="120" height="58" rx="5"/>
+<text class="d-text d-name d-mid" x="347" y="451">BIOS ROM</text>
+<text class="d-text d-small d-mid" x="347" y="471">512 KB</text>
+<rect class="d-box d-slow" x="420" y="426" width="120" height="58" rx="5"/>
+<text class="d-text d-name d-mid" x="480" y="451">Expansion</text>
+<text class="d-text d-small d-mid" x="480" y="471">port</text>
+<path class="d-wire" d="M80 484V500M213 484V500"/>
+<rect class="d-box d-plain" x="20" y="500" width="120" height="50" rx="5"/>
+<text class="d-text d-mid" x="80" y="521">Sound RAM</text>
+<text class="d-text d-small d-mid" x="80" y="539">512 KB</text>
+<rect class="d-box d-plain" x="153" y="500" width="120" height="50" rx="5"/>
+<text class="d-text d-mid" x="213" y="530">The drive</text>
+</svg>

@@ -46,12 +46,17 @@ void FramesScene::frame() {
     unsigned rate = gpu.getRefreshRate();
 
     gpu.clear({{.r = 0, .g = 0, .b = 0x30}});
-    frames.m_font.printf(gpu, {{.x = 16, .y = 32}}, {{.r = 0xff, .g = 0xff, .b = 0xff}}, "frame %u", count);
-    frames.m_font.printf(gpu, {{.x = 16, .y = 48}}, {{.r = 0xff, .g = 0xff, .b = 0xff}}, "%u Hz, %u.%02u s", rate,
-                         count / rate, (count % rate) * 100 / rate);
+    frames.m_font.printf(gpu, {{.x = 16, .y = 32}},
+                         {{.r = 0xff, .g = 0xff, .b = 0xff}}, "frame %u",
+                         count);
+    frames.m_font.printf(gpu, {{.x = 16, .y = 48}},
+                         {{.r = 0xff, .g = 0xff, .b = 0xff}},
+                         "%u Hz, %u.%02u s", rate, count / rate,
+                         (count % rate) * 100 / rate);
 
     // Two seconds of frames is enough to show the vblank is ticking.
-    if (count >= 2 * rate) BOOK_CI_PASS("frames count=%u rate=%u", count, rate);
+    if (count >= 2 * rate)
+        BOOK_CI_PASS("frames count=%u rate=%u", count, rate);
 }
 
 int main() { return frames.run(); }

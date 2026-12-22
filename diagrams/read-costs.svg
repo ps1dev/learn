@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 260" role="img" aria-label="Bar chart of CPU cycles per read: Scratchpad 1, Interrupt status 5, GPU status 5, Main RAM 7, CD-ROM status, 8 bits 10 or 18, SPU status, 16 bits 21 or 28, BIOS ROM 27 or 33.">
+<text class="d-text d-end" x="172" y="24">Scratchpad</text>
+<rect class="d-box d-fast" x="184" y="6" width="9" height="26" rx="2"/>
+<text class="d-text d-name" x="203" y="24">1</text>
+<text class="d-text d-end" x="172" y="60">Interrupt status</text>
+<rect class="d-box d-fast" x="184" y="42" width="45" height="26" rx="2"/>
+<text class="d-text d-name" x="239" y="60">5</text>
+<text class="d-text d-end" x="172" y="96">GPU status</text>
+<rect class="d-box d-fast" x="184" y="78" width="45" height="26" rx="2"/>
+<text class="d-text d-name" x="239" y="96">5</text>
+<text class="d-text d-end" x="172" y="132">Main RAM</text>
+<rect class="d-box d-fast" x="184" y="114" width="63" height="26" rx="2"/>
+<text class="d-text d-name" x="257" y="132">7</text>
+<text class="d-text d-end" x="172" y="168">CD-ROM status, 8 bits</text>
+<rect class="d-box d-slow d-ghost" x="274" y="150" width="72" height="26"/>
+<rect class="d-box d-slow" x="184" y="150" width="90" height="26" rx="2"/>
+<text class="d-text d-name" x="356" y="168">10 or 18</text>
+<text class="d-text d-end" x="172" y="204">SPU status, 16 bits</text>
+<rect class="d-box d-slow d-ghost" x="373" y="186" width="63" height="26"/>
+<rect class="d-box d-slow" x="184" y="186" width="189" height="26" rx="2"/>
+<text class="d-text d-name" x="446" y="204">21 or 28</text>
+<text class="d-text d-end" x="172" y="240">BIOS ROM</text>
+<rect class="d-box d-slow d-ghost" x="427" y="222" width="54" height="26"/>
+<rect class="d-box d-slow" x="184" y="222" width="243" height="26" rx="2"/>
+<text class="d-text d-name" x="491" y="240">27 or 33</text>
+</svg>

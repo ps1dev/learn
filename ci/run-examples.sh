@@ -20,6 +20,7 @@ TIMEOUT=${TIMEOUT:-60}
 
 # name;success regex
 EXAMPLES=(
+    "tour;^BOOK-PASS tour stops=7$"
     "frames;^BOOK-PASS frames count=[0-9]+ rate=(50|60)$"
 )
 

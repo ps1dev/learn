@@ -1,0 +1,5 @@
+# The book prints these sources, so the lines have to fit on its page.
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 76
+AccessModifierOffset: -2
