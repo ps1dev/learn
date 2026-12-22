@@ -9,7 +9,7 @@ description: The serial protocol under a PlayStation pad, how one poll is a shor
 
 A controller is a small chip on the end of a wire. It holds no state your game can see except the position of its buttons and sticks. To know that the player pressed Cross, your program has to ask, byte by byte, and read the answer back.
 
-This chapter is about that conversation. We will watch one poll go out and come back, time it on a real console, decode the bytes into buttons and sticks, and then hand the job to psyqo. By the end you can read every pad plugged into the machine, ignore the wobble of a stick at rest, and say how many frames pass between a press and the picture that answers it.
+We will run that conversation once by hand, time it on a real console, decode the bytes into buttons and sticks, and then hand the job to psyqo. By the end you can read every pad plugged into the machine, ignore the wobble of a stick at rest, and say how many frames pass between a press and the picture that answers it.
 
 ## A chip on a wire
 
@@ -17,11 +17,11 @@ The two controller ports are wired to one device inside the CPU chip, the first 
 
 [^sio]: SIO0 is mapped at `0x1f801040`. It is a different unit from SIO1 at `0x1f801050`, the link-cable port. A bit in the control register chooses which port's select wire the console pulls low. See [Serial Interfaces (SIO)](https://psx-spx.consoledev.net/dev/ps1/sio/serialinterfacessio/#serial-interfaces-sio).
 
-Three rules:
+The conversation has three rules:
 
 - **Transfers are a byte at a time, and full duplex.** Every byte you send clocks a byte back. There are no separate read and write phases. To receive a byte you have nothing to say about, you send a `00h` and keep the reply.
 - **A select byte picks the device.** When the console pulls the select wire low, both the controller and the memory card on that port wake up. The first byte sent says which one should answer: `01h` for the controller, `81h` for the memory card.[^addr] The other stays quiet.
-- **The pad asks for the next byte.** After it has sent a byte, the pad pulses a wire called **/ACK** low for a moment to say "I have more, clock me again." No pulse means the conversation is over. The kernel's driver waits about 100 µs for that pulse and [gives up](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controller-and-memory-card-signals/#controller-and-memory-card-signals) if it never comes, so a missing or unplugged pad costs a time-out, not a hang.
+- **The pad asks for the next byte.** After it has sent a byte, the pad pulses a wire called **/ACK** low for a moment to say "I have more, clock me again." No pulse means the conversation is over. The kernel's driver waits about 100 µs for that pulse and [gives up](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controller-and-memory-card-signals/#controller-and-memory-card-signals) if it never comes, so an empty port costs about that long.
 
 [^addr]: The addresses are listed under [Device addressing](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controller-and-memory-card-overview/#controller-and-memory-card-overview). Memory cards are the next chapter.
 
@@ -35,7 +35,7 @@ The status register tells us when a byte has arrived (`STAT_RXRDY`) and whether 
 
 ## One poll
 
-Reading a standard controller is a fixed exchange of five bytes. Here it is, both directions at once.
+Reading a standard controller is a fixed exchange of five bytes, in both directions at once.
 
 <figure markdown="0">
 --8<-- "poll-timeline.svg"
@@ -86,19 +86,15 @@ The clock runs at about 250 kHz,[^baud] so one bit takes 136 cycles and one byte
 
 [^baud]: The kernel sets the baud reload to `0088h`, which makes the serial clock high for `44h` cycles then low for `44h` cycles, so a bit is 136 cycles and the rate is 33.8688 MHz / 136 ≈ 249 kHz. See the [BR register](https://psx-spx.consoledev.net/dev/ps1/sio/serialinterfacessio/#serial-interfaces-sio).
 
-The first version of this measurement reported 4895 cycles, 144.5 µs. That is below the 5440 cycles the five bytes alone must take, so it cannot be the time of a whole poll. It was the time of a poll that stopped early: the old code broke out of the loop when a pad failed to raise /ACK but still returned the elapsed time, and the measurement kept the fastest of several tries, so a short, failed poll won. The fix is to count the bytes a poll received and time only the ones that got all five. `rawPoll` now returns that count, and `start` keeps the fastest complete poll together with the bytes it read, so the number and the bytes on the screen come from the same poll.
+The example times `rawPoll` with the timer from chapter 1, with interrupts off, and keeps the fastest of several tries. A try only counts if all five bytes arrived. We got this wrong at first: a poll that gives up after one byte is quick, so it won, and our time was shorter than the bytes need on the wire. That is why it pays to know the floor.
 
-The example times `rawPoll` with the free-running timer from chapter 1, interrupts off, keeping the fastest complete run. On an SCPH-5501 with a digital pad in port 1:
+On an SCPH-5501 with a digital pad in port 1, one poll takes **8410 cycles**, or 248.3 µs. That is 2970 cycles above the floor. Each of the four gaps takes about 22 µs, while the pad gets its /ACK ready, holds it, and lets go.
 
-> **8410 cycles** for one complete five-byte poll, which at 33.8688 MHz is **248.3 µs**.
+The gaps depend on the controller. On another console, the first five bytes of a neGcon, a pad that twists in the middle, took 8139 cycles, and those of a light gun 7989.
 
-That is above the floor, by about 2970 cycles. The four /ACK gaps take that much between them, roughly 22 µs each, which is more than the /ACK pulse alone: each gap waits for the pulse to arrive, then for it to clear, before the next byte clocks.
+The serial clock sets most of the cost. The processor spends those microseconds spinning in `waitForAck` and `transceive` while the bits shift one at a time. An analog pad sends four more bytes, so its poll runs longer in proportion. Polling both ports each frame doubles it. One poll is 1.5% of the 566,000 cycles in a frame, and two are 3%.
 
-The number is not the same on every console, because the same program polls whatever is in port 1, and different controllers hold /ACK for different lengths of time (psx-spx gives 60 to 155 cycles, by model). The five bytes were complete each time, but the gaps differed: one console with a neGcon in port 1 measured 8139 cycles, another with a light gun 7989, against the digital pad's 8410. The floor of 5440 held on all of them; only the /ACK gaps moved.
-
-The serial clock sets most of the cost. The processor spends those microseconds spinning in `waitForAck` and `transceive` while the bits shift one at a time. An analog pad sends four more bytes, so its poll runs longer in proportion. Polling both ports each frame doubles it. Even so, one poll is under 1.5% of the 566,000 cycles in a frame, and two are under 3%.
-
-When in the frame should it happen? Right after the vertical blank, before you build anything. psyqo reads the pads in its per-frame callback, which runs at the start of each frame, so the freshest input feeds the frame you are about to simulate and draw. The one time to avoid is the middle of a memory card transfer: the card shares this bus, and two owners clocking it at once corrupt each other. psyqo guards the bus with a lock (`SIO0Bus`). A pad poll that would land during a card transfer is held pending and run later, once the bus is idle.
+The best moment in the frame is right after the vertical blank, before you build anything. psyqo reads the pads in its per-frame callback, which runs at the start of each frame, so the freshest input feeds the frame you are about to simulate and draw. Never poll in the middle of a memory card transfer. The card shares this bus, and the two would corrupt each other. psyqo guards the bus with a lock (`SIO0Bus`). A pad poll that would land during a card transfer is held pending and run later, once the bus is idle.
 
 ## Digital and analog
 
@@ -108,7 +104,7 @@ A digital pad reports only the sixteen buttons. An analog pad adds two sticks, e
 
 Center is not exactly `80h`. A real stick at rest reports a small box of values around the middle, and the box differs from pad to pad: psx-spx lists one SCPH-1200 resting between `6Ch` and `8Ah` on X, one SCPH-110 between `8Ah` and `9Fh`, which is `1Fh` (31 units) off center. If you feed the raw value straight into movement, the character drifts while the player holds nothing. The fix is a **dead zone**: a region near the center that reads as no input at all.
 
-Use a circle for the dead zone. Treat the stick offset as a 2D vector, measure its length, and drop everything shorter than a threshold. That ignores a disc around the center. Testing each axis on its own instead ignores a cross-shaped band: it still kills the wobble at rest, but it also zeroes a small sideways push while the stick is held hard up or down, so a gentle diagonal snaps onto the nearest axis. A circle treats every direction alike.
+The best shape is a circle. Treat the stick offset as a 2D vector, measure its length, and drop everything shorter than a threshold. That ignores a disc around the center. Testing each axis on its own instead ignores a cross-shaped band: it still kills the wobble at rest, but it also zeroes a small sideways push while the stick is held hard up or down, so a gentle diagonal snaps onto the nearest axis. A circle treats every direction alike.
 
 <figure markdown="0">
 --8<-- "deadzone.svg"
@@ -121,7 +117,7 @@ There is no floating-point unit on this machine (chapter 2), so we do this in **
 --8<-- "examples/pads/pads.cpp:deadzone"
 ```
 
-Our threshold is 0.25, which is 32 units off center. Some pads rest in a wider box than that, so a real game often wants a larger zone or a calibration step that learns each pad's rest point.
+Our threshold is 0.25, which is 32 units off center. Some pads rest in a wider box than that. A game can use a larger zone, or ask the player to let go of the stick once and remember where it rests.
 
 An analog pad **boots in digital mode**. It reports `5A41h`, like a plain digital pad, and sends no stick bytes until the player presses the Analog button, or, on a pad that supports it, the game switches it over with a configuration command. We come back to that command below. The pads on our consoles read `5A41h`, and one port held a neGcon reading `5A23h`. The id alone cannot tell a plain digital pad from an analog pad resting in digital mode: to find out, you send a configuration command and watch how the pad answers.
 
@@ -140,25 +136,25 @@ bool released = !down && wasDown;
 wasDown = down;
 ```
 
-psyqo does exactly this for you. It keeps the previous frame's buttons, and between frames it calls your event callback once for each button that changed, as a `ButtonPressed` or `ButtonReleased`. The current state is still there to read directly. A game uses states for the stick and the movement keys and events for everything that should happen once per press.
+psyqo does this for you. It keeps the previous frame's buttons, and between frames it calls your event callback once for each button that changed, as a `ButtonPressed` or `ButtonReleased`. The current state is still there to read directly. A game uses states for the stick and the movement keys and events for everything that should happen once per press.
 
 ## Input lag
 
-Count the frames from a finger going down to the pixel that answers. The pad is polled once per frame, just after vblank. A press one microsecond after that poll waits almost a whole frame to be read; a press just before the poll is read almost at once. The frame you build from it is shown at the next vblank. Then the television spends a frame scanning it onto the glass. So between one and three frames pass, 17 to 50 ms at 60 Hz, between the press and the light.
+Count the frames from a finger going down to the pixel that answers. The pad is polled once per frame, just after vblank. A press one microsecond after that poll waits almost a whole frame to be read; a press just before the poll is read almost at once. The frame you build from it is shown at the next vblank. Then the beam needs up to one more frame to reach the place where the answer is. So between one and three frames pass, 17 to 50 ms at 60 Hz, between the press and the light.
 
-You cannot remove that budget, but you can avoid adding to it. The BIOS driver, which psyqo's `SimplePad` uses, reads both ports every vblank, so neither pad is staler than the other. `AdvancedPad` is the one that chooses: by default (`PollingMode::Normal`) it polls one port per frame, so the port it skipped is a frame older; `PollingMode::Fast` polls both every frame, at the cost of a second poll's wire time. The example uses fast mode for that reason. Buffering a frame of rendering, or letting a slow callback push past vblank, each add a frame you will feel.
+You can't remove these frames, but you can avoid adding more. The BIOS driver, which psyqo's `SimplePad` uses, reads both ports every vblank, so neither pad is staler than the other. `AdvancedPad` is the one that chooses: by default (`PollingMode::Normal`) it polls one port per frame, so the port it skipped is a frame older; `PollingMode::Fast` polls both every frame, at the cost of a second poll's wire time. The example uses fast mode for that reason. Buffering a frame of rendering, or letting a slow callback push past vblank, each add a frame you will feel.
 
 ## SimplePad and AdvancedPad
 
-psyqo offers two readers. Each hides a different part of the protocol.
+psyqo offers two readers.
 
 **`SimplePad`** is a thin layer over the BIOS. Its `initialize` calls the BIOS routines that read both pads into two buffers every vblank, and `SimplePad` reads the buffers. That means it inherits the BIOS's habits: it must be set up before the BIOS memory card functions, and it will not work if your program takes over the kernel. It exposes only connection and button state. There is no stick accessor. For a game that needs two digital pads and nothing more, it is the least code.
 
-**`AdvancedPad`** ignores the BIOS and drives SIO0 itself, with the byte-by-byte loop we wrote above. Because it owns the protocol, it can do what `SimplePad` does not: read the analog sticks (`getAdc`), report the pad type (`getPadType`), hand you the raw halfwords (`getHalfword`), poll both ports each frame, and walk a multitap. It is the one to reach for when you want sticks, a mouse, a multitap, or freedom from the kernel. The example uses it.
+**`AdvancedPad`** ignores the BIOS and drives SIO0 itself, with the byte-by-byte loop we wrote above. Because it owns the protocol, it can do what `SimplePad` does not: read the analog sticks (`getAdc`), report the pad type (`getPadType`), hand you the raw halfwords (`getHalfword`), poll both ports each frame, and walk a multitap. Use it when you want sticks, a mouse or a multitap. The example does.
 
 ### The multitap
 
-A [multitap](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controller-and-memory-card-multitap-adaptor/#controller-and-memory-card-multitap-adaptor) (the SCPH-1070) is an adaptor that puts four pads and four memory cards on one port. It is invisible until you ask for it. Send the normal `01h 42h` but put `01h` in the third byte instead of `00h`, and the *next* poll returns the tap's own id `5A80h` followed by four halfword blocks, one per slot, each padded to four halfwords. Empty slots come back as `FFFFh`. The request only takes if slot A holds a controller, since an empty slot A aborts the poll before the third byte is sent. psyqo's `AdvancedPad` sends that request, detects the `5A80h`, and switches to a longer read that clocks in all four slots in one go (it even speeds the clock up mid-transfer). The slots then show up as pads `1a` through `1d` and `2a` through `2d`.
+A [multitap](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controller-and-memory-card-multitap-adaptor/#controller-and-memory-card-multitap-adaptor) (the SCPH-1070) is an adaptor that puts four pads and four memory cards on one port. Until you ask for it, it behaves like the pad in its first slot. Send the normal `01h 42h` but put `01h` in the third byte instead of `00h`, and the *next* poll returns the tap's own id `5A80h` followed by four halfword blocks, one per slot, each padded to four halfwords. Empty slots come back as `FFFFh`. The request only takes if slot A holds a controller, since an empty slot A aborts the poll before the third byte is sent. psyqo's `AdvancedPad` sends that request, detects the `5A80h`, and switches to a longer read that clocks in all four slots in one go (it even speeds the clock up mid-transfer). The slots then show up as pads `1a` through `1d` and `2a` through `2d`.
 
 ### Configuration mode and rumble
 
