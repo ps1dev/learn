@@ -59,9 +59,8 @@ int32_t inverseRoot(int32_t a, int32_t) {
 }
 // --8<-- [end:ops]
 
-// The products alone, with the shift done by hand.
-int32_t shiftDown(int32_t a, int32_t b) { return (int64_t(a) * b) >> 12; }
-int32_t shiftNearest(int32_t a, int32_t b) {
+// A product rounded to the nearest: half a step is added before the shift.
+int32_t multiplyNearest(int32_t a, int32_t b) {
     return (int64_t(a) * b + 2048) >> 12;
 }
 
@@ -99,14 +98,14 @@ const Row c_rows[] = {
     ROW("a * b, 2.25 * 0.25", multiply, 9216, 1024, 2304),
     ROW("a * b, 3.0 * 2.25", multiply, 12288, 9216, 27648),
     ROW("a * b, 300.0 * 300.0", multiply, 1228800, 1228800, 368640000),
-    ROW("a * b, -3.0 * 2.25", multiply, -12288, 9216, -27648),
     ROW("a * b, 4.12", multiplyShort, 12288, 4608, 13824),
     ROW("a * integer", multiplyByInteger, 1024, 9, 9216),
-    ROW("shift by hand", shiftDown, 12288, 9216, 27648),
-    ROW("  and round", shiftNearest, 12288, 9216, 27648),
+    ROW("a * b, to the nearest", multiplyNearest, 12288, 9216, 27648),
+    ROW("a / b, 1.0 / 5000.0", divide, 4096, 20480000, 0),
+    ROW("a / b, 1.0 / 300.0", divide, 4096, 1228800, 13),
     ROW("a / b, 3.0 / 2.25", divide, 12288, 9216, 5461),
     ROW("a / b, 300.0 / 2.25", divide, 1228800, 9216, 546133),
-    ROW("a / b, 1.0 / 300.0", divide, 4096, 1228800, 13),
+    ROW("a / b, 300000 / 0.75", divide, 1228800000, 3072, 1638400000),
     ROW("a / integer", divideByInteger, 12288, 9, 1365),
     ROW("(a << 12) / b", divideSmall, 12288, 9216, 5461),
     ROW("sin(0.25 pi)", sine, 256, 0, 2896),
@@ -153,25 +152,50 @@ int32_t hide(int32_t value) {
 
 // The claims of the chapter that are about values.
 void checkValues() {
-    Fixed minus = raw(hide(-1));
-    check("-1 >> 12", hide(-1) >> 12, -1);
-    check("-1 / 4096", hide(-1) / 4096, 0);
-    check("20.12 -1 raw * 0.5", (minus * 0.5_fp).raw(), 0);
+    // Three ways to drop the fraction, on three numbers.
+    for (int32_t value : {-5120, -7168, 7168}) {
+        Fixed x = raw(hide(value));
+        int32_t down = value < 0 ? -2 : 1;
+        int32_t towardZero = value < 0 ? -1 : 1;
+        ramsyscall_printf("raw %d\n", value);
+        check("  >> 12", x.raw() >> 12, down);
+        check("  / 4096", x.raw() / 4096, towardZero);
+        check("  floor()", x.floor(), down);
+        check("  ceil()", x.ceil(), value < 0 ? -1 : 2);
+        check("  integer()", x.integer(),
+              value / 4096 + (value == 7168) - (value == -7168));
+    }
+
+    // Friction: a speed of -1.0 loses a tenth on every frame. If the
+    // product is shifted, the speed gets stuck before 0.
+    Fixed slowing = raw(hide(-4096));
+    int32_t shifted = hide(-4096);
+    for (unsigned i = 0; i < 120; i++) {
+        slowing *= 0.9_fp;
+        shifted = (int64_t(shifted) * (0.9_fp).raw()) >> 12;
+    }
+    check("friction, operator*", slowing.raw(), 0);
+    check("friction, shift", shifted, -9);
+
+    // Both widths of operator* round toward zero.
+    check("20.12 -1 raw * 0.5", (raw(hide(-1)) * 0.5_fp).raw(), 0);
     check("4.12 -1 raw * 0.5",
-          (Short(hide(-1), Short::RAW) * Short(0.5)).raw(), -1);
+          (Short(hide(-1), Short::RAW) * Short(0.5)).raw(), 0);
 
     Fixed far = raw(hide((800.0_fp).raw()));
     check("800.0 squared", (far * far).raw(), -1673527296);
-    check("  its root", psyqo::SoftMath::squareRoot(far * far).raw(), 0);
+    check("  in whole units", far.integer() * far.integer(), 640000);
+    check("  its root", psyqo::SoftMath::squareRoot(uint32_t(hide(640000))),
+          800);
     check("724 squared",
           (raw(hide(724 << 12)) * raw(hide(724 << 12))).raw(),
           724 * 724 * 4096);
     check("10.0 as 4.12", Short(raw(hide(40960))).raw(), -24576);
 
-    Fixed x = raw(hide(-4096));
-    check("-1.0 integer()", x.integer(), -1);
-    check("-1.25 floor()", raw(hide(-5120)).floor(), -2);
-    check("-1.25 ceil()", raw(hide(-5120)).ceil(), -1);
+    // The short divide: right under 128.0, wrong from there on.
+    check("127.0 / 2.0", divideSmall(hide(127 << 12), hide(8192)), 260096);
+    check("128.0 / 2.0", divideSmall(hide(128 << 12), hide(8192)), -262144);
+
     check("0.1 raw", hide((0.1_fp).raw()), 410);
     check("10 * 0.1", (raw(hide(410)) * 10).raw(), 4100);
     check("sin(-0.5 pi)",

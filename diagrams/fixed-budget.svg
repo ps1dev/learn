@@ -1,35 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 210" role="img" aria-label="Three ways to split the same sixteen bits. 12.4 gives twelve integer bits and four fraction bits: range plus or minus 2048, step one sixteenth. 8.8 gives eight and eight: range plus or minus 128, step one 256th. 4.12 gives four and twelve: range plus or minus 8, step one 4096th. Moving the point right trades range for precision.">
-<text class="d-text d-name" x="16" y="20">One 16-bit budget, split three ways</text>
-
-<!-- 12.4 -->
-<text class="d-text d-small" x="16" y="52">12.4</text>
-<rect class="d-box d-plain" x="70" y="38" width="285" height="24" rx="2"/>
-<rect class="d-box d-fast" x="355" y="38" width="95" height="24" rx="2"/>
-<line class="d-wire" x1="355" y1="34" x2="355" y2="66"/>
-<text class="d-text d-small d-mid d-ink" x="212" y="55">12 integer</text>
-<text class="d-text d-small d-mid d-ink" x="402" y="55">4</text>
-<text class="d-text d-small" x="462" y="48">+/- 2048</text>
-<text class="d-text d-small" x="462" y="62">step 1/16</text>
-
-<!-- 8.8 -->
-<text class="d-text d-small" x="16" y="108">8.8</text>
-<rect class="d-box d-plain" x="70" y="94" width="190" height="24" rx="2"/>
-<rect class="d-box d-fast" x="260" y="94" width="190" height="24" rx="2"/>
-<line class="d-wire" x1="260" y1="90" x2="260" y2="122"/>
-<text class="d-text d-small d-mid d-ink" x="165" y="111">8 integer</text>
-<text class="d-text d-small d-mid d-ink" x="355" y="111">8 fraction</text>
-<text class="d-text d-small" x="462" y="104">+/- 128</text>
-<text class="d-text d-small" x="462" y="118">step 1/256</text>
-
-<!-- 4.12 -->
-<text class="d-text d-small" x="16" y="164">4.12</text>
-<rect class="d-box d-plain" x="70" y="150" width="95" height="24" rx="2"/>
-<rect class="d-box d-fast" x="165" y="150" width="285" height="24" rx="2"/>
-<line class="d-wire" x1="165" y1="146" x2="165" y2="178"/>
-<text class="d-text d-small d-mid d-ink" x="117" y="167">4</text>
-<text class="d-text d-small d-mid d-ink" x="307" y="167">12 fraction</text>
-<text class="d-text d-small" x="462" y="160">+/- 8</text>
-<text class="d-text d-small" x="462" y="174">step 1/4096</text>
-
-<text class="d-text d-small d-mid" x="260" y="200">the binary point moves right: more precision, less range</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 214" role="img" aria-label="Three ways to split sixteen bits. 12.4 has twelve whole bits and four fraction bits: it goes from minus 2048 to 2048 in steps of one sixteenth. 8.8 has eight and eight: minus 128 to 128 in steps of one 256th. 4.12 has four and twelve: minus 8 to 8 in steps of one 4096th.">
+<text class="d-text d-small d-mid" x="228" y="18">16 bits</text>
+<text class="d-text d-name" x="12" y="53">12.4</text>
+<rect class="d-box d-plain" x="60" y="30" width="252" height="36" rx="2"/>
+<rect class="d-box d-fast" x="312" y="30" width="84" height="36" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="186" y="53">12 whole</text>
+<text class="d-text d-small d-mid d-ink" x="354" y="53">4 fraction</text>
+<circle class="d-ink" cx="312" cy="72" r="4"/>
+<text class="d-text d-small" x="408" y="44">range ±2048</text>
+<text class="d-text d-small" x="408" y="62">step 1/16</text>
+<text class="d-text d-name" x="12" y="115">8.8</text>
+<rect class="d-box d-plain" x="60" y="92" width="168" height="36" rx="2"/>
+<rect class="d-box d-fast" x="228" y="92" width="168" height="36" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="144" y="115">8 whole</text>
+<text class="d-text d-small d-mid d-ink" x="312" y="115">8 fraction</text>
+<circle class="d-ink" cx="228" cy="134" r="4"/>
+<text class="d-text d-small" x="408" y="106">range ±128</text>
+<text class="d-text d-small" x="408" y="124">step 1/256</text>
+<text class="d-text d-name" x="12" y="177">4.12</text>
+<rect class="d-box d-plain" x="60" y="154" width="84" height="36" rx="2"/>
+<rect class="d-box d-fast" x="144" y="154" width="252" height="36" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="102" y="177">4 whole</text>
+<text class="d-text d-small d-mid d-ink" x="270" y="177">12 fraction</text>
+<circle class="d-ink" cx="144" cy="196" r="4"/>
+<text class="d-text d-small" x="408" y="168">range ±8</text>
+<text class="d-text d-small" x="408" y="186">step 1/4096</text>
 </svg>

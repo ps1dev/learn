@@ -26,7 +26,7 @@ constexpr psyqo::Angle c_turn = 0.0078125_pi;  // 8 of 2048 parts of a turn
 
 // --8<-- [start:round]
 // Rounds a 20.12 number to the nearest value of a format with fewer
-// fractional bits. The plain conversion would round toward minus infinity.
+// fractional bits. The plain conversion would round down.
 template <unsigned bits, typename T>
 FixedPoint<bits, T> nearest(FixedPoint<> x) {
     if constexpr (bits < 12) x.value += 1 << (11 - bits);
@@ -35,9 +35,8 @@ FixedPoint<bits, T> nearest(FixedPoint<> x) {
 // --8<-- [end:round]
 
 // --8<-- [start:walker]
-// A point that moves by a fixed-point step each frame. The format is the
-// template's: Fixed is the running position, so each walker keeps only as
-// much range and precision as its format allows.
+// A point that moves a little on each frame. Its position is kept in the
+// format given by the template, and each step is rounded to that format.
 template <unsigned bits, typename T>
 struct Walker {
     using Fixed = FixedPoint<bits, T>;
@@ -87,7 +86,7 @@ class PrecisionScene final : public psyqo::Scene {
 
     void restart();
     void advance();
-    void drawBackground();
+    void drawLabels();
     void drawDots(const psyqo::Vertex (&dots)[c_panelCount]);
 
     unsigned m_step;
@@ -145,10 +144,9 @@ void PrecisionScene::advance() {
 }
 // --8<-- [end:advance]
 
-void PrecisionScene::drawBackground() {
+void PrecisionScene::drawLabels() {
     constexpr psyqo::Color white = {{.r = 0xff, .g = 0xff, .b = 0xff}};
     constexpr psyqo::Color line = {{.r = 0x50, .g = 0x48, .b = 0x68}};
-    gpu().clear({{.r = 0x18, .g = 0x10, .b = 0x28}});
     psyqo::Prim::Rectangle bar(line);
     bar.position = {{.x = 159, .y = 4}};
     bar.size = {{.x = 1, .y = 232}};
@@ -182,7 +180,8 @@ void PrecisionScene::drawDots(const psyqo::Vertex (&dots)[c_panelCount]) {
 void PrecisionScene::frame() {
     // There are two framebuffers. Nothing is cleared after the start, so
     // the trail stays, and each dot has to be drawn once in each buffer.
-    if (m_step < 2) drawBackground();
+    if (m_step < 2) gpu().clear({{.r = 0x18, .g = 0x10, .b = 0x28}});
+    drawLabels();
     if (m_step < c_steps) {
         advance();
         for (unsigned i = 0; i < c_panelCount; i++) m_before[i] = m_now[i];

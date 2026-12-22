@@ -123,10 +123,11 @@ void DividerScene::frame() {
     bool right = true;
     struct Expected {
         uint32_t h;
-        unsigned under, over;
+        unsigned under, over, further;
     };
     // Counted with the algorithm of the psx-spx page, on a PC.
-    constexpr Expected c_expected[] = {{120, 101, 99}, {240, 184, 205}};
+    constexpr Expected c_expected[] = {
+        {120, 101, 99, 0}, {240, 184, 205, 0}, {60000, 8619, 5484, 470}};
     for (const auto& expected : c_expected) {
         unsigned under = 0, over = 0, further = 0;
         for (uint32_t z = expected.h / 2 + 1; z < 65536; z++) {
@@ -139,7 +140,7 @@ void DividerScene::frame() {
         ramsyscall_printf("H=%u: %u one under, %u one over, %u further\n",
                           expected.h, under, over, further);
         if (under != expected.under || over != expected.over) right = false;
-        if (further != 0) right = false;
+        if (further != expected.further) right = false;
     }
     int32_t low = divideByGTE(59228, 29669);
     int32_t lowRight = divideByCPU(59228, 29669);
@@ -147,7 +148,7 @@ void DividerScene::frame() {
     ramsyscall_printf("59228/29669: %d, rounded %d. 120/60: %d\n", low,
                       lowRight, clamped);
     if (clamped != 0x1ffff) right = false;
-    if (right) BOOK_CI_PASS("divider sweeps=2");
+    if (right) BOOK_CI_PASS("divider sweeps=3");
 #endif
 }
 
