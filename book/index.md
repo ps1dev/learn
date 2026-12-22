@@ -33,7 +33,7 @@ Statements about the hardware link to the page of [psx-spx](https://psx-spx.cons
 9. [CD-ROM](cdrom.md): loading data while the game keeps running.
 10. [Sound](sound.md): 24 voices and half a megabyte.
 11. [Controllers](controllers.md): what a pad really sends.
-12. Memory cards: saving a game safely.
+12. [Memory cards](memory-cards.md): saving a game safely.
 
 Chapters without a link are not written yet. The [outline](https://github.com/ps1dev/learn/blob/main/OUTLINE.md) says what each will cover.
 

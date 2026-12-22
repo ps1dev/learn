@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 218" role="img" aria-label="One save, in three rows. Each file is drawn as its three data frames. Before the save, file 0 holds save 5 and file 1 holds save 6, and a load takes save 6. During the save, file 0 has one frame of save 7 and two frames of save 5, so its sum is wrong, and a load takes save 6 from file 1. After the save, file 0 holds save 7 in all three frames, and a load takes save 7.">
+<text class="d-text d-name d-mid" x="205" y="20">file 0</text><text class="d-text d-name d-mid" x="355" y="20">file 1</text><text class="d-text d-name" x="450" y="20">load takes</text>
+<text class="d-text" x="8" y="59">before</text>
+<rect class="d-box d-plain" x="142" y="34" width="40" height="38" rx="2"/><text class="d-text d-mid" x="162" y="59">5</text>
+<rect class="d-box d-plain" x="184" y="34" width="40" height="38" rx="2"/><text class="d-text d-mid" x="204" y="59">5</text>
+<rect class="d-box d-plain" x="226" y="34" width="40" height="38" rx="2"/><text class="d-text d-mid" x="246" y="59">5</text>
+<rect class="d-box d-fast" x="292" y="34" width="40" height="38" rx="2"/><text class="d-text d-mid" x="312" y="59">6</text>
+<rect class="d-box d-fast" x="334" y="34" width="40" height="38" rx="2"/><text class="d-text d-mid" x="354" y="59">6</text>
+<rect class="d-box d-fast" x="376" y="34" width="40" height="38" rx="2"/><text class="d-text d-mid" x="396" y="59">6</text>
+<text class="d-text" x="450" y="59">save 6</text>
+<text class="d-text" x="8" y="121">during</text>
+<rect class="d-box d-slow" x="142" y="96" width="40" height="38" rx="2"/><text class="d-text d-mid" x="162" y="121">7</text>
+<rect class="d-box d-slow" x="184" y="96" width="40" height="38" rx="2"/><text class="d-text d-mid" x="204" y="121">5</text>
+<rect class="d-box d-slow" x="226" y="96" width="40" height="38" rx="2"/><text class="d-text d-mid" x="246" y="121">5</text>
+<rect class="d-box d-fast" x="292" y="96" width="40" height="38" rx="2"/><text class="d-text d-mid" x="312" y="121">6</text>
+<rect class="d-box d-fast" x="334" y="96" width="40" height="38" rx="2"/><text class="d-text d-mid" x="354" y="121">6</text>
+<rect class="d-box d-fast" x="376" y="96" width="40" height="38" rx="2"/><text class="d-text d-mid" x="396" y="121">6</text>
+<text class="d-text d-small d-mid" x="205" y="149">the sum is wrong</text>
+<text class="d-text" x="450" y="121">save 6</text>
+<text class="d-text" x="8" y="183">after</text>
+<rect class="d-box d-fast" x="142" y="158" width="40" height="38" rx="2"/><text class="d-text d-mid" x="162" y="183">7</text>
+<rect class="d-box d-fast" x="184" y="158" width="40" height="38" rx="2"/><text class="d-text d-mid" x="204" y="183">7</text>
+<rect class="d-box d-fast" x="226" y="158" width="40" height="38" rx="2"/><text class="d-text d-mid" x="246" y="183">7</text>
+<rect class="d-box d-plain" x="292" y="158" width="40" height="38" rx="2"/><text class="d-text d-mid" x="312" y="183">6</text>
+<rect class="d-box d-plain" x="334" y="158" width="40" height="38" rx="2"/><text class="d-text d-mid" x="354" y="183">6</text>
+<rect class="d-box d-plain" x="376" y="158" width="40" height="38" rx="2"/><text class="d-text d-mid" x="396" y="183">6</text>
+<text class="d-text" x="450" y="183">save 7</text>
+</svg>

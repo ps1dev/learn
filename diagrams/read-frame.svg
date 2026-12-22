@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 240" role="img" aria-label="Reading frame 0 as a conversation of 140 byte pairs. The console sends 81 hex, then 52 hex, the letter R, then two zeros, the two bytes of the frame number, and zeros from there on. The card replies with nothing on the first byte, then FLAG, then its identifier 5A 5D, two bytes to ignore, the acknowledge 5C 5D, the frame number echoed in two bytes, the 128 data bytes, a checksum, and the end byte 47 hex, which means good.">
+<text class="d-text d-name" x="8" y="20">Reading frame 0: one byte out, one byte back</text>
+<text class="d-text d-small" x="8" y="46">console sends</text>
+<rect class="d-box d-plain" x="8" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="26" y="72">81</text>
+<rect class="d-box d-plain" x="46" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="64" y="72">52 R</text>
+<rect class="d-box d-plain" x="84" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="102" y="72">00</text>
+<rect class="d-box d-plain" x="122" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="140" y="72">00</text>
+<rect class="d-box d-plain" x="160" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="178" y="72">00</text>
+<rect class="d-box d-plain" x="198" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="216" y="72">00</text>
+<rect class="d-box d-plain" x="236" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="254" y="72">00</text>
+<rect class="d-box d-plain" x="274" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="292" y="72">00</text>
+<rect class="d-box d-plain" x="312" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="330" y="72">00</text>
+<rect class="d-box d-plain" x="350" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="368" y="72">00</text>
+<rect class="d-box d-fast" x="388" y="54" width="86" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="431" y="72">00 x128</text>
+<rect class="d-box d-plain" x="476" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="494" y="72">00</text>
+<rect class="d-box d-plain" x="514" y="54" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="532" y="72">00</text>
+<text class="d-text d-small d-mid" x="197" y="98">frame number</text>
+<text class="d-text d-small" x="8" y="116">card replies</text>
+<rect class="d-box d-plain d-ghost" x="8" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="26" y="142">--</text>
+<rect class="d-box d-plain" x="46" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="64" y="142">FLAG</text>
+<rect class="d-box d-plain" x="84" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="102" y="142">5A</text>
+<rect class="d-box d-plain" x="122" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="140" y="142">5D</text>
+<rect class="d-box d-plain" x="160" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="178" y="142">--</text>
+<rect class="d-box d-plain" x="198" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="216" y="142">--</text>
+<rect class="d-box d-plain" x="236" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="254" y="142">5C</text>
+<rect class="d-box d-plain" x="274" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="292" y="142">5D</text>
+<rect class="d-box d-plain" x="312" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="330" y="142">00</text>
+<rect class="d-box d-plain" x="350" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="368" y="142">00</text>
+<rect class="d-box d-fast" x="388" y="124" width="86" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="431" y="142">128 bytes</text>
+<rect class="d-box d-plain" x="476" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="494" y="142">CHK</text>
+<rect class="d-box d-slow" x="514" y="124" width="36" height="26" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="532" y="142">47</text>
+<text class="d-text d-small d-mid" x="121" y="168">card ID</text>
+<text class="d-text d-small d-mid" x="273" y="168">acknowledge</text>
+<text class="d-text d-small d-mid" x="349" y="186">frame number, echoed</text>
+<text class="d-text d-small d-mid" x="494" y="168">checksum</text>
+<text class="d-text d-small d-end" x="550" y="186">good</text>
+<text class="d-text d-small" x="8" y="214">Each column is one byte pair, 8 clocks long.</text>
+<text class="d-text d-small" x="8" y="232">10 pairs to open, 128 of data, 2 to close: 140 in all.</text>
+</svg>

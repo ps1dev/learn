@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 300" role="img" aria-label="A memory card drawn as 16 blocks of 8 kilobytes. Block 0 is the directory; blocks 1 to 15 hold files. Block 0 is split into 64 frames of 128 bytes: frame 0 is the header, frames 1 to 15 are the directory entries, frames 16 to 35 are the broken-sector list, frames 36 to 55 hold replacement data, frames 56 to 62 are unused, and frame 63 is the write-test frame.">
+<text class="d-text d-name" x="8" y="20">The card: 16 blocks of 8 KB</text>
+<text class="d-text d-small" x="552" y="20" text-anchor="end">128 KB</text>
+<rect class="d-box d-fast" x="8" y="30" width="32" height="46" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="24" y="58">0</text>
+<g>
+<rect class="d-box d-plain" x="42" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="76" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="110" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="144" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="178" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="212" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="246" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="280" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="314" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="348" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="382" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="416" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="450" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="484" y="30" width="32" height="46" rx="2"/>
+<rect class="d-box d-plain" x="518" y="30" width="32" height="46" rx="2"/>
+</g>
+<text class="d-text d-small d-ink" x="8" y="90">directory</text>
+<text class="d-text d-small d-mid d-ink" x="296" y="90">blocks 1 to 15: one or more per file</text>
+<path class="d-wire" d="M8 100 L8 160 M40 100 L40 120 L552 150 L552 160"/>
+<text class="d-text d-name" x="8" y="178">Block 0, frame by frame (each frame is 128 bytes, 64 to a block)</text>
+<rect class="d-box d-fast" x="8" y="188" width="8.5" height="50"/>
+<rect class="d-box d-fast" x="16.5" y="188" width="127.5" height="50"/>
+<rect class="d-box d-plain" x="144" y="188" width="170" height="50"/>
+<rect class="d-box d-plain" x="314" y="188" width="170" height="50"/>
+<rect class="d-box d-plain" x="484" y="188" width="59.5" height="50"/>
+<rect class="d-box d-fast" x="543.5" y="188" width="8.5" height="50"/>
+<text class="d-text d-small d-mid d-ink" x="80" y="217">directory</text>
+<text class="d-text d-small d-mid d-ink" x="80" y="231">1 to 15</text>
+<text class="d-text d-small d-mid d-ink" x="229" y="217">broken list</text>
+<text class="d-text d-small d-mid d-ink" x="229" y="231">16 to 35</text>
+<text class="d-text d-small d-mid d-ink" x="399" y="217">replacement</text>
+<text class="d-text d-small d-mid d-ink" x="399" y="231">36 to 55</text>
+<text class="d-text d-small d-mid d-ink" x="513" y="217">unused</text>
+<text class="d-text d-small d-mid d-ink" x="513" y="231">56-62</text>
+<text class="d-text d-small" x="12" y="258">frame 0:</text>
+<text class="d-text d-small" x="12" y="274">header "MC"</text>
+<text class="d-text d-small d-end" x="552" y="258">frame 63:</text>
+<text class="d-text d-small d-end" x="552" y="274">write test</text>
+</svg>
