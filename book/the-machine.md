@@ -137,7 +137,7 @@ Two details are worth stopping for. `fastEnterCriticalSection` turns interrupts 
 <figcaption>The program on a real console (SCPH-7001), started over a serial cable.</figcaption>
 </figure>
 
-You can [download the program](/play/tour.ps-exe) or build it from [its source](https://github.com/ps1dev/learn/tree/main/examples/tour) with `make`. In PCSX-Redux, use *File, Load binary*. The numbers there will be wrong: every line shows about three cycles. The emulator does the same work as the console, but it charges each instruction a rough average cost. When a cycle count matters, measure it on a real console.
+You can [download the program](/play/tour.ps-exe) or build it from [its source](https://github.com/ps1dev/learn/tree/main/examples/tour) with `make`. In PCSX-Redux, use *File, Load binary*. The numbers there will be wrong: every line shows two or three cycles. The emulator does the same work as the console, but it charges each instruction a rough average cost. When a cycle count matters, measure it on a real console.
 
 ## Try it
 
