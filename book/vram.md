@@ -39,7 +39,7 @@ In a framebuffer, one cell is [one pixel](https://psx-spx.consoledev.net/dev/ps1
 
 Pure red is `0x001f`, pure green is `0x03e0`, pure blue is `0x7c00`. In drawing commands you still give 8 bits per color, as in `{.r = 0xff, .g = 0, .b = 0}`. The GPU keeps the upper five.
 
-The **mask bit** has no color. It can protect a pixel. The command [GP0(E6h)](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e6h-mask-bit-setting) has two switches: one makes everything you draw set the bit, the other makes the GPU skip every pixel where the bit is already set. With them you can draw a cockpit first, and then the landscape, without touching the cockpit. The fast fill, the command that clears a buffer, [ignores the mask](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e6h-mask-bit-setting), so an old cockpit doesn't survive into the next frame. In psyqo the command is `Prim::MaskControl`. Both switches start out off, and most programs leave them there.
+The **mask bit** has no color. It can protect a pixel. The command [GP0(E6h)](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e6h-mask-bit-setting) has two switches: one makes everything you draw set the bit, the other makes the GPU skip every pixel where the bit is already set. With them you can draw a cockpit first, and then the landscape, without touching the cockpit. The fast fill, the command that clears a buffer, [ignores the mask](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e6h-mask-bit-setting), so an old cockpit doesn't survive into the next frame. In psyqo the command is `Prim::MaskControl`. Both switches start out off.
 
 There is also a mode where the screen shows 24 bits per pixel, packed in three bytes. The GPU [can show such a picture but can't draw one](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#framebuffer). It is used for video.
 
@@ -98,7 +98,9 @@ How fast is the drawing? psx-spx has [measured the GPU](https://psx-spx.consoled
 - The background is 320 by 240 pixels, about 41,200 cycles or 19 lines. It is done before the visible part begins.
 - A card is 90 by 200 pixels, about 10,000 cycles or 4.6 lines. All 24 take 111 lines.
 
-The total is 130 lines, half a frame. The program measures its own time, and the SCPH-7001 says @LINES@.
+The total is 130 lines, half a frame. The program measures its own time, and an SCPH-1001, an SCPH-5501 and an SCPH-7001 all say 130.
+
+A PAL console, an SCPH-9002, says 126. Its picture has [314 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-video-timings), so the vertical blank is longer and the staircase is shorter there. The numbers below are for NTSC.
 
 So the drawing takes much less than a frame, and the picture is still wrong. The television has started reading while we are still drawing. When it shows the first line, only the first card is there. Each next card arrives 4.6 lines later, so each next card has lost about that much more of its top. By our sums, the GPU starts the last one 126 lines after the beginning of the blank, when the television is at line 103 of the picture. Look at the picture again and measure: the steps are 4.6 lines high on average, and the last card begins at line 106.
 
@@ -169,7 +171,7 @@ uint32_t picture = gpu().getLiveFrameCount();
 while (gpu().getLiveFrameCount() == picture);
 ```
 
-@WAIT@
+psyqo sees that a vertical blank has begun, and exchanges at once, while the screen is still blank. We put these two lines at the end of both parts and counted on the SCPH-7001. The part that is on time still made 60 frames in 60 pictures, so there the wait costs nothing. The late part had no cut any more, but it needed 121 pictures for 60 frames. That is the trade: a late frame now stays on the screen for two pictures.
 
 ## Choosing a resolution
 
@@ -179,11 +181,11 @@ Take 320 by 240. Each buffer is 320 × 240 × 2 bytes, 150 KB. Two of them are 3
 
 | Mode | Two buffers | Full columns free | Strips | Total free | 16-color blocks |
 |---|---|---|---|---|---|
-| 256 × 240 | 240 KB | 768 KB | 16 KB | 784 KB | 24 |
-| 320 × 240 | 300 KB | 704 KB | 20 KB | 724 KB | 22 |
-| 368 × 240 | 345 KB | 656 KB | 23 KB | 679 KB | 20 |
-| 512 × 240 | 480 KB | 512 KB | 32 KB | 544 KB | 16 |
-| 640 × 240 | 600 KB | 384 KB | 40 KB | 424 KB | 12 |
+| 256&nbsp;×&nbsp;240 | 240 KB | 768 KB | 16 KB | 784 KB | 24 |
+| 320&nbsp;×&nbsp;240 | 300 KB | 704 KB | 20 KB | 724 KB | 22 |
+| 368&nbsp;×&nbsp;240 | 345 KB | 656 KB | 23 KB | 679 KB | 20 |
+| 512&nbsp;×&nbsp;240 | 480 KB | 512 KB | 32 KB | 544 KB | 16 |
+| 640&nbsp;×&nbsp;240 | 600 KB | 384 KB | 40 KB | 424 KB | 12 |
 
 The font is not counted, and neither are palettes.
 
@@ -204,11 +206,11 @@ A buffer of 480 lines nearly fills the height of the sheet. A second one can onl
 
 | Mode | One buffer | Free | Two buffers | Free |
 |---|---|---|---|---|
-| 256 × 480 | 240 KB | 784 KB | 480 KB | 544 KB |
-| 320 × 480 | 300 KB | 724 KB | 600 KB | 424 KB |
-| 368 × 480 | 345 KB | 679 KB | 690 KB | 334 KB |
-| 512 × 480 | 480 KB | 544 KB | 960 KB | 64 KB |
-| 640 × 480 | 600 KB | 424 KB | don't fit | |
+| 256&nbsp;×&nbsp;480 | 240 KB | 784 KB | 480 KB | 544 KB |
+| 320&nbsp;×&nbsp;480 | 300 KB | 724 KB | 600 KB | 424 KB |
+| 368&nbsp;×&nbsp;480 | 345 KB | 679 KB | 690 KB | 334 KB |
+| 512&nbsp;×&nbsp;480 | 480 KB | 544 KB | 960 KB | 64 KB |
+| 640&nbsp;×&nbsp;480 | 600 KB | 424 KB | don't fit | |
 
 There is a way to live with one. Half of the lines are not being shown at any moment. By default the GPU, in this mode, [skips the lines of the half being shown](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#draw-to-display-enable) when it draws. So the picture is its own second buffer. This is what psyqo does when you choose `Interlace::INTERLACED`: one buffer at (0, 0), at every width.
 
@@ -256,7 +258,7 @@ We can also ask VRAM directly. The command [GP0(C0h)](https://psx-spx.consoledev
 
 The loop waits for bit 27 of the status register, which says that data is ready. Each word carries two cells, and we keep the lower one.
 
-When the program is built for testing, it draws with psyqo's drawing area and reads the result. It does this in two frames in a row, one for each buffer. This is what it finds, on @CONSOLES@:
+When the program is built for testing, it draws with psyqo's drawing area and reads the result. It does this in two frames in a row, one for each buffer. This is what it finds, on those same four consoles:
 
 | We draw | We read | Value |
 |---|---|---|
