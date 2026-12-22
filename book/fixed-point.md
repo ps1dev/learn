@@ -41,7 +41,7 @@ A 12.4 number steps by `1/16` and reaches `±2048`. A 4.12 number steps by `1/40
 
 Two numbers at the same scale add as integers: `6144 + 2048` is `1.5 + 0.5`, and `8192 / 4096` is `2.0`. psyqo's `operator+` does that in one `addu`. We measured it at **1 cycle** on an SCPH-1001, an SCPH-5501 and an SCPH-7001, which agreed to the cycle.
 
-The `addu` instruction wraps and does not trap. We come back to that below.
+The `addu` instruction wraps and does not trap.
 
 ## Multiplying
 
@@ -99,13 +99,13 @@ A right shift rounds toward minus infinity. The bits below the point fall off an
 
 Integer division rounds toward zero. `-1 / 4096` is `0`, which we also measured. For a number that is `-1/4096` of a unit, the smallest negative there is, a shift gives `-1` and a divide gives `0`, a whole unit apart.
 
-psyqo's `operator*` divides the 64-bit product by the scale, so it rounds toward zero. This is true for both widths now: a 20.12 product and a 4.12 product round the same way. You can see it in a value that shrinks toward zero. Start a speed at `-1.0` and lose a tenth of it each frame. After 120 frames, `operator*` has reached exactly `0`, while the same steps done with a hand shift stick at raw `-9` and never cross zero, because a floor cannot climb past the bits it keeps. We measured both.
+psyqo's `operator*` divides the 64-bit product by the scale, so it rounds toward zero. This holds for both widths: a 20.12 product and a 4.12 product round the same way. You can see it in a value that shrinks toward zero. Start a speed at `-1.0` and lose a tenth of it each frame. After 120 frames, `operator*` has reached exactly `0`, while the same steps done with a hand shift stick at raw `-9` and never cross zero, because a floor cannot climb past the bits it keeps. We measured both.
 
 To round to the nearest instead, add half a unit before dropping the bits. `integer()` does this: it adds `scale/2` with the sign handled, so `(-1.25).integer()` is `-1` while `(-1.25).floor()` is `-2`. `floor()` and `ceil()` round the way their names say.
 
 ## Overflow is silent
 
-The CPU's `addu`, `subu` and the shifts never trap. There are trapping forms, `add` and `sub`, but the compiler does not emit them for ordinary arithmetic, and signed overflow is undefined in C++ anyway, so the compiler may assume it never happens. When a fixed-point value grows past its bits, it wraps to the far end of the range and your program runs on a number that is now wrong. The squared distance above is the common way to meet this. Watch any value you square, and any sum of squares.
+The CPU's `addu`, `subu` and the shifts never trap. There are trapping forms, `add` and `sub`, but the compiler does not emit them for ordinary arithmetic, and signed overflow is undefined in C++ anyway, so the compiler may assume it never happens. When a fixed-point value grows past its bits, it wraps to the far end of the range and your program runs on a number that is now wrong. Watch any value you square, and any sum of squares.
 
 ## The formats the GTE expects
 
@@ -124,7 +124,7 @@ The GTE does not take 20.12 everywhere. Each register has its own split, fixed i
 | Depth cue DQB | 1.7.24 | 24 fraction bits (psx-spx marks this uncertain) |
 | Average-Z scale ZSF3, ZSF4 | 1.3.12 | 4.12 |
 
-The matrix elements are 4.12, range `±8`. A rotation matrix holds values like `4096` for one and nothing large, because its entries are sines and cosines, always between `-1` and `1`. The vectors are plain signed 16-bit, and the scale they read as is set by what they are for. In `RTPS` the transform computes `TR * 1000h + RT * V`, so a vertex in `V` shares TR's whole units, which is why chapter 7's cube used corners at 60. A surface normal fed to `NCCS` goes through the 4.12 light matrix and must be a unit vector, so it is 4.12. The offsets `OFX`/`OFY` carry 16 fraction bits to match the 16-bit fraction of the perspective quotient from chapter 7. psyqo names the 4.12 type `Short`, a `FixedPoint<12, int16_t>`, and packs vertices into `PackedVec3` with it.
+The matrix elements are 4.12, range `±8`. A rotation matrix holds only values between `-1` and `1`, since its entries are sines and cosines. The vectors are plain signed 16-bit, and the scale they read as is set by what they are for. In `RTPS` the transform computes `TR * 1000h + RT * V`, so a vertex in `V` shares TR's whole units, which is why chapter 7's cube used corners at 60. A surface normal fed to `NCCS` goes through the 4.12 light matrix and must be a unit vector, so it is 4.12. The offsets `OFX`/`OFY` carry 16 fraction bits to match the 16-bit fraction of the perspective quotient from chapter 7. psyqo names the 4.12 type `Short`, a `FixedPoint<12, int16_t>`, and packs vertices into `PackedVec3` with it.
 
 ## psyqo's FixedPoint
 
@@ -144,7 +144,7 @@ constexpr auto half = 0.5_fp;       // raw 2048
 constexpr auto speed = 0.72_fp;     // raw 2949
 ```
 
-The conversion from a floating-point literal is `consteval`: it runs on your PC, at compile time, and no float reaches the console. There is no runtime path from a `float`, because there is no hardware to run one. You can still do the math in `constexpr` and ship the result.
+The conversion from a floating-point literal is `consteval`: it runs on your PC, at compile time, and no float reaches the console. You can do the math in `constexpr` and ship only the result.
 
 ## Angles as fractions of a turn
 
@@ -157,7 +157,7 @@ constexpr psyqo::Angle step = 0.01_pi;   // raw 10, about 1.76 degrees
 
 With ten fraction bits a full turn is 2048 steps, so raw `1` is one 2048th of a turn. Let an angle grow and it folds back through the low bits on its own, with no comparison. `0.01_pi` stores raw `10`, which is `10/2048` of a turn, about 1.76 degrees.
 
-`psyqo::Trig<>` turns an angle into a sine or cosine. Its constructor builds a table of 513 entries, one per step from `cos(0)` to `cos(pi/2)`, with a [recurrence](https://github.com/pcsx-redux/nugget/blob/main/psyqo/src/trigonometry.cpp) rather than a library call. A lookup folds the angle into one quadrant and reads the table. We measured a `sin` at **53 cycles**. A power series would need several multiplies at about 20 cycles each, plus the additions, and would still have to reach the table's accuracy. The table wins, if you can spare the 2 KB. You might be tempted to keep a spinning object's sine and cosine in variables and step them with the angle-addition rule, but that accumulates the error the drift section below describes, so prefer a fresh lookup.
+`psyqo::Trig<>` turns an angle into a sine or cosine. Its constructor builds a table of 513 entries, one per step from `cos(0)` to `cos(pi/2)`, with a [recurrence](https://github.com/pcsx-redux/nugget/blob/main/psyqo/src/trigonometry.cpp) rather than a library call. A lookup folds the angle into one quadrant and reads the table. We measured a `sin` at **53 cycles**. A power series would need several multiplies at about 20 cycles each, plus the additions, and would still have to reach the table's accuracy. The table wins, if you can spare the 2 KB. You could step a spinning object's sine and cosine with the angle-addition rule instead of looking them up, but that accumulates the error the drift section describes.
 
 ## Square roots
 
