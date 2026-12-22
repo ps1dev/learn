@@ -29,7 +29,7 @@ Statements about the hardware link to the page of [psx-spx](https://psx-spx.cons
 5. [Primitives, ordering tables and DMA](primitives.md): how a scene gets to the GPU.
 6. [Texture pages and palettes](textures.md): how a triangle finds its pixels.
 7. [The GTE](gte.md): 3D math in a coprocessor.
-8. Fixed point: fractions without floating point.
+8. [Fixed point](fixed-point.md): fractions without floating point.
 9. [CD-ROM](cdrom.md): loading data while the game keeps running.
 10. [Sound](sound.md): 24 voices and half a megabyte.
 11. [Controllers](controllers.md): what a pad really sends.
