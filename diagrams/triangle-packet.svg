@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 424" role="img" aria-label="The four words of a flat triangle. The first word, 0x202090ff, holds eight command bits and the color: 0x20 blue, 0x90 green, 0xff red. The command bits are 001 for a polygon, then five zeros: not shaded, not a quad, not textured, not transparent, not raw. The other three words each hold a y in the upper half and an x in the lower half.">
+<text class="d-text d-name" x="4" y="18">Word 1: 0x202090ff</text>
+<text class="d-text d-small" x="4" y="38">bit 31</text>
+<text class="d-text d-small d-end" x="556" y="38">bit 0</text>
+<rect class="d-box d-slow" x="4" y="46" width="138" height="46" rx="2"/>
+<text class="d-text d-mid" x="73" y="66">00100000</text>
+<text class="d-text d-small d-mid" x="73" y="84">command</text>
+<rect class="d-box d-plain" x="142" y="46" width="138" height="46" rx="2"/>
+<text class="d-text d-mid" x="211" y="66">00100000</text>
+<text class="d-text d-small d-mid" x="211" y="84">blue, 0x20</text>
+<rect class="d-box d-plain" x="280" y="46" width="138" height="46" rx="2"/>
+<text class="d-text d-mid" x="349" y="66">10010000</text>
+<text class="d-text d-small d-mid" x="349" y="84">green, 0x90</text>
+<rect class="d-box d-plain" x="418" y="46" width="138" height="46" rx="2"/>
+<text class="d-text d-mid" x="487" y="66">11111111</text>
+<text class="d-text d-small d-mid" x="487" y="84">red, 0xff</text>
+<path class="d-tick" d="M4 92L4 128M142 92L556 128"/>
+<rect class="d-box d-slow" x="4" y="128" width="107" height="62" rx="2"/>
+<text class="d-text d-mid d-name" x="57.5" y="146">001</text>
+<text class="d-text d-small d-mid" x="57.5" y="164">polygon</text>
+<rect class="d-box d-slow" x="111" y="128" width="89" height="62" rx="2"/>
+<text class="d-text d-mid d-name" x="155.5" y="146">0</text>
+<text class="d-text d-small d-mid" x="155.5" y="164">not</text>
+<text class="d-text d-small d-mid" x="155.5" y="180">shaded</text>
+<rect class="d-box d-slow" x="200" y="128" width="89" height="62" rx="2"/>
+<text class="d-text d-mid d-name" x="244.5" y="146">0</text>
+<text class="d-text d-small d-mid" x="244.5" y="164">not</text>
+<text class="d-text d-small d-mid" x="244.5" y="180">a quad</text>
+<rect class="d-box d-slow" x="289" y="128" width="89" height="62" rx="2"/>
+<text class="d-text d-mid d-name" x="333.5" y="146">0</text>
+<text class="d-text d-small d-mid" x="333.5" y="164">not</text>
+<text class="d-text d-small d-mid" x="333.5" y="180">textured</text>
+<rect class="d-box d-slow" x="378" y="128" width="89" height="62" rx="2"/>
+<text class="d-text d-mid d-name" x="422.5" y="146">0</text>
+<text class="d-text d-small d-mid" x="422.5" y="164">not trans-</text>
+<text class="d-text d-small d-mid" x="422.5" y="180">parent</text>
+<rect class="d-box d-slow" x="467" y="128" width="89" height="62" rx="2"/>
+<text class="d-text d-mid d-name" x="511.5" y="146">0</text>
+<text class="d-text d-small d-mid" x="511.5" y="164">not</text>
+<text class="d-text d-small d-mid" x="511.5" y="180">raw</text>
+<text class="d-text d-name" x="4" y="218">Word 2: 0x00280026</text>
+<rect class="d-box d-plain" x="4" y="226" width="276" height="34" rx="2"/>
+<rect class="d-box d-plain" x="280" y="226" width="276" height="34" rx="2"/>
+<text class="d-text d-mid" x="142" y="248">y = 40</text>
+<text class="d-text d-mid" x="418" y="248">x = 38</text>
+<text class="d-text d-name" x="4" y="288">Word 3: 0x0058000c</text>
+<rect class="d-box d-plain" x="4" y="296" width="276" height="34" rx="2"/>
+<rect class="d-box d-plain" x="280" y="296" width="276" height="34" rx="2"/>
+<text class="d-text d-mid" x="142" y="318">y = 88</text>
+<text class="d-text d-mid" x="418" y="318">x = 12</text>
+<text class="d-text d-name" x="4" y="358">Word 4: 0x00580040</text>
+<rect class="d-box d-plain" x="4" y="366" width="276" height="34" rx="2"/>
+<rect class="d-box d-plain" x="280" y="366" width="276" height="34" rx="2"/>
+<text class="d-text d-mid" x="142" y="388">y = 88</text>
+<text class="d-text d-mid" x="418" y="388">x = 64</text>
+</svg>

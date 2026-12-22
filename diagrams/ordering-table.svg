@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 336" role="img" aria-label="The ordering table before and after three insertions. Before: bucket 3 links to bucket 2, then 1, then 0, then the end. After: bucket 3 links to the red packet, which links to bucket 2, then bucket 1, which links to blue, then green, then bucket 0, then the end.">
+<text class="d-text d-name" x="4" y="18">After the clear</text>
+<text class="d-text d-name" x="180" y="18">After inserting red, green, blue</text>
+<text class="d-text d-small d-mid" x="54" y="46">DMA starts here</text>
+<rect class="d-box d-fast" x="4" y="58" width="100" height="34" rx="2"/>
+<text class="d-text d-mid" x="54" y="80">bucket 3</text>
+<path class="d-wire" d="M54 92V114"/>
+<path class="d-ink" d="M54 122l-5 -9h10z"/>
+<rect class="d-box d-fast" x="4" y="122" width="100" height="34" rx="2"/>
+<text class="d-text d-mid" x="54" y="144">bucket 2</text>
+<path class="d-wire" d="M54 156V178"/>
+<path class="d-ink" d="M54 186l-5 -9h10z"/>
+<rect class="d-box d-fast" x="4" y="186" width="100" height="34" rx="2"/>
+<text class="d-text d-mid" x="54" y="208">bucket 1</text>
+<path class="d-wire" d="M54 220V242"/>
+<path class="d-ink" d="M54 250l-5 -9h10z"/>
+<rect class="d-box d-fast" x="4" y="250" width="100" height="34" rx="2"/>
+<text class="d-text d-mid" x="54" y="272">bucket 0</text>
+<path class="d-wire" d="M54 284V298"/>
+<path class="d-ink" d="M54 306l-5 -9h10z"/>
+<text class="d-text d-small d-mid d-ink" x="54" y="322">end</text>
+<text class="d-text d-small d-mid" x="230" y="46">DMA starts here</text>
+<rect class="d-box d-fast" x="180" y="58" width="100" height="34" rx="2"/>
+<text class="d-text d-mid" x="230" y="80">bucket 3</text>
+<rect class="d-box d-fast" x="180" y="122" width="100" height="34" rx="2"/>
+<text class="d-text d-mid" x="230" y="144">bucket 2</text>
+<path class="d-wire" d="M230 156V178"/>
+<path class="d-ink" d="M230 186l-5 -9h10z"/>
+<rect class="d-box d-fast" x="180" y="186" width="100" height="34" rx="2"/>
+<text class="d-text d-mid" x="230" y="208">bucket 1</text>
+<rect class="d-box d-fast" x="180" y="250" width="100" height="34" rx="2"/>
+<text class="d-text d-mid" x="230" y="272">bucket 0</text>
+<path class="d-wire" d="M230 284V298"/>
+<path class="d-ink" d="M230 306l-5 -9h10z"/>
+<text class="d-text d-small d-mid d-ink" x="230" y="322">end</text>
+<rect class="d-box d-slow" x="322" y="58" width="92" height="34" rx="2"/>
+<text class="d-text d-mid" x="368" y="80">red</text>
+<path class="d-wire" d="M280 75H314"/>
+<path class="d-ink" d="M322 75l-9 -5v10z"/>
+<path class="d-wire" d="M368 92V139H288"/>
+<path class="d-ink" d="M280 139l9 -5v10z"/>
+<rect class="d-box d-slow" x="322" y="186" width="92" height="34" rx="2"/>
+<text class="d-text d-mid" x="368" y="208">blue</text>
+<path class="d-wire" d="M280 203H314"/>
+<path class="d-ink" d="M322 203l-9 -5v10z"/>
+<rect class="d-box d-slow" x="456" y="186" width="92" height="34" rx="2"/>
+<text class="d-text d-mid" x="502" y="208">green</text>
+<path class="d-wire" d="M414 203H448"/>
+<path class="d-ink" d="M456 203l-9 -5v10z"/>
+<path class="d-wire" d="M502 220V267H288"/>
+<path class="d-ink" d="M280 267l9 -5v10z"/>
+</svg>

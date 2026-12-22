@@ -74,3 +74,4 @@ nav:
   - 1. The machine: the-machine.md
   - 2. The CPU: the-cpu.md
   - 3. Boot and the frame: the-frame.md
+  - 5. Primitives, ordering tables and DMA: primitives.md
