@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 256" role="img" aria-label="Side view of a projection. A line runs from the eye to a vertex at depth z and height x. It crosses the screen, which stands at distance H from the eye, at height x times H divided by z.">
+<path class="d-box d-open" stroke-dasharray="4 3" d="M24 140H440"/>
+<path class="d-wire" d="M24 140L400 30"/>
+<path class="d-wire-fast" d="M146 104V140"/>
+<path class="d-box d-open" d="M146 36V176"/>
+<path class="d-wire-slow" d="M400 30V140"/>
+<circle class="d-ink" cx="24" cy="140" r="5"/>
+<circle class="d-ink" cx="400" cy="30" r="5"/>
+<text class="d-text" x="8" y="120">eye</text>
+<text class="d-text d-mid" x="146" y="26">screen</text>
+<text class="d-text d-mid" x="400" y="18">vertex</text>
+<text class="d-text d-name" x="412" y="92">x</text>
+<text class="d-text d-name" x="156" y="130">x · H / z</text>
+<path class="d-box d-open" d="M24 188v8H146v-8"/>
+<text class="d-text d-name d-mid" x="85.0" y="214">H</text>
+<path class="d-box d-open" d="M24 222v8H400v-8"/>
+<text class="d-text d-name d-mid" x="212.0" y="248">z</text>
+</svg>

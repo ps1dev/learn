@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 486 200" role="img" aria-label="Two ways to transform a stream of triangles. One after the other: the CPU loads triangle A, waits while the GTE runs RTPT, then stores A, 82 cycles in total. Overlapped: the CPU starts RTPT on A, loads triangle B while the GTE works, then stores A, 58 cycles in total.">
+<text class="d-text d-name" x="2" y="16">One after the other: 82 cycles</text>
+<rect class="d-box d-fast" x="52.0" y="26" width="249.6" height="28" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="176.8" y="45">load A</text>
+<rect class="d-box d-plain d-ghost" x="306.8" y="26" width="114.4" height="28" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="364.0" y="45">wait</text>
+<rect class="d-box d-plain" x="421.2" y="26" width="57.2" height="28" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="449.8" y="45">store A</text>
+<rect class="d-box d-slow" x="301.6" y="58" width="119.6" height="28" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="361.4" y="77">RTPT A</text>
+<text class="d-text d-small" x="2" y="45">CPU</text>
+<text class="d-text d-small" x="2" y="77">GTE</text>
+<text class="d-text d-name" x="2" y="120">Overlapped: 58 cycles</text>
+<rect class="d-box d-fast" x="52.0" y="130" width="244.4" height="28" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="174.2" y="149">load B</text>
+<rect class="d-box d-plain" x="296.4" y="130" width="57.2" height="28" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="325.0" y="149">store A</text>
+<rect class="d-box d-slow" x="52.0" y="162" width="119.6" height="28" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="111.8" y="181">RTPT A</text>
+<text class="d-text d-small" x="2" y="149">CPU</text>
+<text class="d-text d-small" x="2" y="181">GTE</text>
+</svg>
