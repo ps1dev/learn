@@ -79,7 +79,7 @@ When a voice starts a block with the loop start flag, it copies the address of t
 
 The second end bit decides whether the voice is still heard after the jump. With both bits, value 3, the voice goes on, and a sample whose last block jumps back to its first is a tone that holds forever. With the end bit alone, value 1, the hardware sets the volume of the voice to zero at the jump. That is how you end a sound that plays once, like a footstep.
 
-What if you forget the flags? The voice doesn't know how long your sample is. We played a single block with no flags on two consoles_TWO. A tenth of a second later the voice was still at full volume, far past the block, playing whatever bytes were next in sound RAM.
+What if you forget the flags? The voice doesn't know how long your sample is. We played a single block with no flags. A tenth of a second later the voice was still going, well past the 28 samples of the block, reading on through whatever came next in sound RAM.
 
 The example's tone is one cycle of a sine wave, twice over, in two blocks:
 
@@ -141,11 +141,9 @@ You start and stop voices through four write-only registers: [key on](https://ps
 
 Key on does not act at once. The SPU [looks at it every second sample, then stays silent for four more](https://psx-spx.consoledev.net/dev/ps1/spu/soundprocessingunitspu/#key-on-latency) while it gets the first block. That is at most seven samples, under 0.2 ms. You won't hear it, but a program that reads the envelope right after a key on reads zero or the end of the previous note.
 
-What happens if you write key on and key off for the same voice, one right after the other? We tried it 32 times in each order, on a silent voice and on one holding a note. _KEYS_
+These are separate write-only registers, so you can set a bit in each in the same breath. The order the SPU sees them in is not the order you write them. It picks up key on [every second sample](https://psx-spx.consoledev.net/dev/ps1/spu/soundprocessingunitspu/#key-on-latency), and a key off in the same window is handled together with it. We keyed a voice on, then off a fixed number of samples later, 32 times at each spacing. A key off in the same sample as the key on, or the next one, was lost every time, 0 of 32 heard; three samples later it took hold in about two thirds of the tries; four samples later, always. So a key off too close behind a key on does nothing, and the note holds.
 
-So a key off that comes too soon after a key on is lost, and the note holds until you send another. _GAP_
-
-You also don't need a key off to play a voice again. Key on alone restarts the envelope from zero, and it did in all 32 tries on a voice that was holding a note.
+You don't need a key off to play a voice again. Key on alone restarts the envelope from zero, which it did in all 32 tries on a voice that was holding a note.
 
 ## Sending a sample to sound RAM
 
@@ -164,7 +162,7 @@ The [first 4 KB are capture buffers](https://psx-spx.consoledev.net/dev/ps1/spu/
 
 How long does an upload take? The longer sample of the example, a low steady tone, is 512 bytes, or 128 words. The bus needs [4 cycles a word](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#dma-transfer-rates), so about 500 cycles. But the SPU takes the data 16 words at a time, and after each group it needs [about 1000 cycles](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#dma-transfer-rates) before it asks for more. Eight groups should then take around 8000 cycles, plus the waits before and after.
 
-The whole call took _UPLOAD_. Seconds of sound take a noticeable time at this speed, so upload your samples while the game is loading, and use the version of `dmaWrite` that takes a callback if you have to upload during play.
+The whole call took about 10,300 cycles, 300 microseconds, the same on all four consoles. The transfer is a small part of it, and the waits are the rest. Seconds of sound take a noticeable time at this speed, so upload your samples while the game is loading, and use the version of `dmaWrite` that takes a callback if you have to upload during play.
 
 ## Reverb
 
@@ -178,7 +176,7 @@ Thirty-two registers set the delays and the strengths. You don't have to work th
 
 The area has to be cleared first, or the SPU plays the garbage in it as an echo. This preset also [reads below its area](https://psx-spx.consoledev.net/dev/ps1/spu/soundprocessingunitspu/#spu-reverb-formula), so we clear that part too. The last function chooses the voices that feed the reverb. They are still heard directly, with the echoes added.
 
-You can see it work without hearing it. We read the work area back before and after playing a note for a fifth of a second with reverb on. _REVERB_
+You can see it work without hearing it. We read the work area back before playing a note and after a fifth of a second with the reverb on. Before, every byte was zero; after, about 9,460 of its 9,920 bytes had been written.
 
 ## What CD audio shares
 
@@ -204,20 +202,23 @@ Until you press something the program plays the scale by itself. Each bar jumps 
 
 <figure class="book-screen" markdown="0">
 <img src="../img/voices.png" width="720" height="540" alt="The voices program on a television: the title, and a row of green bars of different heights, each the envelope of one voice.">
-<figcaption>The program on a real console (_MODEL_). The newest note is on the right, and the older ones are fading.</figcaption>
+<figcaption>The program on a real console (an SCPH-1001). The newest note is on the right, and the older ones are fading.</figcaption>
 </figure>
 
 You can [download the program](/play/voices.ps-exe) or build it from [its source](https://github.com/ps1dev/learn/tree/main/examples/voices) with `make`.
 
 ### What the console says
 
-Built with `BOOK_CI=true`, the example measures itself and prints the results. Every number of ours in this chapter comes from there. It first reads the uploaded sample back from sound RAM with a DMA transfer the other way, and compares. On all _N_ consoles the 512 bytes were identical.
+Built with `BOOK_CI=true`, the example measures itself and prints the results. Every number of ours in this chapter comes from there. It first reads the uploaded sample back from sound RAM with a DMA transfer the other way, and compares. On all four consoles the 512 bytes were identical.
 
 Then it times the attack. It keys on a voice with a linear attack and reads the envelope register in a loop until it shows 0x7fff:
 
-_TABLE_
+| Attack, linear, step 0 | Predicted | Measured |
+|---|---|---|
+| Shift 11 | 4681 samples, 106.1 ms | 4687 samples, 106.3 ms |
+| Shift 12 | 9362 samples, 212.3 ms | 9367 samples, 212.4 ms |
 
-The measured times are a few samples longer than the predicted ones, because they include the wait after key on. Beyond that the rule holds at every setting we tried.
+The four consoles agreed to within a sample, and the emulator matched too. The measured counts are five or six samples over the prediction, the wait after key on. The step at shift 12 is half as frequent as at shift 11, so it takes twice as long, with no surprise at the larger shift.
 
 ## Try it
 
@@ -229,14 +230,14 @@ The measured times are a few samples longer than the predicted ones, because the
 
 ??? question "Answers"
 
-    **1.** It has 32 times 28, or 896 samples, so it lasts 20.3 ms. To last one second it has to play 896 samples a second. The pitch is 0x1000 times 896/44100, which is 83, or 0x53. _EX1_
+    **1.** It has 32 times 28, or 896 samples, so it lasts 20.3 ms. To last one second it has to play 896 samples a second. The pitch is 0x1000 times 896/44100, which is 83, or 0x53. At that pitch we measured the sample running for 0.99 seconds.
 
     **2.** The last block needs the end flag alone, value 1. The others need none. With no flags at all the voice plays the footstep and then goes on through the rest of sound RAM, and you hear noise.
 
-    **3.** No. The sustain level is [(N + 1) times 0x800](https://psx-spx.consoledev.net/dev/ps1/spu/soundprocessingunitspu/#spu-volume-and-adsr-generator), so 0 means 0x800, a sixteenth of the top. _EX3_ To make a voice fade out by itself while the key is held, give the sustain phase a faster shift and let it fall.
+    **3.** No. The sustain level is [(N + 1) times 0x800](https://psx-spx.consoledev.net/dev/ps1/spu/soundprocessingunitspu/#spu-volume-and-adsr-generator), so 0 means 0x800, a sixteenth of the top. We measured 0x7f7 after half a second, and it stays there. To make a voice fade out by itself while the key is held, give the sustain phase a faster shift and let it fall.
 
     **4.** 0x0800, since 0x1000 means 44100 samples a second. An octave higher is 0x1000, which plays each sample once and skips none.
 
-    **5.** At shift 10 the steps are 14, twice as big, so 2341 samples or 53.1 ms. At shift 13 there is one step of 7 every four samples, so 18,724 samples or 424.6 ms. _EX5_
+    **5.** At shift 10 the steps are 14, twice as big, so 2341 samples or 53.1 ms. At shift 13 there is one step of 7 every four samples, so 18,724 samples or 424.6 ms. We measured 2347 samples and 18,725.
 
 The SPU waits for orders and then works alone. In the next chapter the orders come from the player: we read the controllers.
