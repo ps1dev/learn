@@ -184,13 +184,16 @@ void SeekTimeScene::measure() {
     ramsyscall_printf("work: %u idle, %u while reading\n", idle, busy);
 
     // Stay on the data track: it ends where track 2 begins, less the two
-    // seconds before each of the two tracks.
+    // seconds before each of the two tracks. The result isn't checked,
+    // because psyqo reports a failure on discs with ten tracks or more,
+    // after it has filled in the tracks that exist.
     psyqo::MSF toc[100];
-    if (!cdrom.readTOCBlocking(toc, 100, gpu())) {
-        syscall_puts("reading the table of contents failed\n");
+    cdrom.readTOCBlocking(toc, 100, gpu());
+    uint32_t end = toc[2].toLBA();
+    if (end == 0) {
+        syscall_puts("no track 2 on this disc\n");
         return;
     }
-    uint32_t end = toc[2].toLBA();
     for (uint32_t distance : c_distances) {
         if (c_home + distance + 300 >= end) break;
         m_seeks[m_seekCount] = timeSeek(distance);

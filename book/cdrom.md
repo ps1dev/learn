@@ -40,24 +40,53 @@ There are two ways to write a position on the disc. The drive counts in minutes,
 
 The table assumes that the head is already in the right place and the data is flowing. How much does it cost to get there?
 
-Predict this one. We read 128 sectors that follow each other on the disc. First we ask for all of them at once. Then we ask for them one at a time, 128 requests for one sector each. The sectors are the same, in the same order. How much slower is the second way?
+Predict this one. We read 150 sectors that follow each other on the disc. First we ask for all of them at once. Then we ask for them one at a time, 150 requests for one sector each. The sectors are the same, in the same order. How much slower is the second way?
 
-At 150 sectors per second, the data itself needs 0.85 seconds. On an SCPH-9002, the 128 separate requests took 9.27 seconds. That is 72 ms for each sector, of which 6.7 ms is the sector.
+The program `seektime` tries it, with a function that splits the 150 sectors into any number of requests:
+
+```cpp
+--8<-- "examples/seektime/seektime.cpp:way"
+```
+
+On an SCPH-9002, it gave this. The predictions count the data alone:
+
+| Requests | Speed | Predicted | Measured |
+|---|---|---|---|
+| 1 | double | 1.0 s | 1.06 s |
+| 10 | double | 1.0 s | 1.65 s |
+| 150 | double | 1.0 s | 10.79 s |
+| 1 | single | 2.0 s | 2.17 s |
+
+One long read is close to the sum. Reading sector by sector is ten times slower: 72 ms for each sector, of which 6.7 ms is the sector.
 
 <figure markdown="0">
 --8<-- "cd-reads.svg"
-<figcaption>The same 128 sectors, drawn on the same scale. Green is data arriving. The pause is from psx-spx, and the 33 ms is what remains of the 72.</figcaption>
+<figcaption>The same 150 sectors, drawn on the same scale. Green is data arriving. The pause is from psx-spx, and the 33 ms is what remains of the 72.</figcaption>
 </figure>
 
 The disc doesn't stop turning when your request ends. The drive has to be told to pause, and [a pause at double speed takes about 32 ms](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#second-response), the time of five sectors. By then the next sector has gone past. The next request has to bring the head back, wait for the right place to come round, and start again.
 
-That is a **seek**, and here the head had nowhere to go. When the data is elsewhere on the disc, the head also has to travel. psx-spx has [no table of seek times](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#second-response). The `seektime` program of this chapter measures them on your console, up to 130,000 sectors away if the disc is long enough.
+That is a **seek**, and here the head had nowhere to go. When the data is elsewhere on the disc, the head also has to travel. This is the time to read one sector, starting from sector 16, on the same console. Each row is the middle one of three tries:
 
-Every extra request costs about 66 ms, before any travel. In that time the drive could have read ten sectors, or 20 KB. That gives us three rules for laying out a disc:
+| Distance in sectors | Time |
+|---|---|
+| 1 | 45 ms |
+| 10 | 132 ms |
+| 75 | 147 ms |
+| 750 | 135 ms |
+| 4500 | 373 ms |
+| 22,500 | 441 ms |
+| 45,000 | 521 ms |
+| 90,000 | 615 ms |
+| 130,000 | 741 ms |
+
+The three tries can differ a lot. For 10 sectors we saw 106, 132 and 223 ms, and one of the tries at 4500 took 1.6 seconds. So treat these as rough sizes, for one console and one disc.
+
+In the ten-request row of the first table, every extra request cost about 65 ms, and the head didn't travel at all. In that time the drive could have read nearly ten sectors, or 20 KB. A long seek costs as much as 100 sectors. That gives us three rules for laying out a disc:
 
 - **Put everything a level needs in one file.** Forty small files cost 40 requests, which is 2.6 seconds of nothing.
 - **Put files that are loaded together next to each other.** Tools that write disc images place files in the order you list them.
-- **Read through small gaps.** If two things you want have fewer than ten sectors between them, one request that includes the gap is faster than two.
+- **Read through small gaps.** If two things you want have fewer than nine sectors between them, one request that includes the gap is faster than two.
 
 Space is cheap on a CD. If two levels share a texture, store it twice, once in each level's file.
 
@@ -79,7 +108,7 @@ A command is one byte, with a few bytes of parameters. The drive replies through
 
 Even the simplest command is [answered after 1.5 ms on average](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#first-response). That is 50,000 CPU cycles. Waiting for it in a loop would be a waste, and waiting a whole second for a file would freeze the picture.
 
-When a sector is ready, it sits in a buffer inside the drive. psyqo's interrupt handler starts a DMA transfer that copies its 512 words to main RAM. The CD-ROM is on the slow bus, and [one word takes 24 cycles](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#dma-transfer-rates). That makes 12,288 cycles per sector, with two or three sectors arriving in each frame. A load costs your game about 5% of its time.
+When a sector is ready, it sits in a buffer inside the drive. psyqo's interrupt handler starts a DMA transfer that copies its 512 words to main RAM. The CD-ROM is on the slow bus, and [one word takes 24 cycles](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#dma-transfer-rates). That makes 12,288 cycles per sector, and 150 sectors per second, so we predicted that a load would take 5% of the CPU. Then `seektime` counted how often a small calculation fits into half a second, with and without a read going on. On the SCPH-9002, the read took 17%. Our prediction leaves out the interrupt handler and everything around it, and we haven't measured the parts separately. Plan for the 17%: a load screen that needs nearly all of the frame will drop some.
 
 The interrupt can't wait for long. The drive [doesn't queue sectors for you](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#cdrom-incoming-data-buffer-overrun-timings): if you leave one interrupt unanswered for two sector periods, 13 ms, a sector is skipped, and nothing tells you. A long frame is harmless, because the handler interrupts it. Code that turns interrupts off for that long is not.
 
@@ -162,7 +191,7 @@ While the coroutine is stopped at the read, `frame` runs as usual. The loader ch
 
 ### How far along?
 
-psyqo calls you once, when the whole read is over. For a progress bar you could split the file into ten requests, and each would cost you another 66 ms. There is a free way. The DMA controller has a register with the address of its last transfer, and for the CD-ROM this register [keeps the start address](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#1f801080hn10h-d_madr-dma-base-address-channel-06-rw), even after the transfer is over. So it tells us which sector came last:
+psyqo calls you once, when the whole read is over. For a progress bar you could split the file into ten requests, and each would cost you another 65 ms. There is a free way. The DMA controller has a register with the address of its last transfer, and for the CD-ROM this register [keeps the start address](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#1f801080hn10h-d_madr-dma-base-address-channel-06-rw), even after the transfer is over. So it tells us which sector came last:
 
 ```cpp
 --8<-- "examples/loader/loader.cpp:progress"
@@ -186,7 +215,7 @@ psyqo runs your callbacks while it waits, and some of that waiting is inside its
 
 ### Cut up the work
 
-The disc takes a second to deliver the file, and in that time the CPU is nearly free. What comes after can be worse. A checksum over 300 KB, or unpacking a level, is one long calculation, and a frame that contains it will be late. The loader does eight sectors, waits 20 ms with `co_await gpu().delay(20_ms)`, and does the next eight. The `co_await` lets `frame` run in between.
+The disc takes a second to deliver the file, and in that time most of the CPU is free. What comes after can be worse. A checksum over 300 KB, or unpacking a level, is one long calculation, and a frame that contains it will be late. The loader does eight sectors, waits 20 ms with `co_await gpu().delay(20_ms)`, and does the next eight. The `co_await` lets `frame` run in between.
 
 ## When it goes wrong
 
@@ -238,11 +267,11 @@ The emulator's time for one long read is close to the sums above. Don't trust it
 
 ??? question "Answers"
 
-    **1.** 1.4 MB is about 717 sectors, so 4.8 seconds, plus one seek. Forty files are 40 requests. Each of the 39 extra ones adds about 66 ms, so 2.6 seconds more, and a little for the last sector of each file, which is only partly used.
+    **1.** 1.4 MB is about 717 sectors, so 4.8 seconds, plus one seek. Forty files are 40 requests. Each of the 39 extra ones adds about 65 ms, so 2.5 seconds more, and a little for the last sector of each file, which is only partly used.
 
     **2.** The read takes about 1.1 seconds, and the picture stands still for all of it. That should be around 65 frames at 60 per second. The emulator counts 64.
 
-    **3.** One. 12 KB are 6 sectors, 40 ms. A second request costs 66 ms or more.
+    **3.** One. 12 KB are 6 sectors, 40 ms. A second request costs 65 ms or more.
 
     **4.** The program stops with a message that `readSectors` was called with a pending action. Call `pauseCDDA`, wait for the second call of the playback callback, and start the read there. The music has to start again afterwards.
 
