@@ -224,6 +224,10 @@ Until you press something the program plays the scale by itself, from left to ri
 <figcaption>The program on a real console (an SCPH-1001). The scale has started again from the left. The second key is the latest note, the first key came before it, and the short bar on the right is the eighth key, from the end of the previous scale. All three have been released and are sinking.</figcaption>
 </figure>
 
+<p class="book-run">
+<a class="md-button" data-pad target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/voices.ps-exe">Run voices</a>
+</p>
+
 You can [download the program](/play/voices.ps-exe) or build it from [its source](https://github.com/ps1dev/learn/tree/main/examples/voices) with `make`.
 
 ### What the console says

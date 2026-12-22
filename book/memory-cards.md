@@ -236,7 +236,12 @@ On an unformatted card, the first press of Cross only asks the question. To say 
 
 ## Running them
 
-Download [cardtalk](/play/cardtalk.ps-exe) and [save](/play/save.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/cardtalk) [sources](https://github.com/ps1dev/learn/tree/main/examples/save). PCSX-Redux has two memory cards, which are files on your computer, so you can try `save` there without risk. Pull the card while it writes: the emulator's Memory Card Manager has a box called *Memory Card 1 inserted*.
+<p class="book-run">
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/cardtalk.ps-exe">Run cardtalk</a>
+<a class="md-button" data-pad target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/save.ps-exe">Run save</a>
+</p>
+
+Download [cardtalk](/play/cardtalk.ps-exe) and [save](/play/save.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/cardtalk) [sources](https://github.com/ps1dev/learn/tree/main/examples/save). PCSX-Redux has two memory cards, which are files on your computer, so you can try `save` there without risk. The one in this page keeps its cards in your browser, and they are still there after you reload it. Pull the card while it writes: the desktop emulator's Memory Card Manager has a box called *Memory Card 1 inserted*.
 
 If the card goes away in the middle of a frame, the version of psyqo used here waits for it forever, and you have to reset. The other save is still good.
 

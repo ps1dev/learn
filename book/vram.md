@@ -276,6 +276,10 @@ The clipping is exact to the cell, and the offset put the same drawing in two di
 
 Reading back is good for tests and rare tricks. In a game, avoid it: the CPU has to wait until the GPU has finished everything before it.
 
+<p class="book-run">
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/vrammap.ps-exe">Run vrammap</a>
+</p>
+
 Download [vrammap](/play/vrammap.ps-exe) or build it from [its source](https://github.com/ps1dev/learn/tree/main/examples/vrammap). PCSX-Redux draws almost at once: the first part reports 2 lines there. So it shows whole cards in the first part, and it shows no cut in the third. For those two you need a console, or the pictures on this page.
 
 ## Try it

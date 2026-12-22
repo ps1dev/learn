@@ -171,6 +171,10 @@ Entering config mode starts a watchdog that resets the pad to digital after abou
 <figcaption>The program on a real console (SCPH-5501). Port 2 held Cross and Square, so its button halfword reads 3fffh and the program lit X and [].</figcaption>
 </figure>
 
+<p class="book-run">
+<a class="md-button" data-pad target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/pads.ps-exe">Run pads</a>
+</p>
+
 Under CI the program takes a different path. PCSX-Redux has an emulated pad, and the test forces Start down on it through a line of Lua. The program then checks that it reads the right id (`5A41h`), sees the forced press decoded, and confirms that the hand poll clocked all five bytes with the id and the fixed `5Ah` in place, and only then reports success. You can [download pads](/play/pads.ps-exe) or build it from [its source](https://github.com/ps1dev/learn/tree/main/examples/pads). As in the earlier chapters, the cycle count shown in an emulator is not the console's; the microsecond figure above is the measured one.
 
 ## Try it

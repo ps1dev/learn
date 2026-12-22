@@ -42,6 +42,9 @@ theme:
 extra_css:
   - css/book.css
 
+extra_javascript:
+  - js/run.js
+
 plugins:
   - search
   - privacy
