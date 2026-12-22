@@ -17,7 +17,7 @@ That draws a 32 by 32 enemy. The picture it reads is 1024 bytes. The program for
 
 ## Texels and pixels
 
-A **texel** is one dot of a texture, the thing a texture is made of. A pixel is one cell of VRAM, the 16-bit cell from chapter 4. The two are not the same size, and the difference is the whole subject of this section.
+A **texel** is one dot of a texture, the thing a texture is made of. A pixel is one cell of VRAM, the 16-bit cell from chapter 4. The two are not the same size.
 
 The GPU stores a texture in VRAM, so it has to pack texels into those 16-bit cells. It can do that in [three ways](https://psx-spx.consoledev.net/dev/ps1/gpu/video-memory-vram/#texture-bitmaps):
 
@@ -43,7 +43,7 @@ The GPU does not let a textured primitive point anywhere in VRAM. It reads texel
 
 Why 256? Because a textured primitive gives each corner a texture coordinate, a **U** across and a **V** down, and each of these is [one byte](https://psx-spx.consoledev.net/dev/ps1/gpu/render-rectangle-commands/). A byte counts from 0 to 255. There is no room to name a 257th texel, so the page is as large as the coordinates can reach.
 
-A page cannot start just anywhere. Its left edge is [a multiple of 64 cells](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e1h-draw-mode-setting-aka-tpage), and its top edge is 0 or 256. That divides the 1024 by 512 sheet into a grid of pages, sixteen across and two down. This is the grid chapter 4 promised to explain: a texture block starts at row 0 or row 256 because a texture page does, and the free space was measured in those blocks so that whole pages would fit.
+A page cannot start at any cell. Its left edge is [a multiple of 64 cells](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e1h-draw-mode-setting-aka-tpage), and its top edge is 0 or 256. That divides the 1024 by 512 sheet into a grid of pages, sixteen across and two down. This is the grid chapter 4 promised to explain: a texture block starts at row 0 or row 256 because a texture page does, and the free space was measured in those blocks so that whole pages would fit.
 
 A page is 256 cells wide whatever the color mode, so what fills it depends on the mode. At 4-bit, 256 cells hold 1024 texels across, so one page can hold a 1024 by 256 texel sheet, or sixteen 64-wide enemies side by side. At 15-bit, 256 cells hold 256 texels, and the page is full at one 256 by 256 image.
 
@@ -77,7 +77,7 @@ The **palette word** names the palette's position: its left edge in units of 16 
 
 A sprite is the simplest textured primitive. It is the rectangle from chapter 5 with a texture coordinate and a palette added. The `drawEnemy` at the top of the chapter fills one in: `texInfo.clut` is the palette word, built by `ClutIndex` from a plain vertex, and `texInfo.u` and `texInfo.v` are the top-left corner of the picture inside the page.
 
-A sprite carries no page word of its own. A [sprite takes its page](https://psx-spx.consoledev.net/dev/ps1/gpu/render-rectangle-commands/) from the last page word the GPU was given, which the program sends once per frame:
+A sprite has no page word of its own. A [sprite takes its page](https://psx-spx.consoledev.net/dev/ps1/gpu/render-rectangle-commands/) from the last page word the GPU was given, which the program sends once per frame:
 
 ```cpp
 --8<-- "examples/palettes/palettes.cpp:page"
@@ -121,7 +121,7 @@ In a texture, [color 0 is transparent](https://psx-spx.consoledev.net/dev/ps1/gp
 
 The cost of this rule is that a texture cannot hold ordinary black, because black is `0x0000` and `0x0000` is the hole. To draw a solid black texel you use `0x8000`: black with bit 15 set. That bit 15 is the **semi-transparency flag**, and what it does depends on the primitive.
 
-Bit 15 of a texel, or of a palette entry for an indexed texture, marks that texel as semi-transparent. If the primitive is opaque, the flag is ignored and `0x8000` is simply solid black. If the primitive is drawn with its own semi-transparency bit set, then every texel whose flag is on is [mixed with the pixel behind it](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#semi-transparency) instead of replacing it. There are four blend modes; the default adds half the new color to half the old.
+Bit 15 of a texel, or of a palette entry for an indexed texture, marks that texel as semi-transparent. If the primitive is opaque, the flag is ignored and `0x8000` is solid black. If the primitive is drawn with its own semi-transparency bit set, then every texel whose flag is on is [mixed with the pixel behind it](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#semi-transparency) instead of replacing it. There are four blend modes; the default adds half the new color to half the old.
 
 The ghost uses this. Its palette is built from the enemy's, with bit 15 set on every color except the eyes:
 
@@ -135,7 +135,7 @@ Semi-transparency costs time, because the GPU has to read each pixel before it w
 
 ## The texture window
 
-The water is one row of enemies wide but has to cover the whole screen. Rather than store a wide texture, the program repeats a small one with the **texture window**.
+The water is one row of enemies wide but has to cover the whole screen. The program stores a small texture and repeats it across the sprite with the **texture window**.
 
 The window command, [GP0(E2h)](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e2h-texture-window-setting), gives a mask and an offset, both in units of 8 texels. The GPU replaces the high bits of every U and V with the offset and keeps only the low bits named by the mask. The effect is that the texture coordinate wraps inside a small box, so a 32-texel tile repeats across a 320-pixel sprite:
 
@@ -149,6 +149,11 @@ psyqo has no type for this command, so the program sends the raw word. The windo
 
 Set a textured quad at an angle, so that one edge is near and the other is far, and the texture on it will not look right. Straight lines in the picture curve. The affine example shows this with a brick corridor: two walls running away from you, one drawn as a single quad, the other cut into pieces.
 
+<figure class="book-screen" markdown="0">
+<img src="../img/affine.png" width="720" height="540" alt="A brick corridor on a television. The left wall is one quad: its courses of bricks bow and the mortar lines curve toward the vanishing point. The right wall is cut into sixteen pieces: its courses run straight, with faint seams between the pieces. Text reads 16 pieces, off by 0, 32225 cycles.">
+<figcaption>The corridor on a real console (SCPH-7001). The left wall is one quad and bows; the right wall is sixteen pieces and runs straight.</figcaption>
+</figure>
+
 The cause is that the GPU has [no depth information](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#perspective-in-correct-rendering) when it fills a triangle. It knows each corner's screen position and each corner's texture coordinate, and it walks from one to the other in equal steps. On the screen that is correct: the far end of the wall is smaller, and the GPU draws it smaller. But the texture coordinate also moves in equal steps across the screen, and across a wall that recedes it should not. A band of wall near you covers fewer texels than an equally wide band far away. The GPU gives them the same number, so the bricks stretch where they should shrink, and the mortar lines bow.
 
 The cure is to cut the wall into pieces. Each piece is small enough that the error inside it is small, and the corners, where the texture coordinate is set exactly, are more frequent. The wall is drawn as a row of textured quads, each given equal steps in depth and in the texture:
@@ -157,7 +162,7 @@ The cure is to cut the wall into pieces. Each piece is small enough that the err
 --8<-- "examples/affine/affine.cpp:wall"
 ```
 
-The example draws the same wall with 1, 2, 4, 8 and 16 pieces, and measures how far the edge of a brick column lands from where perspective says it should:
+The example draws the same wall with 1, 2, 4, 8 and 16 pieces, and measures how far the edge of a brick column sits from where perspective says it should:
 
 | Pieces | Edge off by | Cycles to draw |
 |---|---|---|
@@ -173,7 +178,7 @@ One warning from psx-spx, which the chapter does not need to lean on but you wil
 
 ## The texture cache
 
-A textured primitive reads VRAM for every pixel, and VRAM is slow. To soften that, the GPU has a [2 KB texture cache](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/). When it needs a texel it has read recently, it takes it from the cache instead of VRAM, and the primitive draws faster. When the texel is not there, it has to read it, and that is a **miss**.
+A textured primitive reads VRAM for every pixel, and VRAM is slow. To soften that, the GPU has a [2 KB texture cache](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/). When it needs a texel that is already in the cache, it uses that copy and the primitive draws faster. When the texel is not there, it has to read it from VRAM, and that is a **miss**.
 
 The texcache example measures the difference. It draws a sprite, empties the cache with the [clear-cache command](https://psx-spx.consoledev.net/dev/ps1/gpu/i-o-ports-dma-channels-commands-vram/#clear-cache) so the first draw must miss everything, times that draw, then times a second draw of the same sprite, which finds its texels already cached:
 
