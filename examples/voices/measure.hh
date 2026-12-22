@@ -137,6 +137,20 @@ void measureFlags(uint8_t flags) {
         SPU_VOICES[c_testVoice].sampleRepeatAddr * 8);
 }
 
+// A voice with no end flag of its own reads on until it meets one. Finds
+// the first in what was left in sound RAM after the block of measureFlags.
+void findNextEnd() {
+    static adpcm::Sample<256> s_after;
+    readSoundRam(c_testAddr, &s_after, sizeof(s_after));
+    for (unsigned i = 1; i < 256; i++) {
+        if (!(s_after.blocks[i].flags & adpcm::EndMute)) continue;
+        ramsyscall_printf("next end flag: %u blocks later, flags %02x\n", i,
+                          s_after.blocks[i].flags);
+        return;
+    }
+    ramsyscall_printf("next end flag: none in 255 blocks\n");
+}
+
 // Sustain level 0 stops the decay above zero.
 void measureSustain(unsigned level) {
     silenceTestVoice();
@@ -232,10 +246,11 @@ void measureEverything() {
     }
     good = measureReverb() && good;
     for (unsigned pitch :
-         {0x0053, 0x0800, 0x1000, 0x2000, 0x3fff, 0x4000}) {
+         {0x0053, 0x0800, 0x1000, 0x2000, 0x3fff, 0x8000}) {
         measureLength(pitch);
     }
     for (unsigned flags : {7, 5, 3, 1, 0}) measureFlags(flags);
+    findNextEnd();
     measureSustain(0);
     measureSustain(10);
     measureBothKeys("silent voice, on then off", false, 1, -1);

@@ -12,7 +12,7 @@
 <text class="d-text d-small d-mid d-ink" x="112" y="90">byte 2</text>
 <text class="d-text d-small d-mid d-ink" x="508" y="90">byte 15</text>
 <path class="d-open" d="M84 74 L120 130"/>
-<path class="d-open" d="M124 74 L300 130"/>
+<path class="d-open" d="M124 74 L210 130"/>
 <rect class="d-box d-fast" x="120" y="130" width="90" height="40" rx="2"/>
 <line class="d-open" x1="165" y1="130" x2="165" y2="170"/>
 <text class="d-text d-small d-mid d-ink" x="142" y="154">s0</text>

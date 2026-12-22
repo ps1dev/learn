@@ -21,8 +21,8 @@
 namespace {
 
 // --8<-- [start:tone]
-// One cycle of a sine, the 28 numbers of a single ADPCM block. Encoding
-// this by hand is the exercise at the end of the chapter.
+// One cycle of a sine, the 28 numbers of a single ADPCM block. This is the
+// block that the chapter encodes by hand.
 constexpr int16_t c_sine[28] = {
     0,      2670,   5207,   7482,  9382,  10812,  11699,
     12000,  11699,  10812,  9382,  7482,  5207,   2670,
