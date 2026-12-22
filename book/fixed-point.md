@@ -177,7 +177,7 @@ You can measure it without any 3D. `RTPS` ends with `MAC0 = H / SZ3 * DQA + DQB`
 
 We reproduced the published algorithm on a PC and ran it over every `H` from 1 to 65535 and every valid depth, about 3.2 billion divisions. Three quarters of the results, 75.3%, matched a rounded long division exactly. Another 24.2% were off by one in the last of the 16 fraction bits, and the worst case was off by three. The accuracy depends on `H`. For `H = 120` over its 65475 valid depths, the console's divider ran 101 quotients one under and 99 one over, none further, and the PC model gave the same counts.
 
-The divider also saturates. When the depth is half the projection distance or less, the vertex is at or nearer than the near plane from chapter 7, and the quotient pins to its maximum `0x1ffff` with an overflow flag. We measured `120 / 60`, exactly half, returning that. The vertex is too close. The example plots the error across three ranges of depth, as ticks above, below and on the center line.
+The divider also saturates. When the depth is half the projection distance or less, the vertex is as near as the point where chapter 7's projection overflows, with `z` below half of `H`, and the quotient pins to its maximum `0x1ffff` with an overflow flag. We measured `120 / 60`, exactly half, returning that. The vertex is too close. The example plots the error across three ranges of depth, as ticks above, below and on the center line.
 
 ## Error in a rotation matrix
 
