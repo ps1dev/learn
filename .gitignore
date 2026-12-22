@@ -15,3 +15,5 @@ examples/seektime/silence.raw
 examples/seektime/seektime.bin
 examples/seektime/seektime.cue
 __pycache__/
+examples/styles/styles.bin
+examples/styles/styles.cue
