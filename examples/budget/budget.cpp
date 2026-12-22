@@ -146,6 +146,7 @@ void BudgetScene::readPad(uint32_t passed) {
 }
 
 void BudgetScene::countPictures(uint32_t passed) {
+    if (passed == 0) return;  // The first call after start().
     unsigned rate = gpu().getRefreshRate();
     m_pictures++;
     m_vblanks += passed;
