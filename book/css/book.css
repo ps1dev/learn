@@ -192,6 +192,8 @@
 .d-text { fill: var(--d-ink); font-family: var(--book-sans); font-size: 15px; }
 .d-name { font-weight: 700; }
 .d-small { fill: var(--d-soft); font-size: 13px; }
+.d-ink { fill: var(--d-ink); }
+.d-tick { stroke: var(--d-fast-line); }
 .d-mid { text-anchor: middle; }
 .d-end { text-anchor: end; }
 .d-box { stroke-width: 1.5; }

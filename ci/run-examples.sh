@@ -5,8 +5,9 @@
 #   ci/run-examples.sh <pcsx-redux or its AppRun> <openbios.bin>
 #
 # Run from the repository root after building the examples with
-# BOOK_CI=true. Every examples/*/ directory has to be listed below, so a new
-# example cannot be left out of the run by accident.
+# BOOK_CI=true. Every examples/*/ directory needs a ci-pass file: the regular
+# expression its success line has to match. An optional ci-flags file holds
+# extra PCSX-Redux arguments, with paths relative to the repository root.
 
 set -u
 
@@ -18,26 +19,19 @@ EMU=${1:?usage: $0 <pcsx-redux> <openbios.bin>}
 BIOS=${2:?usage: $0 <pcsx-redux> <openbios.bin>}
 TIMEOUT=${TIMEOUT:-60}
 
-# name;success regex
-EXAMPLES=(
-    "tour;^BOOK-PASS tour stops=7$"
-    "frames;^BOOK-PASS frames count=[0-9]+ rate=(50|60)$"
-)
-
 fail=0
-declare -A known
-for e in "${EXAMPLES[@]}"; do known[${e%%;*}]=1; done
-for d in examples/*/; do
-    d=$(basename "$d")
-    if [ -z "${known[$d]:-}" ]; then
-        echo "UNLISTED: examples/$d is not in $0"
-        fail=1
-    fi
-done
-
+passed=0
 LOGS=$(mktemp -d)
-for e in "${EXAMPLES[@]}"; do
-    IFS=';' read -r name token <<< "$e"
+for d in examples/*/; do
+    name=$(basename "$d")
+    if [ ! -s "$d/ci-pass" ]; then
+        echo "UNLISTED: examples/$name has no ci-pass file"
+        fail=1
+        continue
+    fi
+    token=$(head -1 "$d/ci-pass")
+    flags=()
+    [ -f "$d/ci-flags" ] && read -r -a flags < "$d/ci-flags"
     exe="examples/$name/$name.ps-exe"
     if [ ! -f "$exe" ]; then
         echo "MISSING: $exe was not built"
@@ -48,11 +42,12 @@ for e in "${EXAMPLES[@]}"; do
     home="$LOGS/home-$name"
     mkdir -p "$home"
     HOME="$home" XDG_CONFIG_HOME="$home/.config" timeout -k 10 "$TIMEOUT" "$EMU" -no-ui -run -stdout -testmode \
-        -interpreter -bios "$BIOS" -loadexe "$exe" > "$log" 2>&1
+        -interpreter -bios "$BIOS" "${flags[@]}" -loadexe "$exe" > "$log" 2>&1
     rc=$?
     line=$(sed 's/\x1b\[[0-9;]*m//g' "$log" | tr -d '\r' | grep -aE "$token" | tail -1)
     if [ $rc -eq 0 ] && [ -n "$line" ]; then
         echo "PASS $name: $line"
+        passed=$((passed + 1))
     else
         echo "FAIL $name: exit $rc, no success line"
         sed 's/\x1b\[[0-9;]*m//g' "$log" | tail -40 | sed 's/^/    /'
@@ -60,5 +55,6 @@ for e in "${EXAMPLES[@]}"; do
     fi
 done
 
-[ $fail -eq 0 ] && echo "all ${#EXAMPLES[@]} example(s) passed"
+echo "$passed example(s) passed"
+[ $passed -gt 0 ] || fail=1
 exit $fail

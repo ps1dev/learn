@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 170" role="img" aria-label="One turn of the loop. From main RAM the lw takes seven cycles and the three other instructions one each, ten in total. From the scratchpad all four take one cycle, four in total.">
+<text class="d-text d-name" x="4" y="20">Main RAM: 10 cycles</text>
+<rect class="d-box d-fast" x="4" y="30" width="322" height="38" rx="2"/>
+<path class="d-tick" d="M50 30v8"/>
+<path class="d-tick" d="M96 30v8"/>
+<path class="d-tick" d="M142 30v8"/>
+<path class="d-tick" d="M188 30v8"/>
+<path class="d-tick" d="M234 30v8"/>
+<path class="d-tick" d="M280 30v8"/>
+<text class="d-text d-small d-mid d-ink" x="165" y="54">lw</text>
+<rect class="d-box d-plain" x="326" y="30" width="46" height="38" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="349" y="54">addiu</text>
+<rect class="d-box d-plain" x="372" y="30" width="46" height="38" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="395" y="54">bne</text>
+<rect class="d-box d-plain" x="418" y="30" width="46" height="38" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="441" y="54">addu</text>
+<text class="d-text d-name" x="4" y="108">Scratchpad: 4 cycles</text>
+<rect class="d-box d-fast" x="4" y="118" width="46" height="38" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="27" y="142">lw</text>
+<rect class="d-box d-plain" x="50" y="118" width="46" height="38" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="73" y="142">addiu</text>
+<rect class="d-box d-plain" x="96" y="118" width="46" height="38" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="119" y="142">bne</text>
+<rect class="d-box d-plain" x="142" y="118" width="46" height="38" rx="2"/>
+<text class="d-text d-small d-mid d-ink" x="165" y="142">addu</text>
+</svg>
