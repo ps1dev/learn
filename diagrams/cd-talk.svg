@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 250" role="img" aria-label="A read, from left to right. The program sends Setloc, Setmode and ReadN, and the drive acknowledges each with an interrupt. The drive moves its head. Then it raises one interrupt for each sector. After the last sector the program sends Pause, which the drive acknowledges, and a last interrupt says that it is done. The program goes on running its frames the whole time.">
+<text class="d-text d-name" x="8" y="58">Program</text>
+<text class="d-text d-name" x="8" y="188">Drive</text>
+<rect class="d-box d-plain" x="84" y="40" width="468" height="28" rx="2"/>
+<rect class="d-box d-slow" x="84" y="170" width="468" height="28" rx="2"/>
+<text class="d-text d-small d-ink" x="108" y="59">your frames go on</text>
+<path class="d-wire" style="stroke-width:1.5" d="M100 68V170M96 164L100 170L104 164"/>
+<text class="d-text d-small d-ink d-mid" x="100" y="30">Setloc</text>
+<path class="d-open" d="M100 34v6"/>
+<path class="d-wire-slow" style="stroke-width:1.5" d="M120 170V68M116 74L120 68L124 74"/>
+<path class="d-wire" style="stroke-width:1.5" d="M160 68V170M156 164L160 170L164 164"/>
+<text class="d-text d-small d-ink d-mid" x="160" y="30">Setmode</text>
+<path class="d-open" d="M160 34v6"/>
+<path class="d-wire-slow" style="stroke-width:1.5" d="M180 170V68M176 74L180 68L184 74"/>
+<path class="d-wire" style="stroke-width:1.5" d="M220 68V170M216 164L220 170L224 164"/>
+<text class="d-text d-small d-ink d-mid" x="220" y="30">ReadN</text>
+<path class="d-open" d="M220 34v6"/>
+<path class="d-wire-slow" style="stroke-width:1.5" d="M240 170V68M236 74L240 68L244 74"/>
+<path class="d-wire" style="stroke-width:1.5" d="M452 68V170M448 164L452 170L456 164"/>
+<text class="d-text d-small d-ink d-mid" x="452" y="30">Pause</text>
+<path class="d-open" d="M452 34v6"/>
+<path class="d-wire-slow" style="stroke-width:1.5" d="M472 170V68M468 74L472 68L476 74"/>
+<rect class="d-box d-plain" x="256" y="170" width="106" height="28" rx="2"/>
+<text class="d-text d-small d-ink d-mid" x="309" y="189">moving the head</text>
+<path class="d-wire-fast" style="stroke-width:1.5" d="M380 170V68M376 74L380 68L384 74"/>
+<path class="d-wire-fast" style="stroke-width:1.5" d="M408 170V68M404 74L408 68L412 74"/>
+<path class="d-wire-fast" style="stroke-width:1.5" d="M436 170V68M432 74L436 68L440 74"/>
+<path class="d-wire-slow" style="stroke-width:1.5" d="M528 170V68M524 74L528 68L532 74"/>
+<text class="d-text d-small d-ink d-mid" x="408" y="30">sectors</text>
+<text class="d-text d-small d-ink d-mid" x="530" y="30">done</text>
+<path class="d-wire" style="stroke-width:1.5" d="M20 222V240M16 234L20 240L24 234"/>
+<text class="d-text d-small" x="32" y="236">command</text>
+<path class="d-wire-slow" style="stroke-width:1.5" d="M130 240V222M126 228L130 222L134 228"/>
+<text class="d-text d-small" x="142" y="236">reply, by interrupt</text>
+<path class="d-wire-fast" style="stroke-width:1.5" d="M290 240V222M286 228L290 222L294 228"/>
+<text class="d-text d-small" x="304" y="236">one sector ready, by interrupt</text>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 140" role="img" aria-label="The start of the loader disc, by sector number. Sector 16 holds the volume descriptor, which says that the root directory is at sector 22. The directory says that LEVEL.DAT starts at sector 48 and is 307200 bytes long, which is 150 sectors.">
+<rect class="d-box d-plain" x="8" y="40" width="70" height="44" rx="2"/>
+<text class="d-text d-small d-ink d-mid" x="43.0" y="60">license</text>
+<text class="d-text d-small d-ink d-mid" x="43.0" y="76"></text>
+<rect class="d-box d-slow" x="78" y="40" width="96" height="44" rx="2"/>
+<text class="d-text d-small d-ink d-mid" x="126.0" y="60">volume</text>
+<text class="d-text d-small d-ink d-mid" x="126.0" y="76">descriptor</text>
+<rect class="d-box d-plain" x="174" y="40" width="40" height="44" rx="2"/>
+<text class="d-text d-small d-ink d-mid" x="194.0" y="60">...</text>
+<text class="d-text d-small d-ink d-mid" x="194.0" y="76"></text>
+<rect class="d-box d-slow" x="214" y="40" width="96" height="44" rx="2"/>
+<text class="d-text d-small d-ink d-mid" x="262.0" y="60">root</text>
+<text class="d-text d-small d-ink d-mid" x="262.0" y="76">directory</text>
+<rect class="d-box d-plain" x="310" y="40" width="40" height="44" rx="2"/>
+<text class="d-text d-small d-ink d-mid" x="330.0" y="60">...</text>
+<text class="d-text d-small d-ink d-mid" x="330.0" y="76"></text>
+<rect class="d-box d-fast" x="350" y="40" width="202" height="44" rx="2"/>
+<text class="d-text d-small d-ink d-mid" x="451.0" y="60">LEVEL.DAT</text>
+<text class="d-text d-small d-ink d-mid" x="451.0" y="76">150 sectors</text>
+<text class="d-text d-small" x="8" y="30">0</text>
+<text class="d-text d-small" x="78" y="30">16</text>
+<text class="d-text d-small" x="214" y="30">22</text>
+<text class="d-text d-small" x="350" y="30">48</text>
+<path class="d-wire" d="M126 84v24h136v-18M258 96l4 -6l4 6"/>
+<text class="d-text d-small d-ink d-mid" x="194" y="126">directory at 22</text>
+<path class="d-wire" d="M286 84v24h165v-18M447 96l4 -6l4 6"/>
+<text class="d-text d-small d-ink d-mid" x="390" y="126">LEVEL.DAT;1 at 48, 307200 bytes</text>
+</svg>
