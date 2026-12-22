@@ -321,7 +321,7 @@ void SeekTimeScene::frame() {
 
     font.printf(gpu(), {{.x = 16, .y = 16}}, white, "%u sectors", c_count);
     int16_t y = 32;
-    for (unsigned i = 0; i < c_wayCount; i++, y += 14) {
+    for (unsigned i = 0; i < c_wayCount; i++, y += 17) {
         font.printf(gpu(), {{.x = 16, .y = y}}, white, "%s",
                     c_ways[i].name);
         font.printf(gpu(), {{.x = 200, .y = y}}, white, "%5u ms",
@@ -331,7 +331,7 @@ void SeekTimeScene::frame() {
     font.printf(gpu(), {{.x = 200, .y = y}}, white, "%3u.%u %%",
                 m_cpuLeft / 10, m_cpuLeft % 10);
     y += 20;
-    for (unsigned i = 0; i < m_seekCount; i++, y += 14) {
+    for (unsigned i = 0; i < m_seekCount; i++, y += 17) {
         font.printf(gpu(), {{.x = 16, .y = y}}, white, "%u sectors away",
                     c_distances[i]);
         font.printf(gpu(), {{.x = 200, .y = y}}, white, "%5u ms",

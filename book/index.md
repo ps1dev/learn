@@ -35,7 +35,7 @@ Statements about the hardware link to the page of [psx-spx](https://psx-spx.cons
 11. [Controllers](controllers.md): what a pad really sends.
 12. [Memory cards](memory-cards.md): saving a game safely.
 
-Chapters without a link are not written yet. The [outline](https://github.com/ps1dev/learn/blob/main/OUTLINE.md) says what each will cover.
+Chapter 8 is written. It describes fixes to psyqo's math that are [on their way](https://github.com/pcsx-redux/nugget/pull/529), and goes up when they are released.
 
 ## Before you start
 
