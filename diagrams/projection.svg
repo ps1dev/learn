@@ -1,18 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 256" role="img" aria-label="Side view of a projection. A line runs from the eye to a vertex at depth z and height x. It crosses the screen, which stands at distance H from the eye, at height x times H divided by z.">
-<path class="d-box d-open" stroke-dasharray="4 3" d="M24 140H440"/>
-<path class="d-wire" d="M24 140L400 30"/>
-<path class="d-box d-open" d="M146 36V176"/>
-<path class="d-wire-fast" d="M146 104V140"/>
-<path class="d-wire-slow" d="M400 30V140"/>
-<circle class="d-ink" cx="24" cy="140" r="5"/>
-<circle class="d-ink" cx="400" cy="30" r="5"/>
-<text class="d-text" x="8" y="120">eye</text>
-<text class="d-text d-mid" x="146" y="26">screen</text>
-<text class="d-text d-mid" x="400" y="18">vertex</text>
-<text class="d-text d-name" x="412" y="92">x</text>
-<text class="d-text d-name" x="156" y="130">x · H / z</text>
-<path class="d-box d-open" d="M24 188v8H146v-8"/>
-<text class="d-text d-name d-mid" x="85.0" y="214">H</text>
-<path class="d-box d-open" d="M24 222v8H400v-8"/>
-<text class="d-text d-name d-mid" x="212.0" y="248">z</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 266" role="img" aria-label="Side view of a projection, with y pointing down. A line runs from the eye to a vertex at depth z, a distance y below the eye's level. It crosses the screen, which stands at distance H from the eye, at y times H divided by z below that level.">
+<path class="d-box d-open" stroke-dasharray="4 3" d="M24 66H440"/>
+<path class="d-wire" d="M24 66L400 170"/>
+<path class="d-box d-open" d="M146 28V166"/>
+<path class="d-wire-fast" d="M146 66V100"/>
+<path class="d-wire-slow" d="M400 66V170"/>
+<circle class="d-ink" cx="24" cy="66" r="5"/>
+<circle class="d-ink" cx="400" cy="170" r="5"/>
+<text class="d-text" x="12" y="50">eye</text>
+<text class="d-text d-mid" x="146" y="18">screen</text>
+<text class="d-text d-mid" x="400" y="194">vertex</text>
+<text class="d-text d-name" x="412" y="122">y</text>
+<text class="d-text d-name" x="156" y="86">y · H / z</text>
+<path class="d-box d-open" d="M24 180v8H146v-8"/>
+<text class="d-text d-name d-mid" x="85" y="206">H</text>
+<path class="d-box d-open" d="M24 218v8H400v-8"/>
+<text class="d-text d-name d-mid" x="212" y="246">z</text>
 </svg>
