@@ -154,9 +154,17 @@ unsigned SeekTimeScene::work(bool reading) {
 void SeekTimeScene::measure() {
     auto& cdrom = seekTime.m_cdrom;
     m_state = FAILED;
-    if (!cdrom.resetBlocking(gpu())) return;
-    psyqo::MSF toc[100];
-    if (!cdrom.readTOCBlocking(toc, 100, gpu())) return;
+    syscall_puts("reset\n");
+    if (!cdrom.resetBlocking(gpu())) {
+        syscall_puts("the reset failed\n");
+        return;
+    }
+    syscall_puts("first read\n");
+    read(c_home, 1, s_buffer);
+    if (!m_ok) {
+        syscall_puts("the first read failed\n");
+        return;
+    }
 
     uint32_t sums[c_wayCount];
     for (unsigned i = 0; i < c_wayCount; i++) {
@@ -164,7 +172,10 @@ void SeekTimeScene::measure() {
         sums[i] = psyqo::adler32(s_buffer, sizeof(s_buffer));
         ramsyscall_printf("%s: %u us, sum %08x\n", c_ways[i].name,
                           m_micros[i], sums[i]);
-        if (!m_ok || sums[i] != sums[0]) return;
+        if (!m_ok || sums[i] != sums[0]) {
+            syscall_puts("a read failed, or gave other bytes\n");
+            return;
+        }
     }
 
     unsigned idle = work(false);
@@ -174,6 +185,11 @@ void SeekTimeScene::measure() {
 
     // Stay on the data track: it ends where track 2 begins, less the two
     // seconds before each of the two tracks.
+    psyqo::MSF toc[100];
+    if (!cdrom.readTOCBlocking(toc, 100, gpu())) {
+        syscall_puts("reading the table of contents failed\n");
+        return;
+    }
     uint32_t end = toc[2].toLBA();
     for (uint32_t distance : c_distances) {
         if (c_home + distance + 300 >= end) break;

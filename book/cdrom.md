@@ -46,12 +46,12 @@ At 150 sectors per second, the data itself needs 0.85 seconds. On an SCPH-9002, 
 
 <figure markdown="0">
 --8<-- "cd-reads.svg"
-<figcaption>The same 128 sectors, drawn on the same scale. Green is data arriving, orange is everything else.</figcaption>
+<figcaption>The same 128 sectors, drawn on the same scale. Green is data arriving. The pause is from psx-spx, and the 33 ms is what remains of the 72.</figcaption>
 </figure>
 
 The disc doesn't stop turning when your request ends. The drive has to be told to pause, and [a pause at double speed takes about 32 ms](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#second-response), the time of five sectors. By then the next sector has gone past. The next request has to bring the head back, wait for the right place to come round, and start again.
 
-That is a **seek**, and here the head had nowhere to go. When the data is elsewhere on the disc, the head also has to travel. psx-spx has [no table of seek times](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#second-response). The `seektime` program of this chapter measures them on your console, from 1 sector to 130,000.
+That is a **seek**, and here the head had nowhere to go. When the data is elsewhere on the disc, the head also has to travel. psx-spx has [no table of seek times](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#second-response). The `seektime` program of this chapter measures them on your console, up to 130,000 sectors away if the disc is long enough.
 
 Every extra request costs about 66 ms, before any travel. In that time the drive could have read ten sectors, or 20 KB. That gives us three rules for laying out a disc:
 
@@ -113,7 +113,7 @@ The program `styles` does the same job in the three ways psyqo offers. It loads 
 --8<-- "examples/styles/styles.cpp:callbacks"
 ```
 
-Every call returns at once. The lambda you pass runs later, when the drive has answered. psyqo calls it from the main program, outside the interrupt handler, so it may use any variable of your game without precautions.
+Every call returns at once. The lambda you pass runs later, when the drive has answered. psyqo calls it from the main program, outside the interrupt handler, so it can share variables with your game without turning interrupts off.
 
 There is nothing between you and the drive here. For a single read it is the shortest of the three. For a chain, each step nests inside the previous one, and each has to handle failure for itself.
 
