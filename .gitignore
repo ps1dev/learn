@@ -5,3 +5,15 @@
 *.ps-exe
 site/
 .cache/
+examples/loader/level.dat
+examples/loader/music.raw
+examples/loader/level-sum.hh
+examples/loader/loader.bin
+examples/loader/loader.cue
+examples/seektime/filler.bin
+examples/seektime/silence.raw
+examples/seektime/seektime.bin
+examples/seektime/seektime.cue
+__pycache__/
+examples/styles/styles.bin
+examples/styles/styles.cue

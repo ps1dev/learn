@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 150" role="img" aria-label="A Mode 2 Form 1 sector, 2352 bytes on the disc. From left: 12 bytes of sync, a 4-byte header holding the minute, second and frame, an 8-byte sub-header, 2048 bytes of user data, a 4-byte error-detection code, and 276 bytes of error-correction code. Only the 2048 data bytes reach your program.">
+<rect class="d-box d-plain" x="12" y="34" width="38" height="40" rx="2"/>
+<rect class="d-box d-plain" x="50" y="34" width="38" height="40" rx="2"/>
+<rect class="d-box d-plain" x="88" y="34" width="32" height="40" rx="2"/>
+<rect class="d-box d-fast" x="120" y="34" width="240" height="40" rx="2"/>
+<rect class="d-box d-slow" x="360" y="34" width="28" height="40" rx="2"/>
+<rect class="d-box d-slow" x="388" y="34" width="132" height="40" rx="2"/>
+
+<text class="d-text d-small d-mid d-ink" x="31" y="59">sync</text>
+<text class="d-text d-small d-mid d-ink" x="69" y="59">head</text>
+<text class="d-text d-small d-mid d-ink" x="104" y="59">sub</text>
+<text class="d-text d-small d-mid d-ink" x="240" y="59">user data</text>
+<text class="d-text d-small d-mid d-ink" x="374" y="59">edc</text>
+<text class="d-text d-small d-mid d-ink" x="454" y="59">ecc</text>
+
+<text class="d-text d-small d-mid d-soft" x="31" y="90">12</text>
+<text class="d-text d-small d-mid d-soft" x="69" y="90">4</text>
+<text class="d-text d-small d-mid d-soft" x="104" y="90">8</text>
+<text class="d-text d-small d-mid d-soft" x="240" y="90">2048</text>
+<text class="d-text d-small d-mid d-soft" x="374" y="90">4</text>
+<text class="d-text d-small d-mid d-soft" x="454" y="90">276</text>
+
+<path class="d-wire" d="M120 104v10h240v-10" fill="none"/>
+<text class="d-text d-small d-mid d-soft" x="240" y="130">what your program reads: 2048 bytes</text>
+<text class="d-text d-name d-end d-ink" x="520" y="26">2352 bytes</text>
+</svg>

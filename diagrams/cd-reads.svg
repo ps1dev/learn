@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 224" role="img" aria-label="Reading the same 150 sectors in two ways, on one time scale. One request takes 1.06 seconds, nearly all of it data. 150 requests take 10.79 seconds. Below, one of those requests enlarged: 72 milliseconds, of which about 33 are for finding the sector, 6.7 for the sector itself and 32 for the pause.">
+<text class="d-text d-name" x="12" y="20">One request: 1.06 s</text>
+<rect class="d-box d-fast" x="12" y="30" width="48" height="26" rx="2"/>
+<rect class="d-box d-slow" x="60" y="30" width="4" height="26" rx="2"/>
+<text class="d-text d-name" x="12" y="86">150 requests: 10.79 s</text>
+<rect class="d-box d-slow" x="12" y="96" width="518" height="26" rx="2"/>
+<path class="d-tick" d="M13.7 96v26M17.2 96v26M20.6 96v26M24.1 96v26M27.5 96v26M31.0 96v26M34.4 96v26M37.9 96v26M41.4 96v26M44.8 96v26M48.3 96v26M51.7 96v26M55.2 96v26M58.6 96v26M62.1 96v26M65.5 96v26M69.0 96v26M72.4 96v26M75.9 96v26M79.3 96v26M82.8 96v26M86.2 96v26M89.7 96v26M93.2 96v26M96.6 96v26M100.1 96v26M103.5 96v26M107.0 96v26M110.4 96v26M113.9 96v26M117.3 96v26M120.8 96v26M124.2 96v26M127.7 96v26M131.1 96v26M134.6 96v26M138.0 96v26M141.5 96v26M145.0 96v26M148.4 96v26M151.9 96v26M155.3 96v26M158.8 96v26M162.2 96v26M165.7 96v26M169.1 96v26M172.6 96v26M176.0 96v26M179.5 96v26M182.9 96v26M186.4 96v26M189.8 96v26M193.3 96v26M196.8 96v26M200.2 96v26M203.7 96v26M207.1 96v26M210.6 96v26M214.0 96v26M217.5 96v26M220.9 96v26M224.4 96v26M227.8 96v26M231.3 96v26M234.7 96v26M238.2 96v26M241.6 96v26M245.1 96v26M248.6 96v26M252.0 96v26M255.5 96v26M258.9 96v26M262.4 96v26M265.8 96v26M269.3 96v26M272.7 96v26M276.2 96v26M279.6 96v26M283.1 96v26M286.5 96v26M290.0 96v26M293.4 96v26M296.9 96v26M300.4 96v26M303.8 96v26M307.3 96v26M310.7 96v26M314.2 96v26M317.6 96v26M321.1 96v26M324.5 96v26M328.0 96v26M331.4 96v26M334.9 96v26M338.3 96v26M341.8 96v26M345.2 96v26M348.7 96v26M352.2 96v26M355.6 96v26M359.1 96v26M362.5 96v26M366.0 96v26M369.4 96v26M372.9 96v26M376.3 96v26M379.8 96v26M383.2 96v26M386.7 96v26M390.1 96v26M393.6 96v26M397.0 96v26M400.5 96v26M404.0 96v26M407.4 96v26M410.9 96v26M414.3 96v26M417.8 96v26M421.2 96v26M424.7 96v26M428.1 96v26M431.6 96v26M435.0 96v26M438.5 96v26M441.9 96v26M445.4 96v26M448.8 96v26M452.3 96v26M455.8 96v26M459.2 96v26M462.7 96v26M466.1 96v26M469.6 96v26M473.0 96v26M476.5 96v26M479.9 96v26M483.4 96v26M486.8 96v26M490.3 96v26M493.7 96v26M497.2 96v26M500.6 96v26M504.1 96v26M507.6 96v26M511.0 96v26M514.5 96v26M517.9 96v26M521.4 96v26M524.8 96v26M528.3 96v26"/>
+<path class="d-open" stroke-dasharray="4 3" d="M12 122V160M15.5 122L530 160"/>
+<rect class="d-box d-slow" x="12" y="160" width="238" height="34" rx="2"/>
+<rect class="d-box d-fast" x="250" y="160" width="48" height="34" rx="2"/>
+<rect class="d-box d-slow" x="298" y="160" width="232" height="34" rx="2"/>
+<text class="d-text d-small d-ink d-mid" x="131" y="181">find the place: 33 ms</text>
+<text class="d-text d-small d-ink d-mid" x="274" y="181">6.7</text>
+<text class="d-text d-small d-ink d-mid" x="414" y="181">pause: 32 ms</text>
+<text class="d-text d-small" x="12" y="214">One of the 150, enlarged: 72 ms</text>
+</svg>
