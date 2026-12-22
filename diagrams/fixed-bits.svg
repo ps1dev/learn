@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 172" role="img" aria-label="The lower sixteen bits of a 20.12 number that holds 6144. The binary point sits between bit 12 and bit 11. Bits 12 and up are whole units, bits 11 down to 0 are the fraction. Bit 12 is set and worth 1. Bit 11 is set and worth one half. All others are 0, so the number is 1.5.">
+<text class="d-text d-name" x="20" y="20">6144 as 20.12, lower 16 of 32 bits</text>
+<text class="d-text d-small d-mid" x="35" y="46">15</text>
+<rect class="d-box d-plain" x="20" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="35" y="74">0</text>
+<text class="d-text d-small d-mid" x="65" y="46">14</text>
+<rect class="d-box d-plain" x="50" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="65" y="74">0</text>
+<text class="d-text d-small d-mid" x="95" y="46">13</text>
+<rect class="d-box d-plain" x="80" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="95" y="74">0</text>
+<text class="d-text d-small d-mid" x="125" y="46">12</text>
+<rect class="d-box d-fast" x="110" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="125" y="74">1</text>
+<text class="d-text d-small d-mid" x="155" y="46">11</text>
+<rect class="d-box d-fast" x="140" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="155" y="74">1</text>
+<text class="d-text d-small d-mid" x="185" y="46">10</text>
+<rect class="d-box d-plain" x="170" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="185" y="74">0</text>
+<text class="d-text d-small d-mid" x="215" y="46">9</text>
+<rect class="d-box d-plain" x="200" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="215" y="74">0</text>
+<text class="d-text d-small d-mid" x="245" y="46">8</text>
+<rect class="d-box d-plain" x="230" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="245" y="74">0</text>
+<text class="d-text d-small d-mid" x="275" y="46">7</text>
+<rect class="d-box d-plain" x="260" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="275" y="74">0</text>
+<text class="d-text d-small d-mid" x="305" y="46">6</text>
+<rect class="d-box d-plain" x="290" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="305" y="74">0</text>
+<text class="d-text d-small d-mid" x="335" y="46">5</text>
+<rect class="d-box d-plain" x="320" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="335" y="74">0</text>
+<text class="d-text d-small d-mid" x="365" y="46">4</text>
+<rect class="d-box d-plain" x="350" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="365" y="74">0</text>
+<text class="d-text d-small d-mid" x="395" y="46">3</text>
+<rect class="d-box d-plain" x="380" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="395" y="74">0</text>
+<text class="d-text d-small d-mid" x="425" y="46">2</text>
+<rect class="d-box d-plain" x="410" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="425" y="74">0</text>
+<text class="d-text d-small d-mid" x="455" y="46">1</text>
+<rect class="d-box d-plain" x="440" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="455" y="74">0</text>
+<text class="d-text d-small d-mid" x="485" y="46">0</text>
+<rect class="d-box d-plain" x="470" y="52" width="30" height="34" rx="2"/>
+<text class="d-text d-mid" x="485" y="74">0</text>
+<circle class="d-ink" cx="140" cy="92" r="4"/>
+<path class="d-wire" d="M20 100 L20 106 L136 106 L136 100"/>
+<text class="d-text d-small d-mid" x="78" y="124">whole units</text>
+<path class="d-wire" d="M144 100 L144 106 L500 106 L500 100"/>
+<text class="d-text d-small d-mid" x="322" y="124">fraction</text>
+<text class="d-text d-mid" x="260" y="158">bit 12 is worth 1, bit 11 is worth 1/2: 1.5</text>
+</svg>
