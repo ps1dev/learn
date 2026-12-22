@@ -1,0 +1,83 @@
+name: Site
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  downloads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container: ghcr.io/grumpycoders/pcsx-redux-build:latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          set-safe-directory: true
+          persist-credentials: false
+
+      # Without BOOK_CI: the programs readers download run until switched off.
+      - name: Examples
+        run: |
+          mkdir play
+          for d in examples/*/; do
+            make -C "$d" -j2 all
+            cp "$d$(basename "$d").ps-exe" play/
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: play
+          path: play
+          if-no-files-found: error
+
+  site:
+    needs: downloads
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+      - run: python tools/check-links.py
+      - run: mkdocs build
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: play
+          path: site/play
+
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name == 'push'
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name == 'push'
+    needs: site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

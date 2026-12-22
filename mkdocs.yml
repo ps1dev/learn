@@ -1,0 +1,74 @@
+site_name: Learn the PlayStation
+site_url: https://learn.consoledev.net/
+site_description: Programming the PlayStation with modern C++ and psyqo, one piece of the machine per chapter.
+site_author: Rix
+repo_url: https://github.com/ps1dev/learn
+repo_name: ps1dev/learn
+edit_uri: edit/main/book/
+docs_dir: book
+strict: true
+
+theme:
+  name: material
+  favicon: img/favicon.svg
+  icon:
+    repo: fontawesome/brands/github
+  font:
+    text: Source Serif 4
+    code: JetBrains Mono
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to the dark version
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to the light version
+  features:
+    - navigation.footer
+    - navigation.top
+    - toc.follow
+    - content.code.copy
+    - content.action.edit
+    - search.highlight
+
+extra_css:
+  - css/book.css
+
+plugins:
+  - search
+  - privacy
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+  - pymdownx.snippets:
+      base_path: [".", "diagrams"]
+      check_paths: true
+      dedent_subsections: true
+
+validation:
+  links:
+    absolute_links: ignore
+    anchors: warn
+
+nav:
+  - Start here: index.md
+  - 1. The machine: the-machine.md
