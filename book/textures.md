@@ -215,7 +215,7 @@ On an SCPH-7001:
 
 An SCPH-1001 gave the same figures to within a few cycles. The three sprites that fit a block are two to five times cheaper the second time. The three that spill are no cheaper at all, and the 15-bit pair is a hair slower the second time, inside the noise of the measurement. This is psx-spx's own rule, measured: an 8-bit 64 by 32 sprite drawn twice is cached the second time, a 32 by 64 one is not cached at all.
 
-The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one block, they share the cache and the sixteen draws cost 12,218 cycles. When the second sprite reads the next block along, at the same entry numbers, each draw evicts the other and the same sixteen cost 21,694. Lay your textures out so that the ones you draw together sit in different cache entries, and you get the first number instead of the second.
+The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one block, they share the cache and the sixteen draws cost 12,218 cycles. When the second sprite reads the next block along, at the same entry numbers, each draw evicts the other and the same sixteen cost 21,694. Lay your textures out so that the ones you draw together sit in different cache entries, and the sixteen draws cost 12,218 cycles, not 21,694.
 
 The test build also reads every drawn sprite back from VRAM and checks it against the texels and palette it should hold: 15,360 pixels, none wrong, on both consoles.
 
