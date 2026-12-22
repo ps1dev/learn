@@ -30,7 +30,7 @@ Statements about the hardware link to the page of [psx-spx](https://psx-spx.cons
 6. [Texture pages and palettes](textures.md): how a triangle finds its pixels.
 7. [The GTE](gte.md): 3D math in a coprocessor.
 8. Fixed point: fractions without floating point.
-9. CD-ROM: loading data while the game keeps running.
+9. [CD-ROM](cdrom.md): loading data while the game keeps running.
 10. [Sound](sound.md): 24 voices and half a megabyte.
 11. [Controllers](controllers.md): what a pad really sends.
 12. Memory cards: saving a game safely.

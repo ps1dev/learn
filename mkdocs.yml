@@ -78,5 +78,6 @@ nav:
   - 5. Primitives, ordering tables and DMA: primitives.md
   - 6. Texture pages and palettes: textures.md
   - 7. The GTE: gte.md
+  - 9. CD-ROM: cdrom.md
   - 10. Sound: sound.md
   - 11. Controllers: controllers.md
