@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 336" role="img" aria-label="Map of VRAM to scale, 1024 cells wide and 512 rows high. The first 320 by 240 buffer is in the top left corner. The second starts at row 256 below it. Under each buffer is a free strip of 16 rows. The 704 columns to the right are free, except for the font of psyqo, 64 by 48 cells in the bottom right corner.">
+<text class="d-text d-small" x="8.0" y="18">x = 0</text>
+<text class="d-text d-small d-mid" x="178.0" y="18">320</text>
+<text class="d-text d-small d-end" x="552.0" y="18">1024</text>
+<rect class="d-box d-open" x="8.0" y="26.0" width="544.0" height="272.0"/>
+<rect class="d-box d-fast" x="8.0" y="26.0" width="170.0" height="127.5"/>
+<rect class="d-box d-slow" x="8.0" y="153.5" width="170.0" height="8.5"/>
+<rect class="d-box d-fast" x="8.0" y="162.0" width="170.0" height="127.5"/>
+<rect class="d-box d-slow" x="8.0" y="289.5" width="170.0" height="8.5"/>
+<rect class="d-box d-slow" x="178.0" y="26.0" width="374.0" height="272.0"/>
+<rect class="d-box d-plain" x="518.0" y="272.5" width="34.0" height="25.5"/>
+<text class="d-text d-name d-mid" x="93.0" y="79.1">First buffer</text>
+<text class="d-text d-small d-mid" x="93.0" y="100.4">320 x 240, 150 KB</text>
+<text class="d-text d-name d-mid" x="93.0" y="215.1">Second buffer</text>
+<text class="d-text d-small d-mid" x="93.0" y="236.4">starts at y = 256</text>
+<text class="d-text d-name d-mid" x="358.6" y="137.6">Free</text>
+<text class="d-text d-small d-mid" x="358.6" y="158.8">704 x 512, 704 KB</text>
+<text class="d-text d-small d-end" x="511.6" y="291.6">psyqo&#8217;s font</text>
+<path class="d-wire" style="stroke-width:1.5" d="M167.4 293.8V318.2H183.3"/>
+<text class="d-text d-small" x="188.6" y="323.5">two strips of 16 rows, 10 KB each</text>
+</svg>

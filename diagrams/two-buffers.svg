@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 156" role="img" aria-label="Timeline of four television pictures. During the first, the first buffer is shown and the second is drawn into. At each vertical blank they exchange roles.">
+<text class="d-text d-small d-mid" x="133.0" y="18">Picture 1</text>
+<text class="d-text d-small d-mid" x="251.0" y="18">Picture 2</text>
+<text class="d-text d-small d-mid" x="369.0" y="18">Picture 3</text>
+<text class="d-text d-small d-mid" x="487.0" y="18">Picture 4</text>
+<text class="d-text d-name" x="4" y="54">First</text>
+<rect class="d-box d-fast" x="74" y="28" width="118" height="40"/>
+<text class="d-text d-small d-mid d-ink" x="133.0" y="53">shown</text>
+<rect class="d-box d-slow" x="192" y="28" width="118" height="40"/>
+<text class="d-text d-small d-mid d-ink" x="251.0" y="53">drawn into</text>
+<rect class="d-box d-fast" x="310" y="28" width="118" height="40"/>
+<text class="d-text d-small d-mid d-ink" x="369.0" y="53">shown</text>
+<rect class="d-box d-slow" x="428" y="28" width="118" height="40"/>
+<text class="d-text d-small d-mid d-ink" x="487.0" y="53">drawn into</text>
+<text class="d-text d-name" x="4" y="102">Second</text>
+<rect class="d-box d-slow" x="74" y="76" width="118" height="40"/>
+<text class="d-text d-small d-mid d-ink" x="133.0" y="101">drawn into</text>
+<rect class="d-box d-fast" x="192" y="76" width="118" height="40"/>
+<text class="d-text d-small d-mid d-ink" x="251.0" y="101">shown</text>
+<rect class="d-box d-slow" x="310" y="76" width="118" height="40"/>
+<text class="d-text d-small d-mid d-ink" x="369.0" y="101">drawn into</text>
+<rect class="d-box d-fast" x="428" y="76" width="118" height="40"/>
+<text class="d-text d-small d-mid d-ink" x="487.0" y="101">shown</text>
+<path class="d-wire" d="M192 24V128"/>
+<path class="d-wire" d="M310 24V128"/>
+<path class="d-wire" d="M428 24V128"/>
+<text class="d-text d-small d-mid" x="310" y="146">exchange, in the vertical blank</text>
+</svg>
