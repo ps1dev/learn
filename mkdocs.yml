@@ -76,6 +76,7 @@ nav:
   - 3. Boot and the frame: the-frame.md
   - 4. VRAM and framebuffers: vram.md
   - 5. Primitives, ordering tables and DMA: primitives.md
+  - 6. Texture pages and palettes: textures.md
   - 7. The GTE: gte.md
   - 10. Sound: sound.md
   - 11. Controllers: controllers.md

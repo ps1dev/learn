@@ -27,7 +27,7 @@ Statements about the hardware link to the page of [psx-spx](https://psx-spx.cons
 3. [Boot and the frame](the-frame.md): from power-on to `main`, then 50 or 60 times a second.
 4. [VRAM and framebuffers](vram.md): one megabyte, and you decide where everything goes.
 5. [Primitives, ordering tables and DMA](primitives.md): how a scene gets to the GPU.
-6. Texture pages and palettes: how a triangle finds its pixels.
+6. [Texture pages and palettes](textures.md): how a triangle finds its pixels.
 7. [The GTE](gte.md): 3D math in a coprocessor.
 8. Fixed point: fractions without floating point.
 9. CD-ROM: loading data while the game keeps running.
