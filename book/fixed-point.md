@@ -226,6 +226,14 @@ The `precision` program draws one slow spiral four times, each in a different fo
 
 The 20.12 reference is smooth. The 8.8 spiral, with eight fraction bits and a range of `±128`, tracks it within a tenth of a unit. The 4.12 spiral, bottom right, has only `±8` of range: it runs past that and wraps, drawing a tangle instead of a curve. The 12.4 spiral, top right, starts frozen, because the first steps are smaller than its `1/16` resolution and round to zero, and does not move until frame 41. After that it moves in visible jumps and ends about one unit from the reference. Run it and watch the 12.4 dot sit still while the others move.
 
+<p class="book-run">
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/precision.ps-exe">Run precision</a>
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/drift.ps-exe">Run drift</a>
+<a class="md-button" target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/divider.ps-exe">Run divider</a>
+</p>
+
+Download [precision](/play/precision.ps-exe), [drift](/play/drift.ps-exe), [divider](/play/divider.ps-exe) and [costs](/play/costs.ps-exe), or build them from [their sources](https://github.com/ps1dev/learn/tree/main/examples). `drift` turns the matrix that shrinks, `divider` plots the errors of the GTE's divider, and `costs` measures the operations of this chapter. The cycle counts of `costs` only mean something on a real console.
+
 ## Try it
 
 1. A character stands at world position `(3000, 5000)` in 20.12, and an enemy at `(3100, 5100)`. You want the squared distance to compare against a range. Does it fit in a 20.12 raw? What is the largest separation whose square still fits?
