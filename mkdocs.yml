@@ -77,4 +77,5 @@ nav:
   - 4. VRAM and framebuffers: vram.md
   - 5. Primitives, ordering tables and DMA: primitives.md
   - 7. The GTE: gte.md
+  - 10. Sound: sound.md
   - 11. Controllers: controllers.md
