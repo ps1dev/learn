@@ -1,1 +1,1 @@
-^BOOK-PASS seektime 
+^BOOK-PASS seektime sectors=150 seeks=[1-9]$

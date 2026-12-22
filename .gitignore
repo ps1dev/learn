@@ -11,5 +11,7 @@ examples/loader/level-sum.hh
 examples/loader/loader.bin
 examples/loader/loader.cue
 examples/seektime/filler.bin
+examples/seektime/silence.raw
 examples/seektime/seektime.bin
 examples/seektime/seektime.cue
+__pycache__/

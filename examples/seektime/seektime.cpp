@@ -1,6 +1,6 @@
-// Measures what the drive costs: one bulk read against the same sectors read
-// one at a time, at both speeds, and how seek time grows with distance. Run
-// it against a disc and read the numbers over the serial port. Chapter 9.
+// Times the drive: the same 150 sectors read in one, ten and 150 requests,
+// what a read leaves of the CPU, and one sector at growing distances.
+// Chapter 9, "CD-ROM".
 
 #include <stdint.h>
 
@@ -11,15 +11,35 @@
 #include "psyqo/cdrom-device.hh"
 #include "psyqo/font.hh"
 #include "psyqo/gpu.hh"
+#include "psyqo/msf.hh"
 #include "psyqo/scene.hh"
 
 namespace {
 
-constexpr unsigned c_count = 128;        // 256 KB, a small level.
-constexpr uint32_t c_start = 17;         // Just past the volume descriptors.
+constexpr unsigned c_count = 150;  // One second of disc at double speed.
+constexpr uint32_t c_home = 16;    // The first sector every disc has.
+constexpr uint32_t c_start = c_home + 1;
 
-uint8_t s_bulk[c_count * 2048];
-uint8_t s_one[c_count * 2048];
+uint8_t s_buffer[c_count * 2048];
+
+struct Way {
+    const char* name;
+    unsigned requests;
+    bool doubleSpeed;
+};
+
+constexpr Way c_ways[] = {
+    {"1 request", 1, true},
+    {"10 requests", 10, true},
+    {"150 requests", 150, true},
+    {"1, single speed", 1, false},
+};
+constexpr unsigned c_wayCount = sizeof(c_ways) / sizeof(c_ways[0]);
+
+constexpr uint32_t c_distances[] = {1,     10,    75,    750,   4500,
+                                    22500, 45000, 90000, 130000};
+constexpr unsigned c_distanceCount =
+    sizeof(c_distances) / sizeof(c_distances[0]);
 
 class SeekTime final : public psyqo::Application {
     void prepare() override;
@@ -31,15 +51,20 @@ class SeekTime final : public psyqo::Application {
 };
 
 class SeekTimeScene final : public psyqo::Scene {
-    void start(StartReason) override;
     void frame() override;
 
-    uint32_t read(uint32_t lba, unsigned count, uint8_t* buffer);
+    uint32_t read(uint32_t sector, unsigned count, uint8_t* buffer);
+    uint32_t timeWay(const Way& way);
+    uint32_t timeSeek(uint32_t distance);
+    unsigned work(bool reading);
+    void measure();
 
-  public:
-    bool m_done = false;
-    bool m_passed = false;
-    uint32_t m_bulk = 0, m_scatter = 0, m_single = 0;
+    enum { WAITING, MEASURED, FAILED } m_state = WAITING;
+    bool m_ok = true;
+    uint32_t m_micros[c_wayCount];
+    unsigned m_cpuLeft = 0;
+    uint32_t m_seeks[c_distanceCount];
+    unsigned m_seekCount = 0;
 };
 
 SeekTime seekTime;
@@ -62,78 +87,146 @@ void SeekTime::createScene() {
     pushScene(&seekTimeScene);
 }
 
-uint32_t SeekTimeScene::read(uint32_t lba, unsigned count, uint8_t* buffer) {
-    gpu().pumpCallbacks();
+uint32_t SeekTimeScene::read(uint32_t sector, unsigned count,
+                             uint8_t* buffer) {
+    gpu().pumpCallbacks();  // Brings now() up to date.
     uint32_t begin = gpu().now();
-    m_done = seekTime.m_cdrom.readSectorsBlocking(lba, count, buffer, gpu());
+    m_ok &=
+        seekTime.m_cdrom.readSectorsBlocking(sector, count, buffer, gpu());
     return gpu().now() - begin;
 }
 
-void SeekTimeScene::start(StartReason) {
-    auto& cdrom = seekTime.m_cdrom;
-    if (!cdrom.resetBlocking(gpu())) {
-        syscall_puts("reset failed, no disc?\n");
-        return;
-    }
+// --8<-- [start:way]
+uint32_t SeekTimeScene::timeWay(const Way& way) {
+    seekTime.m_cdrom.setDoubleSpeed(way.doubleSpeed);
+    // The motor has to turn at the right speed and the head has to be near.
+    read(c_home, 1, s_buffer);
 
-    // A first read to get the motor up to speed and the head near the data,
-    // so the timings below are the steady-state cost, not a cold start.
-    read(c_start, 1, s_bulk);
-
-    // --8<-- [start:measure]
-    // One request for the whole block, then the same sectors one at a time.
-    m_bulk = read(c_start, c_count, s_bulk);
+    unsigned each = c_count / way.requests;
     uint32_t total = 0;
-    for (unsigned i = 0; i < c_count; i++) {
-        total += read(c_start + i, 1, s_one + i * 2048);
+    for (unsigned at = 0; at < c_count; at += each) {
+        total += read(c_start + at, each, s_buffer + at * 2048);
     }
-    m_scatter = total;
-    // --8<-- [end:measure]
+    seekTime.m_cdrom.setDoubleSpeed(true);
+    return total;
+}
+// --8<-- [end:way]
 
-    // The same bulk read at single speed.
-    cdrom.setDoubleSpeed(false);
-    m_single = read(c_start, c_count, s_bulk);
-    cdrom.setDoubleSpeed(true);
-    read(c_start, c_count, s_bulk);  // Restore s_bulk for the checksum.
+// The middle one of three tries, because the drive is not a clock.
+uint32_t SeekTimeScene::timeSeek(uint32_t distance) {
+    uint32_t t[3];
+    for (auto& micros : t) {
+        read(c_home, 1, s_buffer);
+        micros = read(c_home + distance, 1, s_buffer);
+        ramsyscall_printf("  +%u: %u us\n", distance, micros);
+    }
+    uint32_t low = eastl::min(t[0], t[1]), high = eastl::max(t[0], t[1]);
+    return eastl::max(low, eastl::min(high, t[2]));
+}
 
-    uint32_t sumBulk = psyqo::adler32(s_bulk, sizeof(s_bulk));
-    uint32_t sumOne = psyqo::adler32(s_one, sizeof(s_one));
-    m_passed = m_done && sumBulk == sumOne && sumBulk != 1;
+// How often a fixed piece of work fits into half a second.
+unsigned SeekTimeScene::work(bool reading) {
+    static uint32_t s_data[128];
+    bool done = false;
+    if (reading) {
+        read(c_home, 1, s_buffer);
+        seekTime.m_cdrom.readSectors(c_start, c_count, s_buffer,
+                                     [this, &done](bool success) {
+                                         m_ok &= success;
+                                         done = true;
+                                     });
+        // Wait for the seek to be over and the sectors to come in.
+        uint32_t begin = gpu().now();
+        while (gpu().now() - begin < 200000) gpu().pumpCallbacks();
+    }
+    unsigned rounds = 0;
+    gpu().pumpCallbacks();
+    uint32_t begin = gpu().now();
+    while (gpu().now() - begin < 500000) {
+        s_data[0] = psyqo::adler32_words(s_data, 128);
+        rounds++;
+        gpu().pumpCallbacks();
+    }
+    while (reading && !done) gpu().pumpCallbacks();
+    return rounds;
+}
 
-    ramsyscall_printf("bulk %u us, scattered %u us, single-speed %u us\n", m_bulk, m_scatter, m_single);
-    ramsyscall_printf("per sector: bulk %u us, scattered %u us\n", m_bulk / c_count, m_scatter / c_count);
-    ramsyscall_printf("checksums %08x %08x\n", sumBulk, sumOne);
+void SeekTimeScene::measure() {
+    auto& cdrom = seekTime.m_cdrom;
+    m_state = FAILED;
+    if (!cdrom.resetBlocking(gpu())) return;
+    psyqo::MSF toc[100];
+    if (!cdrom.readTOCBlocking(toc, 100, gpu())) return;
 
-    // How seek time grows with distance. Only on a disc long enough to hold
-    // the far targets: the volume size sits in the primary volume descriptor.
-    read(16, 1, s_one);
-    uint32_t volumeSize = s_one[80] | s_one[81] << 8 | s_one[82] << 16 | s_one[83] << 24;
-    static const uint32_t dist[] = {1, 10, 150, 750, 4500, 22500, 45000, 90000, 130000};
-    for (uint32_t d : dist) {
-        if (16 + d + 1 >= volumeSize) break;
-        read(16, 1, s_one);  // Put the head at a known place first.
-        uint32_t us = read(16 + d, 1, s_one);
-        ramsyscall_printf("seek +%u sectors: %u us\n", d, us);
+    uint32_t sums[c_wayCount];
+    for (unsigned i = 0; i < c_wayCount; i++) {
+        m_micros[i] = timeWay(c_ways[i]);
+        sums[i] = psyqo::adler32(s_buffer, sizeof(s_buffer));
+        ramsyscall_printf("%s: %u us, sum %08x\n", c_ways[i].name,
+                          m_micros[i], sums[i]);
+        if (!m_ok || sums[i] != sums[0]) return;
     }
 
-#ifdef BOOK_CI
-    if (m_passed) BOOK_CI_PASS("seektime bulk=%u scattered=%u", m_bulk, m_scatter);
-#endif
+    unsigned idle = work(false);
+    unsigned busy = work(true);
+    m_cpuLeft = busy * 1000 / idle;
+    ramsyscall_printf("work: %u idle, %u while reading\n", idle, busy);
+
+    // Stay on the data track: it ends where track 2 begins, less the two
+    // seconds before each of the two tracks.
+    uint32_t end = toc[2].toLBA();
+    for (uint32_t distance : c_distances) {
+        if (c_home + distance + 300 >= end) break;
+        m_seeks[m_seekCount] = timeSeek(distance);
+        ramsyscall_printf("+%u sectors: %u us\n", distance,
+                          m_seeks[m_seekCount]);
+        m_seekCount++;
+    }
+    if (!m_ok) return;
+    m_state = MEASURED;
+
+    // Every way gave the same bytes, and asking 150 times was slower.
+    if (m_micros[2] > 2 * m_micros[0] && m_seekCount > 0) {
+        BOOK_CI_PASS("seektime sectors=%u seeks=%u", c_count, m_seekCount);
+    }
 }
 
 void SeekTimeScene::frame() {
-    auto& gpu = seekTime.gpu();
-    gpu.clear({{.r = 0x10, .g = 0x12, .b = 0x28}});
     constexpr psyqo::Color white = {{.r = 0xff, .g = 0xff, .b = 0xff}};
     auto& font = seekTime.m_font;
-    font.printf(gpu, {{.x = 16, .y = 24}}, white, "128 sectors (256 KB)");
-    if (m_done) {
-        font.printf(gpu, {{.x = 16, .y = 56}}, white, "one request:  %u ms", m_bulk / 1000);
-        font.printf(gpu, {{.x = 16, .y = 74}}, white, "one at a time: %u ms", m_scatter / 1000);
-        font.printf(gpu, {{.x = 16, .y = 92}}, white, "single speed:  %u ms", m_single / 1000);
-        font.printf(gpu, {{.x = 16, .y = 120}}, white, m_passed ? "data matches" : "data MISMATCH");
-    } else {
-        font.printf(gpu, {{.x = 16, .y = 56}}, white, "no disc in the drive");
+    gpu().clear({{.r = 0x10, .g = 0x12, .b = 0x28}});
+
+    if (m_state == WAITING) {
+        font.print(gpu(), "Measuring, up to a minute", {{.x = 16, .y = 24}},
+                   white);
+        // Two frames, so that both framebuffers show the message.
+        static unsigned s_shown = 0;
+        if (s_shown++ == 2) measure();
+        return;
+    }
+    if (m_state == FAILED) {
+        font.print(gpu(), "The drive gave an error", {{.x = 16, .y = 24}},
+                   white);
+        return;
+    }
+
+    font.printf(gpu(), {{.x = 16, .y = 16}}, white, "%u sectors", c_count);
+    int16_t y = 32;
+    for (unsigned i = 0; i < c_wayCount; i++, y += 14) {
+        font.printf(gpu(), {{.x = 16, .y = y}}, white, "%s",
+                    c_ways[i].name);
+        font.printf(gpu(), {{.x = 200, .y = y}}, white, "%5u ms",
+                    m_micros[i] / 1000);
+    }
+    font.printf(gpu(), {{.x = 16, .y = y}}, white, "CPU left");
+    font.printf(gpu(), {{.x = 200, .y = y}}, white, "%3u.%u %%",
+                m_cpuLeft / 10, m_cpuLeft % 10);
+    y += 20;
+    for (unsigned i = 0; i < m_seekCount; i++, y += 14) {
+        font.printf(gpu(), {{.x = 16, .y = y}}, white, "%u sectors away",
+                    c_distances[i]);
+        font.printf(gpu(), {{.x = 200, .y = y}}, white, "%5u ms",
+                    m_seeks[i] / 1000);
     }
 }
 
