@@ -327,9 +327,9 @@ While the GTE works, the CPU is free to go on. It [stops only](https://psx-spx.c
 
 Up to 22 cycles of other work are free. With exactly 22, the read arrives as the result is ready and doesn't have to wait, and the total is a cycle shorter. After that, every instruction adds its own cycle.
 
-That is enough time to load the next triangle. The GTE [copies most of its inputs](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/gtepipelinetimings/#the-gte-snapshots-its-inputs-early) in the first few cycles of a command, and after that you may overwrite them.[^late] For RTPT, `VXY1` is the last vertex register to be read. On the console that psx-spx measured, [three instructions](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/gtepipelinetimings/#perspective-transforms) had to pass before it could be written.
+That is enough time to load the next triangle. The GTE [reads each input when it needs it](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/gtepipelinetimings/#the-gte-reads-its-inputs-when-it-needs-them), and after that you may overwrite the register.[^late] RTPT works on one corner after the other. [psx-spx has measured](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/gtepipelinetimings/#perspective-transforms) how many instructions have to pass before we may write the next triangle: 3 for the first corner, 9 for the second, and 11 for the third.
 
-[^late]: Some are read later. After an NCCT, for example, the surface color has to stay in place for 12 instructions. The tables on that page have the others.
+[^late]: Some are read much later. After an NCCT, for example, the surface color has to stay in place for 33 instructions. The tables on that page have the others.
 
 We wrote the loop in two ways. The first loads, transforms and stores:
 
@@ -345,7 +345,7 @@ The second version always works on two triangles, one in the GTE and one being l
 --8<-- "examples/gtetime/gtetime.cpp:overlap"
 ```
 
-`load` writes `V0` first, with two loads, and only then `VXY1`. We need the time of three instructions, and each of the two loads waits 6 cycles for RAM, so that is plenty. Both loops gave the same 96 corners as the C++, on all four consoles. From the scratchpad the two loads would take only two cycles, and you would have to put something else in between.
+`load` writes the corners in the same order, with two loads for each. Every load waits 6 cycles for RAM, so the second corner starts to arrive after 14 cycles and the third after 28, which is plenty. The first load comes directly after the RTPT, but its value also arrives only after the wait. Both loops gave the same 96 corners as the C++, on all four consoles. From the scratchpad a load takes only one cycle, and you would have to put something else in between.
 
 <figure markdown="0">
 --8<-- "gte-overlap.svg"
