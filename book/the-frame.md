@@ -96,16 +96,16 @@ The program `boot` writes down the time each of these calls happens. These are t
 
 | From | To | Cycles | What happens in between |
 |---|---|---|---|
-| first constructor | `main` | 7,856 | the other constructors |
-| `main` | `prepare` | 629,208 | psyqo resets the sound chip, DMA and interrupts, and prints a greeting |
-| `prepare` | `Application::start` | 271,584 | our `prepare` calls `gpu().initialize`, which also clears VRAM |
-| `Application::start` | `createScene` | 1,560 | |
-| `createScene` | `Scene::start` | 454,864 | our `createScene` unpacks the font and sends it to VRAM |
-| `Scene::start` | first `frame` | 2,216 | |
+| first constructor | `main` | 7,848 | the other constructors |
+| `main` | `prepare` | 629,136 | psyqo resets the sound chip, DMA and interrupts, and prints a greeting |
+| `prepare` | `Application::start` | 270,840 | our `prepare` calls `gpu().initialize`, which also clears VRAM |
+| `Application::start` | `createScene` | 1,720 | |
+| `createScene` | `Scene::start` | 474,888 | our `createScene` unpacks the font and sends it to VRAM |
+| `Scene::start` | first `frame` | 2,360 | |
 
-The greeting is text for the developer. On this console it left over a serial cable. The three lines have about 100 characters, and printing one line of that length took 128,448 cycles. That is about a fifth of the second row.
+The greeting is text for the developer. On this console it left over a serial cable. The three lines have about 100 characters, and printing one line of that length took 128,424 cycles. That is about a fifth of the second row.
 
-All together it makes 1.37 million cycles, 40 milliseconds. You will never notice them. What you wait for when you start a game is the BIOS's intro and the disc.
+All together it makes 1.39 million cycles, 41 milliseconds. You will never notice them. What you wait for when you start a game is the BIOS's intro and the disc.
 
 ## What a picture is
 

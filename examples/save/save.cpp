@@ -338,18 +338,18 @@ bool same(const char* a, const char* b) {
     return *a == *b;
 }
 
-// Pulls the card out between two frames.
-void pull() {
-    if (psyqo::SIO0Bus::canPoll()) {
+// Pulls the card out, either between two frames or in the middle of one.
+void pull(bool midFrame) {
+    if (psyqo::SIO0Bus::canPoll() != midFrame) {
         pcsx_execSlot(PULL);
     } else {
-        psyqo::Kernel::queueCallback(pull);
+        psyqo::Kernel::queueCallback([midFrame]() { pull(midFrame); });
     }
 }
 
-void pullIn(uint32_t microseconds) {
+void pullIn(uint32_t microseconds, bool midFrame) {
     app.gpu().armTimer(app.gpu().now() + microseconds,
-                       [](uint32_t) { pull(); });
+                       [midFrame](uint32_t) { pull(midFrame); });
 }
 
 // The card's first frame, all zeros: no longer a formatted card.
@@ -443,7 +443,7 @@ void SaveScene::test() {
             break;
         case 9:
             check(!isSaved(), "the dot has moved");
-            pullIn(750000);  // Between the reads of the two copies.
+            pullIn(750000, false);  // Between the reads of the two copies.
             hold(TRIANGLE, 8);
             break;
         case 10:
@@ -451,7 +451,7 @@ void SaveScene::test() {
             expect(MC::errorMessage(MC::Error::NoCard));
             check(!isSaved(), "a failed load changes nothing");
             pcsx_execSlot(INSERT);
-            pullIn(1500000);  // Among the data frames.
+            pullIn(1500000, true);  // Among the data frames.
             hold(CROSS, 8);
             break;
         case 11:

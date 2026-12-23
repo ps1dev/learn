@@ -150,6 +150,8 @@ You start and stop voices through four write-only registers: [key on](https://ps
 
 Key on does not act at once. The SPU [looks for it at every second sample](https://psx-spx.consoledev.net/dev/ps1/spu/soundprocessingunitspu/#key-on-latency), so yours can wait for up to two samples. The voice then stays silent for four samples while it gets its first block, and the attack starts on the next one. That makes seven samples at most, under 0.2 ms. You won't hear the delay, but a program that reads the envelope right after a key on reads zero, or the end of the previous note.
 
+If you write the same key on register twice before the SPU looks, only the second value counts. So don't start voices 0 and 3 with two writes in a row, because voice 0 may never play. Put both bits in one write. If you start your voices with psyqo's `playADPCM`, it does this for you: it writes the bits of a recent key on again, together with the new one.
+
 What if you key a voice on and off again right away? On the consoles we wrote the two registers one after the other, in both orders, and the voice played every time. The key off was lost even when it came last. Then we left a gap between the key on and the key off, and tried each gap 32 times on each of four consoles:
 
 | Samples between key on and key off | Key offs that worked, out of 32 |

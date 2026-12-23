@@ -319,17 +319,15 @@ The price is twice the memory for packets, and one more frame of delay between y
 
 ### With one set
 
-What if you forget? We changed one line of `painter`, so that every frame used set 0, and ran it on an SCPH-7001. The television showed a single card that didn't move.[^onecard]
+What if you forget? We changed one line of `painter`, so that every frame used set 0, and ran it on an SCPH-7001. The television stayed black. The program hung while it was drawing its first picture, so it never showed one.
 
-The program was still running. It was inside `flip()`, waiting for the DMA to finish. We gave it a timer that prints the list over the serial cable when nothing has moved for a second. Eight of the 17 cards had their own address as their link. The other nine were linked in pairs, each to its partner and back, one of them with the glass. No card led to the end of the list any more. The address register of channel 2 showed where the DMA was: in a ring of two cards and a bucket. An SCPH-5501 printed the same links and the same ring.
+The program was still running. It was inside `flip()`, waiting for the DMA to finish. We gave it a timer that prints the list over the serial cable when nothing has moved for a second. Four of the 17 cards had their own address as their link. Eleven were linked in pairs, each to its partner and back, one of them with the glass. Only two still led to the next bucket. The address register of channel 2 showed where the DMA was: going back and forth between the two cards of one pair. An SCPH-5501 printed the same links and hung on the same pair.
 
 Look at `insert` again to see how that happens. Say a card is alone in bucket 63. In the next frame the CPU inserts it again. The DMA hasn't finished with the list, so the table hasn't been cleared, and bucket 63 still points to this same card. `insert` gives the card the old content of the bucket as its link, and that is the card's own address. When two cards share a bucket, they end up pointing at each other in the same way.
 
 Then the DMA reaches one of these cards and goes around in a circle. It draws the same shapes again and again, and `flip()` waits for the end of a list that has no end.
 
 In PCSX-Redux, the same broken program looks perfect. There the whole transfer happens at the moment you start it, so the CPU never gets the chance to change a link halfway. Test on a console when you can, and if a program freezes there and nowhere else, check first that everything you chain has two copies.
-
-[^onecard]: That card is from the very first list. In the version of psyqo we used, the constructor of an ordering table puts an end marker in every bucket, so the first list ends after the first bucket with something in it. Channel 6 links the buckets properly after each transfer, so later lists are complete.
 
 ## Running it
 
