@@ -165,7 +165,7 @@ The free block may be there today, and tomorrow another game takes it. So we use
 
 <figure markdown="0">
 --8<-- "two-copies.svg"
-<figcaption>One save. At every moment, at least one of the two files is good.</figcaption>
+<figcaption>One save, on a full card. At every moment, at least one of the two files is good.</figcaption>
 </figure>
 
 This needs only one thing from the filesystem: that writing one file leaves the others alone. What it does to the file being written, and in what order, no longer matters to us.
