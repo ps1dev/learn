@@ -16,7 +16,7 @@ To draw a cube, you have to find out where its corners land on the screen. For e
 
 On a real console this takes 277 cycles per corner, or 831 per triangle. A thousand triangles would need 831,000 cycles, and chapter 1 gave us 566,000 for a whole NTSC frame. Nothing is drawn yet, and there is no light.
 
-The **GTE**, the geometry transformation engine, does the math for those three corners in 23 cycles. Once we count loading the corners and storing the results, it takes 82, and by the end of the chapter we will have that down to 58.
+The **GTE**, the geometry transformation engine, does the math for those three corners in 23 cycles. Once we count loading the corners and storing the results, it takes 77, and by the end of the chapter we will have that down to 53.
 
 ## A second set of registers
 
@@ -345,25 +345,25 @@ The second version always works on two triangles, one in the GTE and one being l
 --8<-- "examples/gtetime/gtetime.cpp:overlap"
 ```
 
-`load` writes `V0` first, which takes four instructions, and only then `VXY1`. That is one more than the three we need, and both loops gave the same 96 corners as the C++, on all four consoles.
+`load` writes `V0` first, with two loads, and only then `VXY1`. We need the time of three instructions, and each of the two loads waits 6 cycles for RAM, so that is plenty. Both loops gave the same 96 corners as the C++, on all four consoles. From the scratchpad the two loads would take only two cycles, and you would have to put something else in between.
 
 <figure markdown="0">
 --8<-- "gte-overlap.svg"
 <figcaption>One triangle in each version of the loop. In the second, the GTE works while the CPU waits for RAM.</figcaption>
 </figure>
 
-We can predict both times with the rules of chapter 2. One turn is 21 instructions, and six of them load from main RAM, waiting 6 cycles each. That makes 57. The first version also waits 23 cycles for the RTPT, so 80. In the second, loading takes longer than the RTPT, so there is nothing left to wait for.
+We can predict both times with the rules of chapter 2. One turn is 14 instructions, and six of them load from main RAM, waiting 6 cycles each. That makes 50. The first version also waits 23 cycles for the RTPT, so 73. In the second, loading takes longer than the RTPT, so there is nothing left to wait for.
 
 | Three corners, from main RAM | Predicted | Measured |
 |---|---|---|
 | Plain C++ | under 909 | 831 |
 | Plain C++, everything in the scratchpad | | 534 |
-| GTE | 80 | 82 |
-| GTE, overlapped | 57 | 58 |
+| GTE | 73 | 77 |
+| GTE, overlapped | 50 | 53 |
 
 For the C++, the count per corner is 78 instructions, 18 loads that wait 6 cycles, 11 multiplications, of which six wait 6 cycles and five wait 9, and a division that waits 36. That is 303, or 909 for three. As in chapter 2, the simple count is an upper limit, because some of the waiting overlaps.
 
-So the GTE is 10 times faster than the C++, and 14 times with the overlap. In that last version the GTE is idle more than half of the time. Waiting for RAM takes 36 cycles per triangle, and the RTPT takes 23.
+So the GTE is almost 11 times faster than the C++, and almost 16 times with the overlap. In that last version the GTE is idle more than half of the time. Waiting for RAM takes 36 cycles per triangle, and the RTPT takes 23.
 
 As with the other examples, [run gtetime](/play/gtetime.ps-exe) on a console if you can. An emulator's cycle counts will differ. [Its source](https://github.com/ps1dev/learn/tree/main/examples/gtetime) is next to the cube's.
 

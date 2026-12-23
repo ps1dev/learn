@@ -241,10 +241,10 @@ Then it times the attack. It keys on a voice with a linear attack and reads the 
 
 | Attack, linear, step 0 | Predicted | Measured |
 |---|---|---|
-| Shift 11 | 4681 samples, 106.1 ms | 4687 samples, 106.3 ms |
-| Shift 12 | 9362 samples, 212.3 ms | 9367 samples, 212.4 ms |
+| Shift 11 | 4681 samples, 106.1 ms | 4686 samples, 106.3 ms |
+| Shift 12 | 9362 samples, 212.3 ms | 9366 samples, 212.4 ms |
 
-The four consoles agreed to the sample. The measured counts are five or six samples over the prediction, which is the wait after key on. At shift 12 the steps come half as often as at shift 11, and the attack took twice as long. PCSX-Redux came within two samples of the consoles.
+The four consoles agreed to the sample. The measured counts are four or five samples over the prediction, which is the wait after key on. At shift 12 the steps come half as often as at shift 11, and the attack took twice as long. PCSX-Redux came within two samples of the consoles.
 
 ## Try it
 
