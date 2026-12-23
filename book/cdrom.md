@@ -251,7 +251,7 @@ During the read, most of the CPU is free. The work that comes after it needs mor
 
 Discs get scratched, and players open the lid. `ReadN` [tries again by itself](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#readn-command-06h-acknowledgestat-data-readystat-datablock) when a sector is hard to read, so you never see most errors. What remains arrives as an [error interrupt](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#status-code-stat), with a byte that gives the reason: `0x08` when the lid was opened, or `0x80` when the drive can't answer yet. You also get `0x80` when there is no disc.
 
-psyqo turns all of them into `false`. We ran a read on an SCPH-7001 with no disc in it. The reset succeeded, and the read failed after one millisecond. To tell the player what is wrong, ask the drive: `getStatus` says whether the lid is open, and `getDiscID` what kind of disc is in it.
+psyqo turns all of them into `false`. We ran a read on an SCPH-7001 with no disc in it. The reset succeeded, and the read failed after one millisecond. To tell the player what is wrong, ask the drive. `getStatus` says whether the lid is open. The first answer after the lid was closed still says open, so you also notice a lid that was opened and closed between two calls. `getDiscID` says what kind of disc is in the drive. Call `reset` before it, and again each time the lid was opened.
 
 What should your program do then? The loader shows the usual answer. It waits a second, resets the drive, and starts again from the directory, because the player may have put in another disc. It does that forever. The picture keeps moving and the status line says what is going on, so the player can see that the console hasn't crashed.
 
