@@ -83,7 +83,7 @@ Textures add more words to polygons and rectangles, as you'll see in the next ch
 
 The GPU works on its own. Once it has a packet it draws, and the CPU can go on. What happens if you send a second triangle right after the first?
 
-We tried it with a big one, 192 pixels on each of its two short sides. Sending the first took the CPU 69 cycles. Sending the second took about 9,730. The code was the same both times, and so were the four words. The second time, the `while` loop at the top had to wait for the GPU to finish the first triangle.
+We tried it with a big one, 192 pixels on each of its two short sides. Sending the first took the CPU 71 cycles. Sending the second took about 9,730. The code was the same both times, and so were the four words. The second time, the `while` loop at the top had to wait for the GPU to finish the first triangle.
 
 Can we predict that number? Chapter 4 took the price of a rectangle from [a table of measured prices](https://psx-spx.consoledev.net/dev/ps1/gpu/drawing-timings/#v2-gpu-scph-1001-scph-7001) in psx-spx. For a flat triangle, the table says 50 cycles to set up, 2 for each row of pixels, and 0.52 for each pixel.[^v0] Ours has 192 rows and 18,528 pixels:
 

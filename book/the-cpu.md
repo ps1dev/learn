@@ -120,7 +120,7 @@ The program for this chapter runs these loops over 128 elements and prints the c
 | Loop | Instructions | Waiting | Predicted | Measured |
 |---|---|---|---|---|
 | `sum` | 7 | 6 | 13 | 13.3 |
-| `sumFast` | 4 | 6 | 10 | 10.4 |
+| `sumFast` | 4 | 6 | 10 | 10.3 |
 | `sumFast`, scratchpad | 4 | 0 | 4 | 4.2 |
 | `sumByFour` | 2.5 | 6 | 8.5 | 8.0 |
 | `sumByFour`, scratchpad | 2.5 | 0 | 2.5 | 2.7 |
@@ -187,7 +187,7 @@ The instruction counts in the table hide two small surprises. `sumInverses` has 
 
 ## The instruction cache
 
-So far every instruction took one cycle, because it was already in the **instruction cache**. What if it isn't? The program has one more row, where `sumFast` runs through the uncached copy of main RAM, at `0xa0000000`. The same four instructions, on the same data, take 28.9 cycles per element, up from 10.4. Each instruction now has to come from RAM too, and that adds between 4 and 5 cycles to each.
+So far every instruction took one cycle, because it was already in the **instruction cache**. What if it isn't? The program has one more row, where `sumFast` runs through the uncached copy of main RAM, at `0xa0000000`. The same four instructions, on the same data, take 28.9 cycles per element, up from 10.3. Each instruction now has to come from RAM too, and that adds between 4 and 5 cycles to each.
 
 The cache holds [4 KB of code](https://psx-spx.consoledev.net/dev/ps1/system/memorymap/#i-cache), in 256 lines of 16 bytes. It is **direct-mapped**, which means that each address has one possible place in it, given by the address modulo 4096. The first time through a piece of code, the CPU fills the cache. After that the code runs at full speed, until something else takes its place.
 
