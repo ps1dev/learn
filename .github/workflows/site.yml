@@ -4,6 +4,9 @@ on:
   push:
     branches: [ main ]
   pull_request:
+  # The psx-spx pages we link to change, and their section names with them.
+  schedule:
+    - cron: "17 9 * * 1"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
