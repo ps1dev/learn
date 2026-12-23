@@ -159,13 +159,13 @@ Our second program is `save`. You move a dot around the screen with the arrows, 
 --8<-- "examples/save/save.cpp:state"
 ```
 
-Suppose we put this in one file, and replace the file at each save. The old save has to disappear at some moment during those two or three seconds. Perhaps the new data is written over it. Perhaps the old entry is removed from the directory before the new one is there. That depends on the filesystem and on how full the card is. If the card is pulled at that moment, the player loses the old save and the new one.
+Suppose we put this in one file, and replace the file at each save. What happens to the old save then depends on how full the card is. If a block is free, psyqo's `writeFile` puts the new file there, and deletes the old one when the new one is complete. If no block is free, the new file has to go where the old one is. psyqo first deletes the old entry from the directory, and then writes for about two seconds. During that time there is no save on the card. If the card is pulled then, the player loses the old save and the new one.
 
-So we use two files, and always write to the older one. The newer one isn't touched.
+The free block may be there today, and tomorrow another game takes it. So we use two files, which keep the second block for us, and always write to the older one. The newer one isn't touched.
 
 <figure markdown="0">
 --8<-- "two-copies.svg"
-<figcaption>One save. At every moment, at least one of the two files is good.</figcaption>
+<figcaption>One save, on a full card. At every moment, at least one of the two files is good.</figcaption>
 </figure>
 
 This needs only one thing from the filesystem: that writing one file leaves the others alone. What it does to the file being written, and in what order, no longer matters to us.
@@ -174,9 +174,9 @@ Which one is older? Each save carries a counter, and each new save gets the next
 
 ### Is this a good save?
 
-If the card was pulled during a write, one of the files may be damaged. We have to notice.
+A program can't trust every file it finds. Our state takes three frames. Suppose that a write stopped after the first of them, and the file is still in the directory. It then has a new beginning and an old end. psyqo doesn't leave such a file behind, because it only puts a file in the directory when all of its data is written. But a program that writes single frames can, and you may write one yourself, as in exercise 4. A card can also be worn out, and lose some of what it stored.
 
-The checksum of the card doesn't help here. It says that one frame crossed the wire intact. Our state takes three frames. Pull the card after the first of them, and the file may have a new beginning and an old end. Each of its frames is fine by itself, and the card reports no error.
+The checksum of the card doesn't help here. It says that one frame crossed the wire intact. In a mixed file, each frame is fine by itself, and the card reports no error.
 
 This is what `magic` and `check` are for. `magic` says that the data is ours. `check` is computed from all the other words. If the frames come from two different saves, it no longer matches. A plain sum would be weaker: when one word grows by 5 and another shrinks by 5, the sum stays the same. So we multiply at each step, which makes the place of each word count too. A wrong save can still pass by chance, about once in four billion:
 
@@ -215,7 +215,7 @@ Here too, a failed read ends the attempt. Otherwise we could write over the newe
 Now go through a save and pull the card at each step:
 
 - While we read, nothing on the card changes.
-- While we write, the older file may be damaged or missing. The next load finds the newer one, and the next save repairs the damage.
+- While we write, the older file may be missing. The next load finds the newer one, and the next save writes the missing one again.
 - After the last frame, both files are good, and the one we wrote is the newest.
 
 The player loses at most the save that was interrupted. The price is a second block on the card.
@@ -244,9 +244,9 @@ On an unformatted card, the first press of Cross only asks the question. To say 
 
 Download [cardtalk](/play/cardtalk.ps-exe) and [save](/play/save.ps-exe), or build them from [their](https://github.com/ps1dev/learn/tree/main/examples/cardtalk) [sources](https://github.com/ps1dev/learn/tree/main/examples/save). PCSX-Redux has two memory cards, which are files on your computer, so you can try `save` there without risk. The one in this page keeps its cards in your browser, and they are still there after you reload it. Pull the card while it writes: the desktop emulator's Memory Card Manager has a box called *Memory Card 1 inserted*.
 
-If the card goes away in the middle of a frame, the version of psyqo used here waits for it forever, and you have to reset. The other save is still good.
+If the card goes away in the middle of a frame, no acknowledge comes any more. psyqo waits for about a quarter of a second, tries again, and then reports that there is no card. The other save is still good.
 
-We test the program in the same way each time the book changes. A script holds the buttons of the emulated pad. It answers the question about formatting, saves twice, and pulls the card during a load and again during a save. It puts the card back and saves once more. Then it copies the middle frame of the older file into the newer one, and checks that Triangle brings back the older save.
+We test the program in the same way each time the book changes. A script holds the buttons of the emulated pad. It answers the question about formatting, and saves twice. It pulls the card between two frames of a load, and in the middle of a frame of a save. It puts the card back and saves once more. Then it copies the middle frame of the older file into the newer one, and checks that Triangle brings back the older save.
 
 ## Try it
 
@@ -264,7 +264,7 @@ We test the program in the same way each time the book changes. A script holds t
 
     **3.** XOR always catches a single wrong byte, and most larger errors. A frame is small, and you can read it again at once. A download has more data and more ways to go wrong, and somebody may change it on purpose. For that you need a longer checksum, or a cryptographic one.
 
-    **4.** Put both copies in one file. The title and the icon take 2 frames of the block, and 62 remain, so each copy can have 31 frames, or 3,968 bytes. Create the file with `writeFile` once. After that, find its block with `listFiles`, and write only the frames of the older copy with `writeSector`. The directory and the newer copy are never written. It costs you half of the space.
+    **4.** Put both copies in one file. The title and the icon take 2 frames of the block, and 62 remain, so each copy can have 31 frames, or 3,968 bytes. Create the file with `writeFile` once. After that, find its block with `listFiles`, and write only the frames of the older copy with `writeSector`. The directory and the newer copy are never written. An interrupted write leaves a mixed copy here, and `check` is what finds it. It costs you half of the space.
 
     **5.** `H` is `82h 67h`, `I` is `82h 68h`, the space is `81h 40h`, `4` is `82h 53h` and `2` is `82h 51h`. The rest of the 64 bytes are zeros.
 

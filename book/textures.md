@@ -171,13 +171,13 @@ It draws the wall as a 1 by 1 grid, then 2 by 2, and up to 16 by 16. Each time i
 
 | Grid | Column off by | Course off by | Cycles to draw |
 |---|---|---|---|
-| 1 x 1 | 40 px | 45 px | 19,384 |
-| 2 x 2 | 22 px | 19 px | 20,968 |
-| 4 x 4 | 10 px | 8 px | 26,512 |
-| 8 x 8 | 3 px | 3 px | 45,472 |
-| 16 x 16 | 0 px | 1 px | 130,136 |
+| 1 x 1 | 40 px | 45 px | 19,312 |
+| 2 x 2 | 22 px | 19 px | 20,920 |
+| 4 x 4 | 10 px | 8 px | 26,424 |
+| 8 x 8 | 3 px | 3 px | 45,424 |
+| 16 x 16 | 0 px | 1 px | 125,488 |
 
-These are the numbers of an SCPH-7001. An SCPH-1001 agreed to within a pixel and a percent. Each doubling of the grid makes both errors at least half as large. The price is drawing time. The 16 by 16 wall is 256 quads, and each of them pays its own setup and rows. It costs almost seven times as much as the single quad, and nearly a quarter of an NTSC frame for one wall. The 4 by 4 wall costs only a third more than the single quad, so start there, and add pieces until you can't see the bend.
+These are the numbers of an SCPH-7001. An SCPH-1001 agreed to within a pixel and a percent. Each doubling of the grid makes both errors at least half as large. The price is drawing time. The 16 by 16 wall is 256 quads, and each of them pays its own setup and rows. It costs more than six times as much as the single quad, and over a fifth of an NTSC frame for one wall. The 4 by 4 wall costs only a third more than the single quad, so start there, and add pieces until you can't see the bend.
 
 Cutting has one side effect. Along the edge to a neighboring polygon there can be [a gap of up to one pixel](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#gaps-between-subdivided-polygons), because every new corner is rounded to a whole pixel on its own. The same section of psx-spx has a cure from Sony's documentation, which fills such gaps with thin triangles.
 
@@ -219,16 +219,16 @@ On an SCPH-7001:
 
 | Sprite | Fits a cache block | First draw | Redraw |
 |---|---|---|---|
-| 4-bit 64 x 64 | yes | 4815 | 2271 |
+| 4-bit 64 x 64 | yes | 4808 | 2271 |
 | 4-bit 128 x 32 | no | 4764 | 4746 |
-| 8-bit 64 x 32 | yes | 3972 | 1182 |
-| 8-bit 32 x 64 | no | 4017 | 3756 |
+| 8-bit 64 x 32 | yes | 3972 | 1173 |
+| 8-bit 32 x 64 | no | 4026 | 3756 |
 | 15-bit 32 x 32 | yes | 3072 | 669 |
-| 15-bit 64 x 32 | no | 5970 | 5979 |
+| 15-bit 64 x 32 | no | 5970 | 5970 |
 
 An SCPH-1001 gave the same figures to within a few cycles per draw. The three sprites that fit a cache block are two to five times cheaper the second time. For the three that don't, the second draw saves 7% at best. A 64 by 32 sprite and a 32 by 64 one have the same number of texels, and at 8-bit the first is cached and the second isn't. So the shape of a sprite matters as much as its size.
 
-The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one cache block, they share the cache, and the sixteen draws cost 12,218 cycles. Then we move the second sprite to the next cache block, where its texels have the same entry numbers. Now each draw pushes the other's texels out, and the same sixteen draws cost 21,694. So put textures that you draw together into the same cache block.
+The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one cache block, they share the cache, and the sixteen draws cost 12,505 cycles. Then we move the second sprite to the next cache block, where its texels have the same entry numbers. Now each draw pushes the other's texels out, and the same sixteen draws cost 21,684. So put textures that you draw together into the same cache block.
 
 The test build also reads every drawn sprite back from VRAM and checks it against the texels and palette it should hold: 15,360 pixels, none wrong, on both consoles.
 

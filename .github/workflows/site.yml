@@ -4,9 +4,13 @@ on:
   push:
     branches: [ main ]
   pull_request:
+  # The psx-spx pages we link to change, and their section names with them.
+  schedule:
+    - cron: "17 9 * * 1"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # The weekly run must not replace a push that waits to be deployed.
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'schedule' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
