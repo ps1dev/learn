@@ -319,7 +319,7 @@ The price is twice the memory for packets, and one more frame of delay between y
 
 ### With one set
 
-What if you forget? We changed one line of `painter`, so that every frame used set 0, and ran it on an SCPH-7001. The television stayed black. The program hung while it was drawing its first picture, so it never showed one.
+What if you forget? We changed one line of `painter`, so that every frame used set 0, and ran it on an SCPH-7001. The television stayed black, because the first picture was never finished.
 
 The program was still running. It was inside `flip()`, waiting for the DMA to finish. We gave it a timer that prints the list over the serial cable when nothing has moved for a second. Four of the 17 cards had their own address as their link. Eleven were linked in pairs, each to its partner and back, one of them with the glass. Only two still led to the next bucket. The address register of channel 2 showed where the DMA was: going back and forth between the two cards of one pair. An SCPH-5501 printed the same links and hung on the same pair.
 
