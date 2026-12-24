@@ -12,7 +12,7 @@ include ../book.mk
 all: styles.bin
 
 styles.bin styles.cue: styles.ps-exe ../../tools/make-disc.py
-	python3 -I ../../tools/make-disc.py styles.cue --exe styles.ps-exe
+	$(PYTHON) -I ../../tools/make-disc.py styles.cue --exe styles.ps-exe
 
 clean::
 	rm -f styles.bin styles.cue

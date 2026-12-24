@@ -14,14 +14,14 @@ include ../book.mk
 all: loader.bin
 
 level.dat music.raw level-sum.hh: assets.py
-	python3 -I assets.py level.dat music.raw level-sum.hh
+	$(PYTHON) -I assets.py level.dat music.raw level-sum.hh
 
 # The checksum header has to exist before the sources are scanned or compiled.
 dep: level-sum.hh
 loader.dep loader.o: level-sum.hh
 
 loader.bin loader.cue: loader.ps-exe level.dat music.raw ../../tools/make-disc.py
-	python3 -I ../../tools/make-disc.py loader.cue --exe loader.ps-exe \
+	$(PYTHON) -I ../../tools/make-disc.py loader.cue --exe loader.ps-exe \
 		--file LEVEL.DAT=level.dat --audio music.raw
 
 clean::
