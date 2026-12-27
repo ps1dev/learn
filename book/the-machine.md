@@ -97,7 +97,7 @@ The `None` case does no load at all. It measures what reading the timer costs by
 
 <figure markdown="0">
 --8<-- "read-costs.svg"
-<figcaption>CPU cycles for one read, measured with this program on four consoles. Dashed: the cost after the BIOS has read a disc.</figcaption>
+<figcaption>CPU cycles for one read, measured with this program. Dashed: the cost after the BIOS has read a disc.</figcaption>
 </figure>
 
 **The scratchpad costs one cycle.** It sits right beside the core and nothing is faster, but there is only 1 KB of it.
@@ -108,7 +108,7 @@ The `None` case does no load at all. It measures what reading the timer costs by
 
 **Everything in orange is slow.** The SPU, the CD-ROM controller and the BIOS ROM share the [system bus](https://psx-spx.consoledev.net/dev/ps1/pinouts/cpu-pinouts/), which is 16 bits wide and [adjusted to the speed of each chip](https://psx-spx.consoledev.net/dev/ps1/system/memorycontrol/). The ROM is only 8 bits wide, so a 32-bit read has to collect four bytes, one after another.
 
-Why do the orange parts have two numbers each? Because the BIOS [changes the timings of that bus when it reads a disc](https://psx-spx.consoledev.net/dev/ps1/system/memorycontrol/#1f80101ch-dev8-delaysize-usually-00070777h-128-bytes-8bit-bus), and leaves them changed. Three of our consoles (models SCPH-1001, 5501 and 7001) received the program over a serial cable, and agreed to the cycle on the lower numbers. The fourth (SCPH-9002) started it from a disc, and showed the higher ones. To be sure of the cause, we wrote the BIOS's two settings by hand on the SCPH-7001, and it gave the higher numbers too. Your game will start from a disc, so expect those.
+Why do the orange parts have two numbers each? Because the BIOS [changes the timings of that bus when it reads a disc](https://psx-spx.consoledev.net/dev/ps1/system/memorycontrol/#1f80101ch-dev8-delaysize-usually-00070777h-128-bytes-8bit-bus), and leaves them changed. You get the lower number when a program reaches the console another way, such as over a serial cable. Your game will start from a disc, so expect the higher one.
 
 So the board has two sides. The fast side is main RAM and the GPU, each on its own 32-bit bus. The slow side is everything on the system bus. Pictures and geometry can move from one to the other every frame. Sound and disc data move more slowly, so games load them ahead of time.
 
@@ -152,7 +152,7 @@ It takes three precautions:
 
 <figure class="book-screen" markdown="0">
 <img src="../img/tour.png" width="720" height="540" alt="The tour program on a television: a list of seven names with their cost in cycles, from 1 for the scratchpad to 27 for the BIOS ROM.">
-<figcaption>The program on a real console (SCPH-7001), started over a serial cable.</figcaption>
+<figcaption>The program on a real console. It arrived over a serial cable, so these are the lower numbers.</figcaption>
 </figure>
 
 <p class="book-run">

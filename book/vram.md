@@ -12,7 +12,7 @@ Take a program that draws 24 cards on a dark background, 60 times a second, movi
 
 <figure class="book-screen" markdown="0">
 <img src="../img/vram-one.png" width="720" height="540" alt="A row of overlapping colored cards. Their top edges go down like a staircase from left to right, and the upper right of the picture is empty.">
-<figcaption>The tops of the cards descend in a staircase, and the upper right stays empty (SCPH-7001).</figcaption>
+<figcaption>The tops of the cards descend in a staircase, and the upper right stays empty.</figcaption>
 </figure>
 
 Every card is 200 pixels high. Yet the ones on the right seem to have lost their tops, more and more of them, in a neat staircase. To explain this picture, and to fix it, we need to know where pictures live and how they get to the screen.
@@ -99,11 +99,11 @@ How fast is the drawing? psx-spx has [measured the GPU](https://psx-spx.consoled
 - The background is 320 by 240 pixels, about 41,200 cycles or 19 lines. It is done before the visible part begins.
 - A card is 90 by 200 pixels, about 10,000 cycles or 4.6 lines. All 24 take 111 lines.
 
-The total is 130 lines, half a frame. The program measures its own time, and an SCPH-1001, an SCPH-5501 and an SCPH-7001 all say 130.
+The total is 130 lines, half a frame. The program measures its own time on a console, and it says 130 too.
 
-A PAL console, an SCPH-9002, draws the same cards in about the same time, 126 lines. Its picture has [314 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-video-timings), and psyqo still shows 240 of them, so its vertical blank runs 74 lines where NTSC's is 23. The longer blank covers more of the staircase, so there it looks shorter. The numbers below are for NTSC.
+A PAL console draws the same cards in about the same time, 126 lines. Its picture has [314 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-video-timings), and psyqo still shows 240 of them, so its vertical blank runs 74 lines where NTSC's is 23. The longer blank covers more of the staircase, so there it looks shorter. The numbers below are for NTSC.
 
-So the drawing takes much less than a frame, and the picture is still wrong. The television has started reading while we are still drawing. When it shows the first line, only the first card is there. Each next card arrives 4.6 lines later, so each next card has lost about that much more of its top. By our sums, the GPU starts the last one 126 lines after the beginning of the blank, when the television is at line 103 of the picture. Look at the picture again and measure: the steps are 4.6 lines high on average, and the last card begins at line 106. Our 4.6 lines a card is an average, so the computed line and the measured one differ by three.
+So the drawing takes much less than a frame, and the picture is still wrong. The television has started reading while we are still drawing. When it shows the first line, only the first card is there. Each next card arrives 4.6 lines later, so each next card has lost about that much more of its top. By our sums, the GPU starts the last one 126 lines after the beginning of the blank, when the television is at line 103 of the picture. Look at the picture again: the steps are 4.6 lines high on average, and the last card begins at line 106. Our 4.6 lines a card is an average, so the computed line and the measured one differ by three.
 
 This is the **tearing** of chapter 3, one picture on the screen made of two moments. Chapter 3 showed it as a single clean cut between two whole frames. Our single buffer is drawn while it is shown, so the seam runs down the whole picture as a staircase. It stands still because the program does the same work in every frame. In a game the amount of work changes, and the tear jumps up and down or flickers.
 
@@ -172,7 +172,7 @@ uint32_t picture = gpu().getLiveFrameCount();
 while (gpu().getLiveFrameCount() == picture);
 ```
 
-psyqo sees that a vertical blank has begun, and exchanges at once, while the screen is still blank. The wait of chapter 3 gives the same result. We put these two lines at the end of both parts and counted on the SCPH-7001. The part that is on time still made 60 frames in 60 pictures, so there the wait costs nothing. The late part had no cut any more, but it needed 121 pictures for 60 frames. That is the trade: a late frame now stays on the screen for two pictures.
+psyqo sees that a vertical blank has begun, and exchanges at once, while the screen is still blank. The wait of chapter 3 gives the same result. With these two lines at the end of both parts, the part that is on time still makes 60 frames in 60 pictures, so there the wait costs nothing. The late part has no cut any more, but it needs about 120 pictures for 60 frames. That is the trade: a late frame now stays on the screen for two pictures.
 
 ## Choosing a resolution
 
@@ -259,7 +259,7 @@ We can also ask VRAM directly. The command [GP0(C0h)](https://psx-spx.consoledev
 
 The loop waits for bit 27 of the status register, which says that data is ready. Each word carries two cells, and we keep the lower one.
 
-When the program is built for testing, it draws with psyqo's drawing area and reads the result. It does this in two frames in a row, one for each buffer. This is what it finds, on those same four consoles:
+When the program is built for testing, it draws with psyqo's drawing area and reads the result. It does this in two frames in a row, one for each buffer. This is what it finds on a real console:
 
 | We draw | We read | Value |
 |---|---|---|
