@@ -92,7 +92,7 @@ The scenes are kept on a stack, and only the top one is active. To pause a game,
 --8<-- "examples/frames/frames.cpp:prepare"
 ```
 
-The program `boot` writes down the time each of these calls happens. These are the CPU cycles between one call and the next, on an SCPH-7001:
+The program `boot` writes down the time each of these calls happens. These are the CPU cycles between one call and the next. They change a little from run to run:
 
 | From | To | Cycles | What happens in between |
 |---|---|---|---|
@@ -103,9 +103,9 @@ The program `boot` writes down the time each of these calls happens. These are t
 | `createScene` | `Scene::start` | 474,888 | our `createScene` unpacks the font and sends it to VRAM |
 | `Scene::start` | first `frame` | 2,360 | |
 
-The greeting is text for the developer. On this console it left over a serial cable. The three lines have about 100 characters, and printing one line of that length took 128,424 cycles. That is about a fifth of the second row.
+The greeting is text for the developer. Here it left over a serial cable, which is slow: its three lines have about 100 characters, and one line of that length takes about 128,000 cycles, a fifth of the second row.
 
-All together it makes 1.39 million cycles, 41 milliseconds. You will never notice them. What you wait for when you start a game is the BIOS's intro and the disc.
+All together it makes about 1.4 million cycles, 41 milliseconds. You will never notice them. What you wait for when you start a game is the BIOS's intro and the disc.
 
 ## What a picture is
 
@@ -136,7 +136,7 @@ Then `frames` counts the lines between two vblanks, and the cycles in 200 lines:
 --8<-- "examples/frames/frames.cpp:measure"
 ```
 
-Here is what the consoles say. The three NTSC models we tried, SCPH-1001, 5501 and 7001, gave the same numbers. The PAL one is an SCPH-9002.
+This is what it finds on the two kinds of console:
 
 | | NTSC | PAL |
 |---|---|---|
@@ -149,7 +149,7 @@ So "50 Hz" and "60 Hz" are both rounded up a little.[^interlace] If you need a c
 
 [^interlace]: The modes with 480 lines work with half pictures of two different lengths, and come out at [59.94 and 50.00 Hz](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-refresh-rates).
 
-How does the program know where it is? `VideoMode::AUTO`, in `prepare`, looks at the [version text in the BIOS ROM](https://psx-spx.consoledev.net/dev/ps1/kernelbios/versions/#bootmenuintro-versions). It ends with a letter for the region, and `E` stands for Europe. psyqo then sets the GPU to PAL, and `getRefreshRate()` returns 50. In every other case it is NTSC and 60. You could also ask for one or the other by name, but the television may not show it, and [on at least one SCPH-1001](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#horizontal-timings) selecting PAL stops the vblanks too, so a program that waits for one waits forever. Leave it on `AUTO`.
+How does the program know where it is? `VideoMode::AUTO`, in `prepare`, looks at the [version text in the BIOS ROM](https://psx-spx.consoledev.net/dev/ps1/kernelbios/versions/#bootmenuintro-versions). It ends with a letter for the region, and `E` stands for Europe. psyqo then sets the GPU to PAL, and `getRefreshRate()` returns 50. In every other case it is NTSC and 60. You could also ask for one or the other by name, but the television may not show it, and [on at least one console](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#horizontal-timings) selecting PAL stops the vblanks too, so a program that waits for one waits forever. Leave it on `AUTO`.
 
 ## The clock of the game
 
@@ -211,7 +211,7 @@ What should we expect? A picture can only change at a vblank. If the work takes 
 <figcaption>Four pictures of an NTSC television, with frames of about 242 and 345 lines. In the last row, all three flips come while the beam is drawing.</figcaption>
 </figure>
 
-Here is the measurement on an SCPH-5501. Work and frame are in lines. The prediction is 59.8 divided by the number of vblanks that the frame needs.
+Here is the measurement on an NTSC console. Work and frame are in lines. The prediction is 59.8 divided by the number of vblanks that the frame needs.
 
 | Work | Frame | Predicted | Measured |
 |---|---|---|---|
@@ -222,11 +222,9 @@ Here is the measurement on an SCPH-5501. Work and frame are in lines. The predic
 | 500 | 555 | 19.9 | 19.9 |
 | 650 | 693 | 19.9 | 19.9 |
 
-The SCPH-1001 and the SCPH-7001 gave the same rates.
-
 There is nothing between 59.8 and 29.9. The rate falls in steps, and the first edge is at 263 lines. A frame of 305 lines and one of 443 look the same to the player, and the first spends 221 lines on waiting.
 
-The same work on the PAL console:
+The same work on a PAL console:
 
 | Work | Frame | Predicted | Measured |
 |---|---|---|---|
@@ -243,7 +241,7 @@ This has two practical results. If a frame takes 443 lines, making it 100 lines 
 
 ### What flip() does by itself
 
-Press Cross again, so that nothing but `flip()` ends the frame. Work that fits behaves as before. Work that doesn't gives this on the SCPH-5501, in pictures per second:
+Press Cross again, so that nothing but `flip()` ends the frame. Work that fits behaves as before. Work that doesn't gives this on an NTSC console, in pictures per second:
 
 | Work | Frame | Waiting | `flip()` alone |
 |---|---|---|---|
@@ -256,13 +254,13 @@ Press Cross again, so that nothing but `flip()` ends the frame. Work that fits b
 
 Now the rate falls smoothly: a frame of 345 lines takes 345 lines. The reason is in `flip()`'s condition, that a vblank has happened since the last flip. When the work is too long, that is already true when `flip()` looks, so it doesn't wait. It trades the pictures at once, wherever the beam is.
 
-The GPU doesn't wait either. We checked this on all four consoles by moving the start of the shown picture while the beam was in the middle of the screen, and watching a [status bit](https://psx-spx.consoledev.net/dev/ps1/gpu/status-register/#0x1f801814-gp1-gpu-status-register-when-read) that tells odd rows of VRAM from even ones. The new start counted from the very next line.
+The GPU doesn't wait either. When you move the start of the shown picture while the beam is in the middle of the screen, the new start counts from the very next line.
 
 So the beam draws the top of the screen from the old frame, and the rest from the new one. Where they meet, everything that moves is cut in two. This is called **tearing**:
 
 <figure class="book-screen" markdown="0">
 <img src="../img/tear.png" width="720" height="540" alt="The budget program on a television. The tall gray bar at the right is cut a little above the middle of the screen, and its lower part stands one bar's width further to the right than its upper part.">
-<figcaption>A torn picture on a real console (SCPH-7001), with 300 lines of work and flip() alone. The gray bar is a plain rectangle. The part above the cut belongs to the old frame, the part below to the new one.</figcaption>
+<figcaption>A torn picture on a real console, with 300 lines of work and flip() alone. The gray bar is a plain rectangle. The part above the cut belongs to the old frame, the part below to the new one.</figcaption>
 </figure>
 
 Which one should you use? If you do nothing, you get the second behavior. It shows more frames, and in a scene with little sideways motion you may never notice the cut. The wait gives whole pictures, and pays for them with time. The function is five lines, so you can try both on your own game. Within the budget, both behave the same.
@@ -287,7 +285,7 @@ Then we want `120 * passed / rate` pixels. On PAL that is 2.4 for one vblank. If
 
 On PAL, the square is now at pixel 2, 4, 7, 9 and 12 after five calls. The steps differ by one pixel, and the speed is right. Counting in small units is an idea you will see again in chapter 8.
 
-We let both squares run for 12 calls, with 300 lines of work and waiting for the vblank, and turned the distances into speeds:
+With 300 lines of work and waiting for the vblank, the two squares move at these speeds:
 
 | Console | "2 pixels per call" | "120 pixels per second" |
 |---|---|---|
@@ -307,7 +305,7 @@ PAL has one more difference that you can see. Its television has room for [about
 
 <figure class="book-screen" markdown="0">
 <img src="../img/boot.png" width="720" height="540" alt="The boot program on a television: the addresses of _start and main, and the list of calls from the first constructor to the second frame, with the cycles between them.">
-<figcaption>The boot program on a real console (SCPH-7001). The numbers change a little from run to run, so they aren't exactly those of the table.</figcaption>
+<figcaption>The boot program on a real console, in another run than the one in the table.</figcaption>
 </figure>
 
 <p class="book-run">
@@ -333,6 +331,6 @@ Download [frames](/play/frames.ps-exe), [boot](/play/boot.ps-exe) and [budget](/
 
     **3.** 90 calls take 1.5 seconds on NTSC and 1.8 on PAL. Add up `passed`, and the door is open when the sum reaches `rate * 3 / 2`: 90 on NTSC, 75 on PAL.
 
-    **4.** The budget is 263 lines, and the rest of the frame takes 40 to 55, so the edge is somewhere between 208 and 223. We tried it in small steps on an SCPH-1001. With 212 lines of work the frame took 254 lines and the rate was 59.8. With 214 it took 263, missed the vblank, and the rate fell to 29.9.
+    **4.** The budget is 263 lines, and the rest of the frame takes 40 to 55, so the edge is somewhere between 208 and 223. On a real console it is at about 213. With 212 lines of work the frame takes 254 lines and the rate is 59.8. With 214 it takes 263, misses the vblank, and the rate falls to 29.9.
 
 You know now when a picture has to be ready. The next chapter is about where it is kept: how VRAM is laid out, and where to put the two pictures that trade places.

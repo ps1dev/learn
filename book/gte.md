@@ -93,11 +93,11 @@ Now ask the GTE, with psyqo. `corner` is the vertex, and the matrix and the othe
 --8<-- "examples/litcube/litcube.cpp:rtps"
 ```
 
-It answers (214, 79) and 378, on all four of our consoles. The example checks this when it is built as a test, along with the other results that we work out by hand in this chapter. `Unsafe` and `Safe` are about timing, and they have a section of their own further down.
+It answers (214, 79) and 378. `Unsafe` and `Safe` are about timing, and they have a section of their own further down.
 
 The results are in `SXY2` and `SZ3`. `SXY2` holds both screen coordinates in one word, `x` in the low half and `y` in the high half. That is exactly the word [a triangle packet needs](https://psx-spx.consoledev.net/dev/ps1/gpu/render-polygon-commands/) from chapter 5, so it can go to memory as it is. The 2 and the 3 in the names are places in two queues, which we will need for the next command.
 
-The GTE computes `H / z` with [a fast approximation](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/geometrytransformationenginegte/#gte-division-inaccuracy) from a small table. Our C++ divides exactly and rounds to the nearest value, and it got the same pixel for all 96 corners we tried. Another corner might come out one pixel away. Chapter 8 looks at the error.
+The GTE computes `H / z` with [a fast approximation](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/geometrytransformationenginegte/#gte-division-inaccuracy) from a small table. Our C++ divides exactly and rounds to the nearest value. The example for the end of this chapter puts 96 corners through both, and the pixels are all the same. Another corner might come out one pixel away. Chapter 8 looks at the error.
 
 ## Three vertices at once
 
@@ -233,7 +233,7 @@ Each frame builds a rotation, sets the position, and calls `drawCube`. We draw t
 
 <figure class="book-screen" markdown="0">
 <img src="../img/litcube.png" width="720" height="540" alt="Two lit cubes on a television, a large orange one and a small blue one. A white square marks one corner. Text shows that corner before and after the transform.">
-<figcaption>The program on a real console (SCPH-7001). The white square marks the corner whose numbers are shown above.</figcaption>
+<figcaption>The program on a real console. The white square marks the corner whose numbers are shown above.</figcaption>
 </figure>
 
 The top line is the corner as the model has it, and it never changes. The line below is what RTPS makes of it. Watch the third number, the depth: it grows as the marked corner turns away from you. The square is always drawn on top, so you can follow it around the back.
@@ -274,7 +274,7 @@ Every psyqo function that writes a GTE register comes in two versions. To see wh
 --8<-- "examples/gtetime/gtetime.cpp:soon"
 ```
 
-`ctc2` is the instruction that writes a control register. `$7` is the number of `TRZ`, and the `cop2` line is RTPS. On all four consoles, this is what came out:
+`ctc2` is the instruction that writes a control register. `$7` is the number of `TRZ`, and the `cop2` line is RTPS. This is what comes out:
 
 | Instructions in between | Depth used |
 |---|---|
@@ -310,7 +310,7 @@ Each command takes [a fixed number of cycles](https://psx-spx.consoledev.net/dev
 | NCCS | Light one normal | 17 | 19 |
 | NCCT | Light three | 39 | 41 |
 
-The last column is measured, on four consoles, and rounded. It is always two more. A drawn triangle needs an RTPT, an NCLIP, an AVSZ3 and an NCCS, 53 cycles of work for the GTE.
+The last column is measured, and rounded. It is always two more. A drawn triangle needs an RTPT, an NCLIP, an AVSZ3 and an NCCS, 53 cycles of work for the GTE.
 
 ### Using the wait
 
@@ -345,7 +345,7 @@ The second version always works on two triangles, one in the GTE and one being l
 --8<-- "examples/gtetime/gtetime.cpp:overlap"
 ```
 
-`load` writes the corners in the same order, with two loads for each. Every load waits 6 cycles for RAM, so the second corner starts to arrive after 14 cycles and the third after 28, which is plenty. The first load comes directly after the RTPT, but its value also arrives only after the wait. Both loops gave the same 96 corners as the C++, on all four consoles. From the scratchpad a load takes only one cycle, and you would have to put something else in between.
+`load` writes the corners in the same order, with two loads for each. Every load waits 6 cycles for RAM, so the second corner starts to arrive after 14 cycles and the third after 28, which is plenty. The first load comes directly after the RTPT, but its value also arrives only after the wait. From the scratchpad a load takes only one cycle, and you would have to put something else in between.
 
 <figure markdown="0">
 --8<-- "gte-overlap.svg"
@@ -382,6 +382,6 @@ As with the other examples, [run gtetime](/play/gtetime.ps-exe) on a console if 
 
     **3.** Transform corners 0, 1 and 2 with an RTPT. Do the NCLIP, and store `SXY0`, which is corner 0. Then put corner 3 in `V0` and do an RTPS. Now `SXY0` to `SXY2` hold corners 1, 2 and 3, and `SZ0` to `SZ3` hold the depths of all four, ready for AVSZ4. `ZSF4` has to be set for that, to 4096 / 4 / 4, or 256, with our table. `FLAG` has to be read twice, once after each transform. The two transforms take 38 cycles in place of 46, and the GPU can draw the side as one four-cornered primitive. psyqo's `cube` example does this.
 
-    **4.** At 232. A corner that points straight at you is 60 · √3 units from the center, almost 104, so its depth is `TRZ` minus 104. That depth has to be more than 128, half of `H`. We tried it with such a matrix: 233 leaves the corner at depth 129 and works. At 232 it is at 128, and `FLAG` reports a division overflow. If you try it in the running program, you have to go down to 231, and to 230 to see it often. The rotation there never points a corner exactly at you, and the nearest one gets no more than about 102 units in front of the center.
+    **4.** At 232. A corner that points straight at you is 60 · √3 units from the center, almost 104, so its depth is `TRZ` minus 104. That depth has to be more than 128, half of `H`. With a matrix that does this, 233 leaves the corner at depth 129 and works. At 232 it is at 128, and `FLAG` reports a division overflow. If you try it in the running program, you have to go down to 231, and to 230 to see it often. The rotation there never points a corner exactly at you, and the nearest one gets no more than about 102 units in front of the center.
 
 All of this math used numbers where 4096 means one, and we picked values that fit. The next chapter is about how to choose such a format, and how to know when a value won't fit.

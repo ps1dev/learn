@@ -115,7 +115,7 @@ A table in the scratchpad runs this loop two and a half times faster, in 1 KB of
 
 ## What the console says
 
-The program for this chapter runs these loops over 128 elements and prints the cycles for each element. We ran it on four consoles, which agreed to within two cycles over the 128 elements. Here are the predictions beside the measurements:
+The program for this chapter runs these loops over 128 elements and prints the cycles for each element. Here are the predictions beside what it shows on a real console:
 
 | Loop | Instructions | Waiting | Predicted | Measured |
 |---|---|---|---|---|
@@ -154,7 +154,7 @@ While RAM prepares its answer, the CPU [can go on with other instructions](https
 | 7 | 10 | 11 |
 | 8 | 11 | 12 |
 
-These are cycles for the whole group, rounded, measured on an SCPH-5501.
+These are cycles for the whole group, rounded.
 
 With nothing after it, a load takes its 7 cycles. The first two instructions after it cost a cycle each, as usual. The next four are free: the total stays the same whether there are two of them or six.
 
@@ -254,7 +254,7 @@ You now have enough to correct a few reflexes from modern machines:
 
 <figure class="book-screen" markdown="0">
 <img src="../img/loops.png" width="720" height="540" alt="The loops program on a television: a list of nine loops with their cost in cycles per element.">
-<figcaption>The program on a real console (SCPH-7001).</figcaption>
+<figcaption>The program on a real console.</figcaption>
 </figure>
 
 <p class="book-run">

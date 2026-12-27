@@ -51,7 +51,7 @@ We can run exactly this exchange by hand and keep every byte. Select port 1, sen
 --8<-- "examples/pads/pads.cpp:rawpoll"
 ```
 
-On a real console (an SCPH-5501) with a digital pad in port 1 and no buttons pressed, the five bytes come back as:
+On a real console with a digital pad in port 1 and no buttons pressed, the five bytes come back as:
 
 ```
 ff 41 5a ff ff
@@ -87,11 +87,11 @@ The clock runs at about 250 kHz,[^baud] so one bit takes 136 cycles and one byte
 
 [^baud]: The kernel sets the baud reload to `0088h`, which makes the serial clock high for `44h` cycles then low for `44h` cycles, so a bit is 136 cycles and the rate is 33.8688 MHz / 136 ≈ 249 kHz. See the [BR register](https://psx-spx.consoledev.net/dev/ps1/sio/serialinterfacessio/#serial-interfaces-sio).
 
-The example times `rawPoll` with the timer from chapter 1, with interrupts off, and keeps the fastest of several tries. A try only counts if all five bytes arrived. We got this wrong at first: a poll that gives up after one byte is quick, so it won, and our time was shorter than the bytes need on the wire. That is why it pays to work out the shortest time first.
+The example times `rawPoll` with the timer from chapter 1, with interrupts off, and keeps the fastest of several tries. A try only counts if all five bytes arrived. Without that rule, a poll that gives up after one byte would win, because it is quick, and the time would be shorter than the bytes need on the wire. That is why it pays to work out the shortest time first.
 
-On an SCPH-5501 with a digital pad in port 1, one poll takes **8410 cycles**, or 248.3 µs. That is 2970 cycles more than the bytes alone. Each of the four gaps takes about 22 µs, while the pad gets its /ACK ready, holds it, and lets go.
+With a digital pad in port 1, one poll takes about **8400 cycles**, or 248 µs. That is almost 3000 cycles more than the bytes alone. Each of the four gaps takes about 22 µs, while the pad gets its /ACK ready, holds it, and lets go.
 
-The gaps depend on the controller. On another console, the first five bytes of a neGcon, a pad that twists in the middle, took 8139 cycles, and those of a light gun 7989.
+The gaps depend on the controller, so with another one the time can differ by a few percent.
 
 The serial clock sets most of the cost. The CPU waits in `transceive` and `waitForAck` while the bits go by one at a time. An analog pad sends four more bytes, so its poll runs longer in proportion. Polling both ports each frame doubles it. One poll is 1.5% of the 566,000 cycles in a frame, and two are 3%.
 
@@ -103,7 +103,7 @@ A digital pad reports only the sixteen buttons. An analog pad adds two sticks, e
 
 [^center]: The ranges are in [Standard Controllers](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controllers-standard-digital-analog-controllers/#standard-controllers): `00h`=left/up, `80h`=center, `FFh`=right/down.
 
-Center is not exactly `80h`. A real stick at rest reports a small box of values around the middle, and the box differs from pad to pad: psx-spx lists one SCPH-1200 resting between `6Ch` and `8Ah` on X, one SCPH-110 between `8Ah` and `9Fh`, which is `1Fh` (31 units) off center. If you feed the raw value straight into movement, the character drifts while the player holds nothing. The fix is a **dead zone**: a region near the center that reads as no input at all.
+Center is not exactly `80h`. A real stick at rest reports a small box of values around the middle, and the box differs from pad to pad: psx-spx lists one pad resting between `6Ch` and `8Ah` on X, and another between `8Ah` and `9Fh`, which is `1Fh` (31 units) off center. If you feed the raw value straight into movement, the character drifts while the player holds nothing. The fix is a **dead zone**: a region near the center that reads as no input at all.
 
 The best shape is a circle. Treat the stick offset as a 2D vector, measure its length, and drop everything shorter than a threshold. That ignores a disc around the center. You could also test each axis on its own. Then the ignored region is a cross. The wobble at rest is gone, but something else is too. If the player holds the stick hard up and pushes it a little to the side, the small push becomes zero, and the direction snaps to straight up. A circle treats every direction alike.
 
@@ -120,7 +120,7 @@ There is no floating-point unit on this machine (chapter 2), so we do this in **
 
 Our threshold is 0.25, which is 32 units off center. Some pads rest in a wider box than that. A game can use a larger zone, or ask the player to let go of the stick once and remember where it rests.
 
-An analog pad **boots in digital mode**. It reports `5A41h`, like a plain digital pad, and sends no stick bytes until the player presses the Analog button, or, on a pad that supports it, the game switches it over with a configuration command. We come back to that command below. The pads on our consoles read `5A41h`, and one port held a neGcon reading `5A23h`. The id alone cannot tell a plain digital pad from an analog pad resting in digital mode: to find out, you send a configuration command and watch how the pad answers.
+An analog pad **boots in digital mode**. It reports `5A41h`, like a plain digital pad, and sends no stick bytes until the player presses the Analog button, or, on a pad that supports it, the game switches it over with a configuration command. We come back to that command below. The id alone cannot tell a plain digital pad from an analog pad resting in digital mode: to find out, you send a configuration command and watch how the pad answers.
 
 ## Events and states
 
@@ -149,7 +149,7 @@ psyqo offers two readers.
 
 ### The multitap
 
-A [multitap](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controller-and-memory-card-multitap-adaptor/#controller-and-memory-card-multitap-adaptor) (the SCPH-1070) is an adaptor that puts four pads and four memory cards on one port. Until you ask for it, it behaves like the pad in its first slot. To ask, send `01h` as the third byte of a poll, where a normal poll has `00h`. The *next* poll then returns the tap's own id, `5A80h`, and four halfwords for each slot. An empty slot reads `FFFFh`. This only works if there is a controller in the first slot, because an empty slot ends the poll before the third byte. `AdvancedPad` does all of this for you. The slots show up as pads `1a` to `1d` and `2a` to `2d`.
+A [multitap](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controller-and-memory-card-multitap-adaptor/#controller-and-memory-card-multitap-adaptor) is an adaptor that puts four pads and four memory cards on one port. Until you ask for it, it behaves like the pad in its first slot. To ask, send `01h` as the third byte of a poll, where a normal poll has `00h`. The *next* poll then returns the tap's own id, `5A80h`, and four halfwords for each slot. An empty slot reads `FFFFh`. This only works if there is a controller in the first slot, because an empty slot ends the poll before the third byte. `AdvancedPad` does all of this for you. The slots show up as pads `1a` to `1d` and `2a` to `2d`.
 
 ### Configuration mode and rumble
 
@@ -173,14 +173,14 @@ You can't remove these frames, but you can avoid adding more. The BIOS driver, w
 
 <figure class="book-screen" markdown="0">
 <img src="../img/pads.png" width="720" height="540" alt="The pads program on a television: a list of pad slots, the selected pad's id 5a41 and raw halfwords, a row of decoded buttons with Cross and Square lit, and the measured poll cost in cycles and microseconds.">
-<figcaption>The program on a real console (SCPH-5501). Port 2 held Cross and Square, so its button halfword reads 3fffh and the program lit X and [].</figcaption>
+<figcaption>The program on a real console. Port 2 held Cross and Square, so its button halfword reads 3fffh and the program lit X and [].</figcaption>
 </figure>
 
 <p class="book-run">
 <a class="md-button" data-pad target="_blank" href="https://tools.psx.dev/redux/?exe=https://learn.consoledev.net/play/pads.ps-exe">Run pads</a>
 </p>
 
-Under CI the program takes a different path. PCSX-Redux has an emulated pad, and the test forces Start down on it through a line of Lua. The program then checks that it reads the right id (`5A41h`), sees the forced press decoded, and confirms that the hand poll clocked all five bytes with the id and the fixed `5Ah` in place, and only then reports success. You can [download pads](/play/pads.ps-exe) or build it from [its source](https://github.com/ps1dev/learn/tree/main/examples/pads). As in the earlier chapters, the cycle count shown in an emulator is not the console's; the microsecond figure above is the measured one.
+You can [download pads](/play/pads.ps-exe) or build it from [its source](https://github.com/ps1dev/learn/tree/main/examples/pads). As in the earlier chapters, the cycle count shown in an emulator is not the console's; the microsecond figure above is the measured one.
 
 ## Try it
 

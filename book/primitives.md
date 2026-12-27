@@ -83,13 +83,13 @@ Textures add more words to polygons and rectangles, as you'll see in the next ch
 
 The GPU works on its own. Once it has a packet it draws, and the CPU can go on. What happens if you send a second triangle right after the first?
 
-We tried it with a big one, 192 pixels on each of its two short sides. Sending the first took the CPU 71 cycles. Sending the second took about 9,730. The code was the same both times, and so were the four words. The second time, the `while` loop at the top had to wait for the GPU to finish the first triangle.
+Take a big one, 192 pixels on each of its two short sides. Sending the first takes the CPU 71 cycles. Sending the second takes about 9,730. The code is the same both times, and so are the four words. But the second time, the `while` loop at the top has to wait for the GPU to finish the first triangle.
 
 Can we predict that number? Chapter 4 took the price of a rectangle from [a table of measured prices](https://psx-spx.consoledev.net/dev/ps1/gpu/drawing-timings/#v2-gpu-scph-1001-scph-7001) in psx-spx. For a flat triangle, the table says 50 cycles to set up, 2 for each row of pixels, and 0.52 for each pixel.[^v0] Ours has 192 rows and 18,528 pixels:
 
     50 + 192 × 2 + 18,528 × 0.52 = 10,069 cycles
 
-We also timed the triangle alone, from sending it to the last pixel. That took 9,752 cycles, 3% less than the table says.
+From sending it to the last pixel, the triangle alone takes about 9,750 cycles on a console, 3% less than the table says.
 
 [^v0]: The SCPH-1000, the first model sold in Japan, has an older GPU with [prices of its own](https://psx-spx.consoledev.net/dev/ps1/gpu/drawing-timings/#v0-gpu-scph-1000).
 
@@ -127,7 +127,7 @@ Channel 2 is the one for the GPU. It takes an address, a count, which this mode 
 
 The `dmaReleaseBarrier` is a message to the compiler: whatever you still have to write to memory, write it now, because someone else is about to read it.
 
-We now have three ways of sending. We timed them on 200 triangles with short sides of 16 pixels, on four consoles. These are the cycles on the three NTSC ones, which agreed with each other. The fourth, a PAL console, was up to 5% faster. We ran each test several times and kept the fastest run.
+We now have three ways of sending. These are the cycles they take for 200 triangles with short sides of 16 pixels:
 
 | 200 small triangles | CPU busy | All drawn after |
 |---|---|---|
@@ -139,7 +139,7 @@ The first way, which is also how `sendPrimitive` works, is the slowest in both c
 
 The other two finish drawing at about the same time. The DMA is a little later, because the CPU links all the packets before the first one leaves. But the CPU is done after 1,320 cycles. The remaining 22,000 are yours.
 
-Are they really free? DMA and CPU share main RAM, after all. We let the CPU do some work while a list of 200 triangles was being sent, this time with sides of 32 pixels. A loop that only used the CPU's own registers took exactly as long as before. A loop that read main RAM all the time became 2% slower. A packet of four words crosses the bus in a few cycles, and then the DMA waits for the GPU to draw. Smaller triangles use the bus more often, so they would slow that loop down a bit more.
+Are they really free? DMA and CPU share main RAM, after all. Let the CPU do some work while a list of 200 triangles is being sent, this time with sides of 32 pixels. A loop that only uses the CPU's own registers takes exactly as long as before. A loop that reads main RAM all the time becomes about 2% slower. A packet of four words crosses the bus in a few cycles, and then the DMA waits for the GPU to draw. Smaller triangles use the bus more often, so they would slow that loop down a bit more.
 
 There is a limit on the size of a packet. The DMA asks the GPU if it's ready [only between list entries](https://psx-spx.consoledev.net/dev/ps1/gpu/i-o-ports-dma-channels-commands-vram/#gp0-write-fifo), never in the middle of one. An entry of more than 17 words can overflow the queue while the GPU is still drawing, and you lose part of the picture. An emulator may not show this. Every shape in our table fits, except a chain of more than 14 lines. Cut longer chains in two, and don't pack many shapes into one entry.
 
@@ -237,7 +237,7 @@ The program changes the buckets every three seconds and prints the list as the D
 
 <figure class="book-screen" markdown="0">
 <img src="../img/packets.png" width="720" height="540" alt="The packets program on a television. On top an orange triangle, a shaded triangle, a green quad, a zigzag line and a blue rectangle. Below, a red, a green and a blue rectangle that overlap, with green in front, beside the list of buckets and packets with their link words.">
-<figcaption>The packets program on a real console (SCPH-7001), with the shapes in the buckets of the drawing above.</figcaption>
+<figcaption>The packets program on a real console, with the shapes in the buckets of the drawing above.</figcaption>
 </figure>
 
 ### Where it fails
@@ -319,9 +319,9 @@ The price is twice the memory for packets, and one more frame of delay between y
 
 ### With one set
 
-What if you forget? We changed one line of `painter`, so that every frame used set 0, and ran it on an SCPH-7001. The television stayed black, because the first picture was never finished.
+What if you forget? Change one line of `painter`, so that every frame uses set 0, and run it on a console. The television stays black, because the first picture is never finished.
 
-The program was still running. It was inside `flip()`, waiting for the DMA to finish. We gave it a timer that prints the list over the serial cable when nothing has moved for a second. Four of the 17 cards had their own address as their link. Eleven were linked in pairs, each to its partner and back, one of them with the glass. Only two still led to the next bucket. The address register of channel 2 showed where the DMA was: going back and forth between the two cards of one pair. An SCPH-5501 printed the same links and hung on the same pair.
+The program is still running. It is inside `flip()`, waiting for the DMA to finish. But the links in the list are broken: some cards have their own address as their link, and others are linked in pairs, each to its partner and back.
 
 Look at `insert` again to see how that happens. Say a card is alone in bucket 63. In the next frame the CPU inserts it again. The DMA hasn't finished with the list, so the table hasn't been cleared, and bucket 63 still points to this same card. `insert` gives the card the old content of the bucket as its link, and that is the card's own address. When two cards share a bucket, they end up pointing at each other in the same way.
 

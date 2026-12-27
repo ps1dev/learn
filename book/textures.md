@@ -100,8 +100,6 @@ The picture and the palettes start out in main RAM. `uploadToVRAM` has the DMA c
 
 When an enemy is hit, it flashes. That is one more palette, in which every color except number 0 is white. Number 0 is special, and we'll get to it in the next section.
 
-The test build reads five enemies and the ghost back from VRAM. It looks up each texel in its palette and compares the color with the pixel on the screen. On an SCPH-7001 and an SCPH-1001, all 6 × 32 × 32 = 6144 pixels were right.
-
 ### Palette animation
 
 A palette can also change while the program runs. The water at the bottom of the screen is a second small texture, 32 by 32 texels, with the numbers 1 to 8 in wavy bands. In every frame the program writes its palette again, and every sixth frame the eight blues in it move on by one place:
@@ -130,7 +128,7 @@ The ghost is the same picture again. Its palette has bit 15 set on every color e
 --8<-- "examples/palettes/palettes.cpp:ghost"
 ```
 
-`drawEnemy` calls `setSemiTrans()` for it, so you can see the scene through its body while the eyes stay solid. The test build checks this too. It reads the pixels before and after drawing the ghost, at a moment when it overlaps the red enemy, and works out the mixture itself.
+`drawEnemy` calls `setSemiTrans()` for it, so you can see the scene through its body while the eyes stay solid.
 
 Mixing takes time, because the GPU reads each pixel before it writes it. Chapter 5 measured this on a flat rectangle the size of the screen: about 41,000 cycles opaque, about 62,000 semi-transparent. A sprite pays the same way, over its own smaller area.
 
@@ -152,7 +150,7 @@ Take a wall that goes away from you, with one edge near and the other far. Draw 
 
 <figure class="book-screen" markdown="0">
 <img src="../img/affine.png" width="720" height="540" alt="A brick corridor on a television, seen down its length. The left wall is one quad: its rows of bricks are straight above the diagonal and break there; below it they are squeezed and point another way. The right wall is a 16 by 16 grid of quads: its rows of bricks run straight to the vanishing point. Text reads 16 by 16, off by 1, 130136 cycles.">
-<figcaption>The corridor on a real console (SCPH-7001). The left wall is one quad, and its brick courses break along the diagonal. The right wall is a 16 by 16 grid, and its courses run straight.</figcaption>
+<figcaption>The corridor on a real console. The left wall is one quad, and its brick courses break along the diagonal. The right wall is a 16 by 16 grid, and its courses run straight.</figcaption>
 </figure>
 
 The GPU has [no depth to work with](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#perspective-in-correct-rendering) while it fills a quad. For each corner, it knows a position on the screen and a texture coordinate. Between the corners, it moves both in equal steps. For the screen position that is right. The far end of the wall is smaller, and the GPU draws it smaller. The texture coordinate moves in equal steps too, and across a receding wall it should not. A strip of wall near you shows fewer texels than an equally wide strip far away. The GPU gives them the same count, so the bricks stretch where they should shrink. Chapter 5 said that a quad is drawn as two triangles. Equal steps keep a line straight inside each triangle. But the two triangles take different steps, so every mortar line breaks where they meet, at the diagonal of the quad.
@@ -177,7 +175,7 @@ It draws the wall as a 1 by 1 grid, then 2 by 2, and up to 16 by 16. Each time i
 | 8 x 8 | 3 px | 3 px | 45,424 |
 | 16 x 16 | 0 px | 1 px | 125,488 |
 
-These are the numbers of an SCPH-7001. An SCPH-1001 agreed to within a pixel and a percent. Each doubling of the grid makes both errors at least half as large. The price is drawing time. The 16 by 16 wall is 256 quads, and each of them pays its own setup and rows. It costs more than six times as much as the single quad, and over a fifth of an NTSC frame for one wall. The 4 by 4 wall costs only a third more than the single quad, so start there, and add pieces until you can't see the bend.
+Each doubling of the grid makes both errors at least half as large. The price is drawing time. The 16 by 16 wall is 256 quads, and each of them pays its own setup and rows. It costs more than six times as much as the single quad, and over a fifth of an NTSC frame for one wall. The 4 by 4 wall costs only a third more than the single quad, so start there, and add pieces until you can't see the bend.
 
 Cutting has one side effect. Along the edge to a neighboring polygon there can be [a gap of up to one pixel](https://psx-spx.consoledev.net/dev/ps1/gpu/misc/#gaps-between-subdivided-polygons), because every new corner is rounded to a whole pixel on its own. The same section of psx-spx has a cure from Sony's documentation, which fills such gaps with thin triangles.
 
@@ -205,7 +203,7 @@ Once the texels are cached, a rectangle costs 50 for setup, 2 per row, and 0.53 
 
     50 + 64 x 2 + 4096 x 0.53 = 2349 cycles
 
-The console drew the first in 4815 and the second in 2271.
+A real console draws the first in 4808 and the second in 2271.
 
 The second draw is only cheap if the texels of the sprite are still in the cache. For the cache, a texture page is divided into **cache blocks**, and their size follows the color mode: [64 by 64 texels at 4-bit, 64 by 32 at 8-bit, 32 by 32 at 15-bit](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/). Each is 2 KB, as large as the whole cache. If a sprite fits inside one cache block, all of it stays in the cache, and drawing it again is cheap. If it is wider or taller, it reaches into the next one. A cache block is split into [numbered entries](https://psx-spx.consoledev.net/dev/ps1/gpu/texture-caching/#cache-entries), and the cache holds only one entry of each number at a time. Two texels in different cache blocks that share an entry number cannot both stay. Such a sprite pushes its own texels out of the cache, and the second draw misses almost as often as the first.
 
@@ -215,7 +213,7 @@ So the example draws six sprites, one that fits its cache block and one that doe
 --8<-- "examples/texcache/texcache.cpp:shapes"
 ```
 
-On an SCPH-7001:
+These are the cycles on a real console:
 
 | Sprite | Fits a cache block | First draw | Redraw |
 |---|---|---|---|
@@ -226,17 +224,15 @@ On an SCPH-7001:
 | 15-bit 32 x 32 | yes | 3072 | 669 |
 | 15-bit 64 x 32 | no | 5970 | 5970 |
 
-An SCPH-1001 gave the same figures to within a few cycles per draw. The three sprites that fit a cache block are two to five times cheaper the second time. For the three that don't, the second draw saves 7% at best. A 64 by 32 sprite and a 32 by 64 one have the same number of texels, and at 8-bit the first is cached and the second isn't. So the shape of a sprite matters as much as its size.
+The three sprites that fit a cache block are two to five times cheaper the second time. For the three that don't, the second draw saves 7% at best. A 64 by 32 sprite and a 32 by 64 one have the same number of texels, and at 8-bit the first is cached and the second isn't. So the shape of a sprite matters as much as its size.
 
 The same collision happens between two different sprites. The example draws a pair of 32 by 32 sprites in turn, sixteen draws in all. When the two read different columns of one cache block, they share the cache, and the sixteen draws cost 12,505 cycles. Then we move the second sprite to the next cache block, where its texels have the same entry numbers. Now each draw pushes the other's texels out, and the same sixteen draws cost 21,684. So put textures that you draw together into the same cache block.
-
-The test build also reads every drawn sprite back from VRAM and checks it against the texels and palette it should hold: 15,360 pixels, none wrong, on both consoles.
 
 ## Running it
 
 <figure class="book-screen" markdown="0">
 <img src="../img/palettes.png" width="720" height="540" alt="The palettes program on a television: five round enemies in green, red, blue, gold and purple standing on a band of blue water, with a gray semi-transparent ghost, and three lines of text: creatures 1024 bytes, water 512 bytes, eight palettes 256 bytes.">
-<figcaption>The palettes program on a real console (SCPH-7001). The five enemies and the ghost use the same 1024 bytes of texels.</figcaption>
+<figcaption>The palettes program on a real console. The five enemies and the ghost use the same 1024 bytes of texels.</figcaption>
 </figure>
 
 <p class="book-run">

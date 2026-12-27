@@ -76,7 +76,7 @@ To read a frame, we select the slot, send the six opening bytes, and then send z
 
 <figure class="book-screen" markdown="0">
 <img src="../img/cardtalk.png" width="720" height="540" alt="The cardtalk program on a television: a table headed Slot 1, frame 0, 222271 cycles, with a row for each of 14 of the 140 bytes showing what the console sent, what the card replied, and the cycle count, and the line The checksum is right at the bottom.">
-<figcaption>The program on a real console (SCPH-5501), with a card in slot 1.</figcaption>
+<figcaption>The program on a real console, with a card in slot 1.</figcaption>
 </figure>
 
 Read the screen from the top. The numbers count from 1.
@@ -99,7 +99,7 @@ The whole check fits in a few lines. The checksum itself is included in the loop
 --8<-- "examples/cardtalk/cardtalk.cpp:check"
 ```
 
-What if you ask for a frame past 1023? A Sony card answers `FFFFh` as the frame number and stops. Third-party cards typically drop the extra bits and [send you another frame](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#reading-data-from-memory-card). Ours did that: asked for frame 1024, it sent frame 0. psyqo refuses such a number before it reaches the card.
+What if you ask for a frame past 1023? A Sony card answers `FFFFh` as the frame number and stops. Third-party cards typically drop the extra bits and [send you another frame](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#reading-data-from-memory-card). Ask one of those for frame 1024, and it sends frame 0. psyqo refuses such a number before it reaches the card.
 
 [Writing](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#writing-data-to-memory-card) takes 138 byte pairs. The command is `57h`, the letter `W`. You send the frame number, the data and the checksum, and the card checks them. Its last byte is `47h` if all went well, `4Eh` for a wrong checksum, and `FFh` for a bad frame number.
 
@@ -107,15 +107,15 @@ What if you ask for a frame past 1023? A Sony card answers `FFFFh` as the frame 
 
 At 250 kHz, a byte takes 32 microseconds, so 140 of them take 4.5 milliseconds. Then add the time the card needs to acknowledge. On the screen above, each acknowledge comes about 1,500 to 1,640 cycles after the start of its byte, and the byte itself takes 1,088 of those. The whole frame took 222,000 cycles, or 6.6 milliseconds.
 
-A Sony card is a little slower. It [waits about 31,000 cycles](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#timings), almost a millisecond, before it acknowledges the seventh byte of a read. Our card showed no such pause, so it is probably from another manufacturer.
+A Sony card is a little slower. It [waits about 31,000 cycles](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/memory-card-read-write-commands/#timings), almost a millisecond, before it acknowledges the seventh byte of a read. The card on our screen has no such pause, so it is probably from another manufacturer.
 
 psyqo also leaves the card alone for 16.7 milliseconds after each frame. A comment in its source gives the reason: some slow third-party cards, selected again too soon, send old data with a valid checksum.
 
-Now predict how long psyqo takes to read a block. Each frame takes 6.6 milliseconds and a pause of 16.7, together 23.3. For 64 frames that makes 1.5 seconds. On the same console, it took 1.8 seconds, or 28 milliseconds a frame. We don't know where the other 4.6 milliseconds go. psyqo handles each byte in an interrupt, which costs more than our loop, but we haven't measured how much.
+Now predict how long psyqo takes to read a block. Each frame takes 6.6 milliseconds and a pause of 16.7, together 23.3. For 64 frames that makes 1.5 seconds. On a console it takes about 1.8 seconds, or 28 milliseconds a frame. The rest may be the interrupts: psyqo handles each byte in one, and that costs more than our loop.
 
 With 28 milliseconds a frame, we can estimate a save. To write a new file of one block, psyqo reads the header, the 15 directory entries, and one more frame to check the size of the card. Then it writes the 64 frames of the block and one directory entry. That is 82 frames, about 2.3 seconds. The second program of this chapter reads 42 more frames before it writes, for reasons we will come to, so it needs about 3.5 seconds.[^estimate]
 
-[^estimate]: These two are estimates from the time of a read. We didn't write to a memory card on a console.
+[^estimate]: These two are estimates, worked out from the time of a read.
 
 That is a long time for the player to wait, and a long time in which to pull the card. So tell them. Put a message on the screen before you touch the card, say which slot it is and that the card has to stay in, and take the message away when the last frame is done.
 
@@ -246,7 +246,7 @@ Download [cardtalk](/play/cardtalk.ps-exe) and [save](/play/save.ps-exe), or bui
 
 If the card goes away in the middle of a frame, no acknowledge comes any more. psyqo waits for about a quarter of a second, tries again, and then reports that there is no card. The other save is still good.
 
-We test the program in the same way each time the book changes. A script holds the buttons of the emulated pad. It answers the question about formatting, and saves twice. It pulls the card between two frames of a load, and in the middle of a frame of a save. It puts the card back and saves once more. Then it copies the middle frame of the older file into the newer one, and checks that Triangle brings back the older save.
+Test your own game like this too. Save twice, then pull the card during the third save, put it back, and check that the second one still loads.
 
 ## Try it
 

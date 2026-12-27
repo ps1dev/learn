@@ -51,7 +51,7 @@ The program `seektime` tries it, with a function that splits the 150 sectors int
 --8<-- "examples/seektime/seektime.cpp:way"
 ```
 
-We ran it on a real console, an SCPH-9002. All the times we measured in this section and the next come from that console. The predictions count the data alone:
+Here is what a real console needs. The times in this section and the next come from one console and one disc, so take them as rough sizes. The predictions count the data alone:
 
 | Requests | Predicted | Measured |
 |---|---|---|
@@ -69,7 +69,7 @@ One long read is close to the sum. Reading sector by sector is ten times slower:
 
 The disc doesn't stop turning when your request ends. The drive has to be told to pause, and [a pause at double speed takes about 32 ms](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#second-response), the time of five sectors. By then the next sector has gone past. The next request has to bring the head back, wait for the right place to come round, and start again.
 
-This is called a **seek**. In our experiment the next sector was always close by. When the data is elsewhere on the disc, the head also has to travel. This is the time to read one sector, starting from sector 16, on the same console. Each row is the middle one of three tries:
+This is called a **seek**. In our experiment the next sector was always close by. When the data is elsewhere on the disc, the head also has to travel. This is the time to read one sector, starting from sector 16. Each row is the middle one of three tries:
 
 | Distance in sectors | Time |
 |---|---|
@@ -83,9 +83,9 @@ This is called a **seek**. In our experiment the next sector was always close by
 | 90,000 | 615 ms |
 | 130,000 | 741 ms |
 
-The tries can differ a lot. For 10 sectors we saw 106, 132 and 223 ms, and one of the tries at 4500 took 1.6 seconds. When we ran the program again, 10 sectors took 224 ms three times in a row. So treat these as rough sizes, for one console and one disc.
+The same seek doesn't always take the same time. For 10 sectors it can be 106 ms or 224, and one of the tries at 4500 took 1.6 seconds. Leave room for that in your plans.
 
-In the ten-request row of the first table, every extra request cost about 65 ms, and the head hardly had to travel. In that time the drive could have read nearly ten sectors, or 20 KB. The longest seek in the table costs as much as 110 sectors. Three rules for laying out a disc follow from this:
+In the ten-request row of the first table, every extra request costs about 65 ms, and the head hardly has to travel. In that time the drive could have read nearly ten sectors, or 20 KB. The longest seek in the table costs as much as 110 sectors. Three rules for laying out a disc follow from this:
 
 - **Put everything a level needs in one file.** Forty small files need 39 more requests than one big file, and the player waits about 2.5 seconds longer.
 - **Put files that are loaded together next to each other.** Tools that write disc images place files in the order you list them.
@@ -113,9 +113,9 @@ Even the simplest command is [answered after 1.5 ms on average](https://psx-spx.
 
 ### What a sector costs the CPU
 
-When a sector is ready, it sits in a buffer inside the drive. psyqo's interrupt handler starts a DMA transfer that copies its 512 words to main RAM. The CD-ROM is on the slow bus, and psx-spx says that [one word takes 24 cycles](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#dma-transfer-rates) with the settings the BIOS starts with. That makes 12,288 cycles per sector. With 150 sectors per second, we predicted that a load would take 5% of the CPU.
+When a sector is ready, it sits in a buffer inside the drive. psyqo's interrupt handler starts a DMA transfer that copies its 512 words to main RAM. The CD-ROM is on the slow bus, and psx-spx says that [one word takes 24 cycles](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#dma-transfer-rates) with the settings the BIOS starts with. That makes 12,288 cycles per sector. With 150 sectors per second, a load should take 5% of the CPU.
 
-Then `seektime` counted how often a small calculation fits into half a second, with and without a read going on. On the SCPH-9002, the read took 17%, three times what we predicted.
+`seektime` checks that. It counts how often a small calculation fits into half a second, with and without a read going on. The read takes 17%, three times what we predicted.
 
 To find the rest, the program watches timer 2 during a read. It looks at the timer again and again. Two looks are normally a few cycles apart. When a sector arrives, the interrupt takes the CPU away, and the next look comes thousands of cycles later:
 
@@ -123,7 +123,7 @@ To find the rest, the program watches timer 2 during a read. It looks at the tim
 --8<-- "examples/seektime/seektime.cpp:interrupts"
 ```
 
-`s_interrupts` and `s_handlerCycles` come from two small handlers of our own, one that runs right before psyqo's and one right after. They count the interrupts and read the same timer, so we also know how long psyqo's part takes. Last, the program times one transfer of 512 words by itself. These are the cycles for one sector, on the same console:
+`s_interrupts` and `s_handlerCycles` come from two small handlers of our own, one that runs right before psyqo's and one right after. They count the interrupts and read the same timer, so we also know how long psyqo's part takes. Last, the program times one transfer of 512 words by itself. These are the cycles for one sector:
 
 | Part | Cycles |
 |---|---|
@@ -132,9 +132,9 @@ To find the rest, the program watches timer 2 during a read. It looks at the tim
 | The BIOS, which receives the interrupt and calls the handlers | about 2,200 |
 | Everything | 37,879 |
 
-150 times 37,879 cycles per second is 17% of the CPU, the share we measured. The handlers are a small part of it. The transfer takes 68 cycles for each word, and we had counted 24.
+150 times 37,879 cycles per second is 17% of the CPU, the share we saw. The handlers are a small part of it. The transfer takes 68 cycles for each word, and we had counted 24.
 
-You met the cause in chapter 1: the BIOS changes the timings of the slow bus when it reads a disc. In [the new ones](https://psx-spx.consoledev.net/dev/ps1/system/memorycontrol/#1f80101ch-dev8-delaysize-usually-00070777h-128-bytes-8bit-bus) there is a longer pause between bytes. psyqo writes the same settings before each transfer. When we put the original settings back and timed the transfer again, it took 12,500 cycles, close to the prediction. That was with no sector waiting in the drive. We haven't tested whether real data arrives intact at that speed.
+You met the cause in chapter 1: the BIOS changes the timings of the slow bus when it reads a disc. In [the new ones](https://psx-spx.consoledev.net/dev/ps1/system/memorycontrol/#1f80101ch-dev8-delaysize-usually-00070777h-128-bytes-8bit-bus) there is a longer pause between bytes. psyqo writes the same settings before each transfer. With the original settings, the transfer takes about 12,500 cycles, close to the prediction. But we only timed that with no sector waiting in the drive, so we don't know whether real data arrives intact at that speed.
 
 What does this mean for a frame? The transfer has no pauses in it, so the CPU stands still for about a millisecond each time. A sector comes every 6.7 ms and an NTSC picture lasts 16.7 ms, so two or three of them fall into each frame. Three take about 113,600 cycles, or 53 of the 263 lines. If the frames of your loading screen take less than 210 lines, they should still be on time during a read.
 
@@ -212,7 +212,7 @@ While the coroutine is stopped at the read, `frame` runs as usual. The loader ch
 --8<-- "examples/loader/loader.cpp:missed"
 ```
 
-`getFrameCount` counts vertical blanks. If it goes up by two between two calls of `frame`, the television has shown the same picture twice. In PCSX-Redux the count is zero at the end of the load. That is weaker evidence than a console would give, because in the emulator a read takes almost no time from the CPU: `seektime` loses 1% there, and 17% on the SCPH-9002. We haven't run `loader` on a console, since that needs a disc with its files, so all its numbers in this chapter are the emulator's. If you try it on yours, look at the count.
+`getFrameCount` counts vertical blanks. If it goes up by two between two calls of `frame`, the television has shown the same picture twice. In PCSX-Redux the count is zero at the end of the load. That proves less than it would on a console, because in the emulator a read takes almost no time from the CPU, 1% in place of 17%. All the numbers of `loader` in this chapter are the emulator's. If you run it on a console, look at the count.
 
 <figure class="book-screen" markdown="0">
 <img src="../img/loader-reading.png" width="720" height="540" alt="The loader while it reads: a ring of dots, the words Loading LEVEL.DAT, a progress bar a little over half full, and the line frame 93, missed 0.">
@@ -235,7 +235,7 @@ The coroutine doesn't upload the picture. It sets `m_loaded`, and `frame` does t
 --8<-- "examples/loader/loader.cpp:upload"
 ```
 
-Our first version had the upload in the coroutine, and it stopped with this message:
+If you put the upload in the coroutine, the program can stop with this message:
 
 ```
 Only one GPU DMA transfer at a time is permitted
@@ -251,7 +251,7 @@ During the read, most of the CPU is free. The work that comes after it needs mor
 
 Discs get scratched, and players open the lid. `ReadN` [tries again by itself](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#readn-command-06h-acknowledgestat-data-readystat-datablock) when a sector is hard to read, so you never see most errors. What remains arrives as an [error interrupt](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#status-code-stat), with a byte that gives the reason: `0x08` when the lid was opened, or `0x80` when the drive can't answer yet. You also get `0x80` when there is no disc.
 
-psyqo turns all of them into `false`. We ran a read on an SCPH-7001 with no disc in it. The reset succeeded, and the read failed after one millisecond. To tell the player what is wrong, ask the drive. `getStatus` says whether the lid is open. The first answer after the lid was closed still says open, so you also notice a lid that was opened and closed between two calls. `getDiscID` says what kind of disc is in the drive. Call `reset` before it, and again each time the lid was opened.
+psyqo turns all of them into `false`. With no disc in the drive, the reset still succeeds, and the read fails after about a millisecond. To tell the player what is wrong, ask the drive. `getStatus` says whether the lid is open. The first answer after the lid was closed still says open, so you also notice a lid that was opened and closed between two calls. `getDiscID` says what kind of disc is in the drive. Call `reset` before it, and again each time the lid was opened.
 
 What should your program do then? The loader shows the usual answer. It waits a second, resets the drive, and starts again from the directory, because the player may have put in another disc. It does that forever. The picture keeps moving and the status line says what is going on, so the player can see that the console hasn't crashed.
 
