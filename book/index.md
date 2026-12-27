@@ -20,7 +20,7 @@ The code uses [psyqo](https://github.com/pcsx-redux/nugget/tree/main/psyqo), a s
 
 Every chapter takes one part of the console, explains it, then builds a small program that uses it. The programs are complete, and you can [read them on GitHub](https://github.com/ps1dev/learn/tree/main/examples) or download them ready to run. Each one is built and booted in an emulator every time the book changes.
 
-Statements about the hardware link to the page of [psx-spx](https://psx-spx.consoledev.net/dev/), the PlayStation hardware reference, that documents them. Where the book gives its own numbers, they come from real consoles, unless the text says that a number came from the emulator or is an estimate. [How the numbers were measured](measurements.md), at the back, says which consoles, how, and where the programs are.
+Statements about the hardware link to the page of [psx-spx](https://psx-spx.consoledev.net/dev/), the PlayStation hardware reference, that documents them. Where the book gives its own numbers, they come from real consoles, unless the text says that a number came from the emulator or a PC, or is an estimate. [How the numbers were measured](measurements.md), at the back, says which consoles, how, and where the programs are.
 
 ## The chapters
 
