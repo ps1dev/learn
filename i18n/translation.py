@@ -10,6 +10,8 @@ from, and whether a native reader has been through it:
     translated_from: 58d7080
     native_reader: pending
 
+(or the GitHub address of the reader, https://github.com/<name>, afterwards.)
+
 As a hook of mkdocs.<language>.yml this file takes the images, styles and
 scripts from the English book, sends links to pages that are not translated
 yet to the English ones, and tells the reader of a page when nobody has
@@ -28,6 +30,16 @@ SHARED = ("css", "img", "js")
 LINK = re.compile(r"\]\((?P<page>[\w-]+)\.md(?P<anchor>#[^)\s]*)?\)(?P<attributes>\{)?")
 DRAWING = re.compile(r'--8<-- "([\w-]+\.svg)"')
 COMMITS = "https://github.com/ps1dev/learn/commits/main/"
+
+
+def reviewed(name, meta):
+    """Whether a native reader has been through the page; a typo is an error."""
+    reader = str(meta.get("native_reader", ""))
+    if reader == "pending":
+        return False
+    if re.fullmatch(r"https://github\.com/[\w-]+", reader):
+        return True
+    raise SystemExit(f"{name}: native_reader is '{reader}', not 'pending' or https://github.com/<name>")
 
 
 def git(*arguments):
@@ -94,7 +106,7 @@ def on_page_markdown(markdown, page, config, files):
 
     english = "/" if name == "index.md" else f"/{name.removesuffix('.md')}/"
     notices = []
-    if page.meta["native_reader"] == "pending":
+    if not reviewed(name, page.meta):
         notices.append(("note", words["pending"]))
     changed = changed_since(name, page.meta["translated_from"])
     if changed:
@@ -138,7 +150,7 @@ def main():
                     print(f"::warning file={page.relative_to(ROOT)}::{state[0]}")
             else:
                 state.append("up to date")
-            if meta["native_reader"] == "pending":
+            if not reviewed(page.relative_to(ROOT), meta):
                 state.append("waiting for a native reader")
             left = [name for name in drawings(english.name) if not (language / "diagrams" / name).exists()]
             if left:
