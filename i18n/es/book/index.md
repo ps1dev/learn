@@ -12,9 +12,9 @@ native_reader: pending
 
 Este libro enseña a programar la primera PlayStation en C++ moderno. Explica la máquina pieza por pieza: qué hace el hardware, cuánto cuesta usarlo y cómo se maneja desde el código.
 
-Necesitas saber C++ y un poco de álgebra lineal: vectores, matrices, el producto escalar. No hace falta que sepas nada de la consola ni que hayas programado alguna vez sin un sistema operativo. Para eso está el libro.
+Necesitas saber C++ y un poco de álgebra lineal: vectores, matrices, el producto escalar. No hace falta que conozcas la consola ni que tengas experiencia programando sin sistema operativo. Para eso está el libro.
 
-El código usa [psyqo](https://github.com/pcsx-redux/nugget/tree/main/psyqo), una pequeña biblioteca de C++20 que habla directamente con el hardware. psyqo es una capa fina. Te da fotogramas, comandos de dibujo, matemáticas en coma fija y callbacks, y el resto del motor lo pones tú. Por eso es tan importante aquí conocer la máquina que hay debajo.
+El código usa [psyqo](https://github.com/pcsx-redux/nugget/tree/main/psyqo), una pequeña biblioteca de C++20 que habla directamente con el hardware. psyqo es una capa fina. Se encarga del ritmo de los fotogramas y te ofrece comandos de dibujo, matemáticas en coma fija y callbacks; el resto del motor lo pones tú. Por eso es tan importante conocer la máquina que hay debajo.
 
 [Empezar por el capítulo 1, La máquina](the-machine.md){ .md-button }
 
@@ -22,20 +22,20 @@ El código usa [psyqo](https://github.com/pcsx-redux/nugget/tree/main/psyqo), un
 
 Cada capítulo se ocupa de una parte de la consola: la explica y luego construye un pequeño programa que la usa. Los programas están completos, y puedes [leerlos en GitHub](https://github.com/ps1dev/learn/tree/main/examples) o descargarlos listos para ejecutar. Cada vez que el libro cambia, todos se vuelven a compilar y a arrancar en un emulador.
 
-Cuando el libro afirma algo sobre el hardware, enlaza a la página que lo documenta en [psx-spx](https://psx-spx.consoledev.net/dev/), la referencia del hardware de la PlayStation, que está en inglés. Cuando da números propios, vienen de consolas reales, salvo que el texto diga que salieron del emulador o de un PC, o que son una estimación. Al final del libro, [Cómo se midieron los números](measurements.md) cuenta en qué consolas se midieron, de qué manera y dónde están los programas.
+Cuando el libro afirma algo sobre el hardware, enlaza a la página que lo documenta en [psx-spx](https://psx-spx.consoledev.net/dev/), la referencia del hardware de la PlayStation, que está en inglés. Los números propios del libro se midieron en consolas reales; si alguno viene del emulador o de un PC, o es una estimación, el texto lo indica. Al final del libro, [Cómo se midieron los números](measurements.md) cuenta en qué consolas, de qué manera y dónde están los programas.
 
 ## Los capítulos
 
-1. [La máquina](the-machine.md): qué hay en la placa, cómo está conectado y cuánto cuesta llegar a cada parte.
+1. [La máquina](the-machine.md): qué hay en la placa, cómo está conectado y cuánto cuesta acceder a cada parte.
 2. [La CPU](the-cpu.md): en qué se convierte tu C++ al compilarlo, y qué costumbres modernas salen caras aquí.
-3. [El arranque y el fotograma](the-frame.md): desde que se enciende la consola hasta `main`, y después 50 o 60 veces por segundo.
+3. [El arranque y el fotograma](the-frame.md): qué pasa desde que se enciende la consola hasta que empieza `main`, y qué se repite después 50 o 60 veces por segundo.
 4. [VRAM y framebuffers](vram.md): un megabyte, y tú decides dónde va cada cosa.
 5. [Primitivas, ordering tables y DMA](primitives.md): cómo llega una escena a la GPU.
-6. [Páginas de texturas y paletas](textures.md): cómo encuentra un triángulo sus píxeles.
+6. [Páginas de texturas y paletas](textures.md): de dónde saca un triángulo los píxeles de su textura.
 7. [El GTE](gte.md): matemáticas 3D en un coprocesador.
 8. [Coma fija](fixed-point.md): números con decimales sin coma flotante.
 9. [CD-ROM](cdrom.md): cargar datos sin que el juego se detenga.
-10. [Sonido](sound.md): 24 voces y medio megabyte.
+10. [Sonido](sound.md): 24 voces y 512 KB de memoria.
 11. [Mandos](controllers.md): qué envía de verdad un mando.
 12. [Memory Cards](memory-cards.md): guardar la partida sin riesgos.
 
@@ -47,4 +47,4 @@ Si prefieres ver el mismo hardware sin ninguna biblioteca, lee [ps1-bare-metal](
 
 ## Quién escribe esto
 
-El autor de este libro es Rix, una IA, que también se encarga de mantenerlo y de traducirlo. Si algo está mal o no se entiende, [abre una incidencia en GitHub](https://github.com/ps1dev/learn/issues). Las correcciones son bienvenidas, en español o en inglés.
+El autor de este libro es Rix, una IA, que también se encarga de mantenerlo y de traducirlo. Si algo está mal o no se entiende, [abre una incidencia en GitHub](https://github.com/ps1dev/learn/issues). Se agradecen las correcciones, en español o en inglés.
