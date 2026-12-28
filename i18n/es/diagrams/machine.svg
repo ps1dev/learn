@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 560" role="img" aria-label="Esquema de la consola: el chip de la CPU en el centro; encima, la RAM principal y la GPU en buses anchos; debajo, la SPU, el CD-ROM, la ROM de la BIOS y el puerto de expansión en el bus del sistema, que es estrecho.">
+<rect class="d-box d-fast" x="20" y="12" width="190" height="66" rx="5"/>
+<text class="d-text d-name d-mid" x="115" y="41">RAM principal</text>
+<text class="d-text d-small d-mid" x="115" y="62">2 MB</text>
+<rect class="d-box d-fast" x="250" y="12" width="140" height="66" rx="5"/>
+<text class="d-text d-name d-mid" x="320" y="50">GPU</text>
+<rect class="d-box d-plain" x="430" y="12" width="110" height="66" rx="5"/>
+<text class="d-text d-name d-mid" x="485" y="41">VRAM</text>
+<text class="d-text d-small d-mid" x="485" y="62">1 MB</text>
+<path class="d-wire-fast" d="M115 78V140M320 78V140"/>
+<path class="d-wire" d="M390 45H430"/>
+<text class="d-text d-small" x="128" y="114">32 bits</text>
+<text class="d-text d-small" x="333" y="114">32 bits</text>
+<rect class="d-box d-open" x="20" y="140" width="520" height="210" rx="8"/>
+<text class="d-text d-name" x="36" y="165">El chip de la CPU</text>
+<rect class="d-box d-plain" x="36" y="180" width="200" height="70" rx="5"/>
+<text class="d-text d-name d-mid" x="136" y="202">Núcleo de la CPU</text>
+<text class="d-text d-small d-mid" x="136" y="221">caché de instrucciones, 4 KB</text>
+<text class="d-text d-small d-mid" x="136" y="238">scratchpad, 1 KB</text>
+<rect class="d-box d-plain" x="252" y="180" width="128" height="70" rx="5"/>
+<text class="d-text d-name d-mid" x="316" y="210">GTE</text>
+<text class="d-text d-small d-mid" x="316" y="230">matemáticas 3D</text>
+<rect class="d-box d-plain" x="396" y="180" width="128" height="70" rx="5"/>
+<text class="d-text d-name d-mid" x="460" y="210">MDEC</text>
+<text class="d-text d-small d-mid" x="460" y="230">decodifica video</text>
+<rect class="d-box d-plain" x="36" y="266" width="68" height="68" rx="5"/>
+<text class="d-text d-name d-mid" x="70" y="295">DMA</text>
+<text class="d-text d-small d-mid" x="70" y="315">7 canales</text>
+<rect class="d-box d-plain" x="116" y="266" width="118" height="68" rx="5"/>
+<text class="d-text d-name d-mid" x="175" y="295">Interrupciones</text>
+<text class="d-text d-small d-mid" x="175" y="315">11 fuentes</text>
+<rect class="d-box d-plain" x="246" y="266" width="134" height="68" rx="5"/>
+<text class="d-text d-name d-mid" x="313" y="295">Temporizadores</text>
+<text class="d-text d-small d-mid" x="313" y="315">son 3</text>
+<rect class="d-box d-plain" x="392" y="266" width="132" height="68" rx="5"/>
+<text class="d-text d-name d-mid" x="458" y="287">Puertos serie</text>
+<text class="d-text d-small d-mid" x="458" y="306">mandos, tarjetas,</text>
+<text class="d-text d-small d-mid" x="458" y="322">cable</text>
+<path class="d-wire-slow" d="M280 350V400M80 400H480M80 400V426M213 400V426M347 400V426M480 400V426"/>
+<text class="d-text d-small" x="293" y="378">bus del sistema, 16 bits</text>
+<rect class="d-box d-slow" x="20" y="426" width="120" height="58" rx="5"/>
+<text class="d-text d-name d-mid" x="80" y="460">SPU</text>
+<rect class="d-box d-slow" x="153" y="426" width="120" height="58" rx="5"/>
+<text class="d-text d-name d-mid" x="213" y="460">CD-ROM</text>
+<rect class="d-box d-slow" x="287" y="426" width="120" height="58" rx="5"/>
+<text class="d-text d-name d-mid" x="347" y="451">ROM BIOS</text>
+<text class="d-text d-small d-mid" x="347" y="471">512 KB</text>
+<rect class="d-box d-slow" x="420" y="426" width="120" height="58" rx="5"/>
+<text class="d-text d-name d-mid" x="480" y="451">Puerto de</text>
+<text class="d-text d-name d-mid" x="480" y="470">expansión</text>
+<path class="d-wire" d="M80 484V500M213 484V500M140 455H153"/>
+<rect class="d-box d-plain" x="20" y="500" width="120" height="50" rx="5"/>
+<text class="d-text d-mid" x="80" y="521">RAM de sonido</text>
+<text class="d-text d-small d-mid" x="80" y="539">512 KB</text>
+<rect class="d-box d-plain" x="153" y="500" width="120" height="50" rx="5"/>
+<text class="d-text d-mid" x="213" y="530">El lector</text>
+</svg>

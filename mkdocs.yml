@@ -40,6 +40,10 @@ theme:
     - content.action.edit
     - search.highlight
 
+extra:
+  home_title: "Learn the PlayStation: PS1 programming in C++ with psyqo"
+  title_suffix: Learn the PlayStation (PS1)
+
 extra_css:
   - css/book.css
 

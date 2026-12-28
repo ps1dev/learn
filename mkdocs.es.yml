@@ -1,0 +1,74 @@
+# The Spanish book. Everything not named here comes from mkdocs.yml, and
+# i18n/translation.py fills in what is not translated yet.
+#
+#   mkdocs build && mkdocs build -f mkdocs.es.yml
+INHERIT: mkdocs.yml
+
+site_name: Aprende a programar la PlayStation
+site_url: https://learn.consoledev.net/es/
+site_description: Programación de la PlayStation en C++ moderno con psyqo, una pieza de la máquina por capítulo.
+edit_uri: edit/main/i18n/es/book/
+docs_dir: i18n/es/book
+site_dir: site/es
+
+theme:
+  language: es
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Cambiar a la versión oscura
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Cambiar a la versión clara
+
+hooks:
+  - i18n/translation.py
+
+extra:
+  home_title: "Aprende a programar la PlayStation: PS1 en C++ con psyqo"
+  title_suffix: Aprende a programar la PlayStation (PS1)
+  alternate:
+    - name: English
+      link: /
+      lang: en
+    - name: Español
+      link: /es/
+      lang: es
+  translation:
+    in_english: (en inglés)
+    pending:
+      title: Traducción pendiente de revisión
+      text: >-
+        Ninguna persona de habla española ha revisado todavía esta página.
+        La versión de referencia es [la original en inglés]({english}).
+        Si una frase suena rara o no se entiende,
+        [cuéntanoslo en GitHub](https://github.com/ps1dev/learn/issues/new?title=es/{page}:%20).
+    behind:
+      title: El original ha cambiado
+      text: >-
+        [La página en inglés]({english}) ha cambiado después de esta traducción.
+        [Aquí se ven los cambios]({changes}).
+
+nav:
+  - Empieza aquí: index.md
+  - 1. La máquina: the-machine.md
+  - 2. La CPU: the-cpu.md
+  - 3. El arranque y el fotograma: the-frame.md
+  - 4. VRAM y framebuffers: vram.md
+  - 5. Primitivas, ordering tables y DMA: primitives.md
+  - 6. Páginas de texturas y paletas: textures.md
+  - 7. El GTE: gte.md
+  - 8. Coma fija: fixed-point.md
+  - 9. CD-ROM: cdrom.md
+  - 10. Sonido: sound.md
+  - 11. Mandos: controllers.md
+  - 12. Memory Cards: memory-cards.md
+  - Cómo se midieron los números: measurements.md

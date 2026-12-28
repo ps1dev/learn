@@ -14,3 +14,13 @@ mkdocs serve
 ```
 
 The text is in `book/`, the programs in `examples/`, the drawings in `diagrams/`. Code shown in a chapter is included from the example it belongs to. `tools/check-links.py` checks every external link and its section, `ci/run-examples.sh` boots every example in PCSX-Redux, and `tools/screenshot.sh` takes a picture of one.
+
+## Translations
+
+English is the reference. A translation is a second MkDocs site built from `mkdocs.<language>.yml` into `site/<language>/`:
+
+```
+mkdocs build && mkdocs build -f mkdocs.es.yml
+```
+
+`i18n/<language>/book/` holds the translated pages, under the file names of the English ones, and `diagrams/` beside it the drawings that carry words. Links to a page that isn't translated yet go to the English page. Each page names in its front matter the English commit it was made from (`translated_from`) and the native reader who reviewed it (`native_reader`, `pending` until then); the page shows a notice when it waits for a review or when the English text has changed. `python i18n/translation.py` lists the state of every page. Read the glossary first: [Spanish](i18n/es/GLOSSARY.md).
