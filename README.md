@@ -15,6 +15,8 @@ mkdocs serve
 
 The text is in `book/`, the programs in `examples/`, the drawings in `diagrams/`. Code shown in a chapter is included from the example it belongs to. `tools/check-links.py` checks every external link and its section, `ci/run-examples.sh` boots every example in PCSX-Redux, and `tools/screenshot.sh` takes a picture of one.
 
+In an editor, clangd works without setting anything up: `compile_flags.txt` and `.clangd` have the flags. It needs the submodules, `mipsel-none-elf-g++` on `PATH` (a link to `mipsel-linux-gnu-g++` with that name will do), and an editor that passes `--query-driver=**/mipsel-*-g*` to clangd, as `.vscode/` does. `make -C examples/loader` generates a header that example includes.
+
 ## Translations
 
 English is the reference. A translation is a second MkDocs site built from `mkdocs.<language>.yml` into `site/<language>/`:
