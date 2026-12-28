@@ -54,6 +54,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # A translated page names the commit it was made from.
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-python@v7
@@ -63,7 +65,10 @@ jobs:
 
       - run: pip install -r requirements.txt
       - run: python tools/check-links.py
+      - name: Translations
+        run: python i18n/translation.py
       - run: mkdocs build
+      - run: mkdocs build -f mkdocs.es.yml
       - run: tools/get-redux.sh site
 
       - uses: actions/download-artifact@v8

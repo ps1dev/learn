@@ -32,7 +32,8 @@ def fetch(url):
 
 def main():
     links = {}
-    for page in sorted(pathlib.Path("book").rglob("*.md")):
+    texts = [*pathlib.Path("book").rglob("*.md"), *pathlib.Path("i18n").rglob("*.md")]
+    for page in sorted(texts):
         for url in LINK.findall(page.read_text()):
             links.setdefault(url.rstrip(".,;:"), set()).add(str(page))
     pages, bad = {}, 0
