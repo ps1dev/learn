@@ -1,0 +1,22 @@
+name: clangd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clangd:
+    uses: pcsx-redux/.github/.github/workflows/clangd.yml@ea7cba985619df65124ee88fbfb2695c6a4136a6
+    with:
+      mips: true
+      # measure.hh is a part of voices.cpp, not a header of its own.
+      ignore: ^examples/voices/measure\.hh$
+      prepare: cd examples/loader && python3 -I assets.py level.dat music.raw level-sum.hh
