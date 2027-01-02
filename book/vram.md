@@ -101,7 +101,7 @@ How fast is the drawing? psx-spx has [measured the GPU](https://psx-spx.consoled
 
 The total is 130 lines, half a frame. The program measures its own time on a console, and it says 130 too.
 
-A PAL console draws the same cards in about the same time, 126 lines. Its picture has [314 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-video-timings), and psyqo still shows 240 of them, so its vertical blank runs 74 lines where NTSC's is 23. The longer blank covers more of the staircase, so there it looks shorter. The numbers below are for NTSC.
+A PAL console draws the same cards in about the same time, 127 lines. Its picture has [314 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-video-timings), and psyqo still shows 240 of them, so its vertical blank runs 74 lines where NTSC's is 23. The longer blank covers more of the staircase, so there it looks shorter. The numbers below are for NTSC.
 
 So the drawing takes much less than a frame, and the picture is still wrong. The television has started reading while we are still drawing. When it shows the first line, only the first card is there. Each next card arrives 4.6 lines later, so each next card has lost about that much more of its top. By our sums, the GPU starts the last one 126 lines after the beginning of the blank, when the television is at line 103 of the picture. Look at the picture again: the steps are 4.6 lines high on average, and the last card begins at line 106. Our 4.6 lines a card is an average, so the computed line and the measured one differ by three.
 

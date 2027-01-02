@@ -96,12 +96,12 @@ The program `boot` writes down the time each of these calls happens. These are t
 
 | From | To | Cycles | What happens in between |
 |---|---|---|---|
-| first constructor | `main` | 7,848 | the other constructors |
-| `main` | `prepare` | 629,136 | psyqo resets the sound chip, DMA and interrupts, and prints a greeting |
-| `prepare` | `Application::start` | 270,840 | our `prepare` calls `gpu().initialize`, which also clears VRAM |
-| `Application::start` | `createScene` | 1,720 | |
-| `createScene` | `Scene::start` | 474,888 | our `createScene` unpacks the font and sends it to VRAM |
-| `Scene::start` | first `frame` | 2,360 | |
+| first constructor | `main` | 7,928 | the other constructors |
+| `main` | `prepare` | 636,688 | psyqo resets the sound chip, DMA and interrupts, and prints a greeting |
+| `prepare` | `Application::start` | 273,656 | our `prepare` calls `gpu().initialize`, which also clears VRAM |
+| `Application::start` | `createScene` | 1,744 | |
+| `createScene` | `Scene::start` | 474,744 | our `createScene` unpacks the font and sends it to VRAM |
+| `Scene::start` | first `frame` | 2,344 | |
 
 The greeting is text for the developer. Here it left over a serial cable, which is slow: its three lines have about 100 characters, and one line of that length takes about 128,000 cycles, a fifth of the second row.
 

@@ -270,8 +270,8 @@ void SeekTimeScene::measure() {
     ramsyscall_printf("work: %u idle, %u while reading\n", idle, busy);
 
     timeInterrupts();
-    // The settings of psyqo, and those of the BIOS, after it has read a disc
-    // and before.
+    // The settings of psyqo, and those of the BIOS, after it has read a
+    // disc and before.
     ramsyscall_printf("transfer: %u cycles, as the BIOS leaves it %u, %u\n",
                       timeTransfer(0x20943, 0x1323),
                       timeTransfer(0x20943, 0x132c),
