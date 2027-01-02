@@ -54,7 +54,7 @@ The BIOS copies the bytes to the address, sets the stack pointer, and jumps. It 
 <figcaption>Loading a program. The file holds the code and the data. The rest of RAM is up to the program. Heights are not to scale.</figcaption>
 </figure>
 
-The drive delivers [150 sectors a second](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#cdrom-incoming-data-buffer-overrun-timings) at its double speed, 300 KB. So 1 MB of program takes at least 3.4 seconds to load. The largest of our examples so far is 40 KB, 20 sectors.
+The drive delivers [150 sectors a second](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#cdrom-incoming-data-buffer-overrun-timings) at its double speed, 300 KB. So 1 MB of program takes at least 3.4 seconds to load. The largest of our examples so far is 42 KB, 21 sectors.
 
 ### Before main
 
@@ -96,12 +96,12 @@ The program `boot` writes down the time each of these calls happens. These are t
 
 | From | To | Cycles | What happens in between |
 |---|---|---|---|
-| first constructor | `main` | 7,848 | the other constructors |
-| `main` | `prepare` | 629,136 | psyqo resets the sound chip, DMA and interrupts, and prints a greeting |
-| `prepare` | `Application::start` | 270,840 | our `prepare` calls `gpu().initialize`, which also clears VRAM |
-| `Application::start` | `createScene` | 1,720 | |
-| `createScene` | `Scene::start` | 474,888 | our `createScene` unpacks the font and sends it to VRAM |
-| `Scene::start` | first `frame` | 2,360 | |
+| first constructor | `main` | 7,928 | the other constructors |
+| `main` | `prepare` | 636,688 | psyqo resets the sound chip, DMA and interrupts, and prints a greeting |
+| `prepare` | `Application::start` | 273,656 | our `prepare` calls `gpu().initialize`, which also clears VRAM |
+| `Application::start` | `createScene` | 1,744 | |
+| `createScene` | `Scene::start` | 474,744 | our `createScene` unpacks the font and sends it to VRAM |
+| `Scene::start` | first `frame` | 2,344 | |
 
 The greeting is text for the developer. Here it left over a serial cable, which is slow: its three lines have about 100 characters, and one line of that length takes about 128,000 cycles, a fifth of the second row.
 
@@ -327,7 +327,7 @@ Download [frames](/play/frames.ps-exe), [boot](/play/boot.ps-exe) and [budget](/
 
     **1.** The drawing adds 40 to 55 lines, so the frame takes 490 to 505. Two vblanks are 526 lines on NTSC and 628 on PAL, and it fits both: 29.9 and 24.9.
 
-    **2.** Not at all. crt0 fills the buffer with zeros, so the file doesn't contain it. With `= {1}`, one byte isn't zero, and the whole array has to be in the file. Ours went from 26,624 bytes to 126,976. That is 49 more sectors, about a third of a second of loading.
+    **2.** Not at all. crt0 fills the buffer with zeros, so the file doesn't contain it. With `= {1}`, one byte isn't zero, and the whole array has to be in the file. Ours went from 30,720 bytes to 129,024. That is 48 more sectors, about a third of a second of loading.
 
     **3.** 90 calls take 1.5 seconds on NTSC and 1.8 on PAL. Add up `passed`, and the door is open when the sum reaches `rate * 3 / 2`: 90 on NTSC, 75 on PAL.
 

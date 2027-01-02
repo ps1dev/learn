@@ -200,7 +200,7 @@ The area has to be cleared first, or the SPU plays the garbage in it as an echo.
 
 ## What CD audio shares
 
-Music from the disc ends in the same place. The CD-ROM controller sends it [straight to the SPU](https://psx-spx.consoledev.net/dev/ps1/spu/soundprocessingunitspu/#spu-overview), over the short line in the drawing of chapter 1. It uses none of the 24 voices, and no sample memory apart from the capture buffers. The SPU has [a volume and a switch](https://psx-spx.consoledev.net/dev/ps1/spu/soundprocessingunitspu/#spu-control-and-status-register) for this input, and another switch that sends it through the reverb. The music is then added to the voices.
+Music from the disc ends in the same place. The CD-ROM controller sends it [straight to the SPU](https://psx-spx.consoledev.net/dev/ps1/spu/soundprocessingunitspu/#spu-overview), over the short line in the drawing of chapter 1. It uses none of the 24 voices, and no sample memory apart from the capture buffers. The SPU has [a volume and a switch](https://psx-spx.consoledev.net/dev/ps1/spu/soundprocessingunitspu/#spu-control-and-status-register) for this input, and another switch that sends it through the reverb. psyqo turns the input on at full volume when your program starts. The music is then added to the voices.
 
 So a game can play its music from the disc and keep all 24 voices for effects, as long as the drive has nothing else to read. Chapter 9 showed how to start the music.
 

@@ -56,7 +56,7 @@ constexpr auto half = 0.5_fp;       // raw 2048
 constexpr auto speed = 0.72_fp;     // raw 2949
 ```
 
-The conversion from a floating-point literal is `consteval`: it runs on your PC, at compile time, and no float reaches the console. You can do the math in `constexpr` and ship only the result.
+The conversion from a floating-point literal is `consteval`: it runs on your PC, at compile time, and no float reaches the console. You can do the math in `constexpr` and ship only the result. A number that is too large for its type doesn't compile, such as `Short(8.0)`, because the range of this 4.12 type ends just below 8. Converting one format into another has no such check: `Short(8.0_fp)` starts from a 20.12 number, compiles, and gives -8.
 
 ## Adding
 
@@ -103,11 +103,11 @@ psyqo's `FixedPoint<> / FixedPoint<>` cannot assume that, so for the signed 32-b
 
 | Divide | Quotient (raw) | Cycles |
 |---|---|---|
-| `1.0 / 5000.0` | 0 | 51 |
-| `1.0 / 300.0` | 13 | 212 |
-| `3.0 / 2.25` | 5461 | 555 |
-| `300.0 / 2.25` | 546133 | 744 |
-| `300000.0 / 0.75` | 1638400000 | 1013 |
+| `1.0 / 5000.0` | 0 | 52 |
+| `1.0 / 300.0` | 13 | 213 |
+| `3.0 / 2.25` | 5461 | 556 |
+| `300.0 / 2.25` | 546133 | 745 |
+| `300000.0 / 0.75` | 1638400000 | 1014 |
 | `a / integer` (hardware `div`) | | 39 |
 
 If the divisor is a whole number, divide by an integer and spend 39. If `|a|` is under 128, write `(a.raw() << 12) / b.raw()` yourself and spend 40. Keep the full divide out of your inner loops. The 16-bit types don't have this problem. Their numerator, scaled up, still fits in 32 bits, so their divide is always one hardware `div`.
@@ -200,7 +200,7 @@ Two repairs help. The first makes the rows perpendicular again, and gives each o
 
 After the same 1800 frames the straightened matrix still has a length of `4096`, which is exactly one. But it keeps the drifted direction of its first row, so it is 5 degrees behind. The second repair keeps the angle as a number and rebuilds the matrix from it each frame, so nothing accumulates. Its length is `4095`. Its angle can't drift, so the other two are measured against it.
 
-What does each cost per frame? The plain multiply takes **about 1190 cycles**, the straightening **about 2170** on top of a multiply, and the rebuild from the angle **about 785**. These numbers move by a few percent when you change something else in the program, because the functions then share the instruction cache in another way. The rebuild is the cheapest of the three, and the only one that doesn't drift. When you can describe an orientation by a few angles, store those and rebuild. Accumulate a matrix only when you must, and straighten it from time to time.
+What does each cost per frame? The plain multiply takes **about 1210 cycles**, the straightening **about 2190** on top of a multiply, and the rebuild from the angle **about 750**. These numbers move by a few percent when you change something else in the program, because the functions then share the instruction cache in another way. The rebuild is the cheapest of the three, and the only one that doesn't drift. When you can describe an orientation by a few angles, store those and rebuild. Accumulate a matrix only when you must, and straighten it from time to time.
 
 These use `psyqo::SoftMath`, which does the matrix math on the CPU. The GTE can do the same multiply, and its matrices drift too, in another way. It adds the three products of an entry first, and then [shifts the sum](https://psx-spx.consoledev.net/dev/ps1/cpu/gte/geometrytransformationenginegte/#cop2-0400012h-8-cycles-mvmvasfmxvcvlm), which rounds down. After 1800 frames the row still has 97% of its length, and it is 9 degrees ahead.
 
@@ -251,7 +251,7 @@ Download [precision](/play/precision.ps-exe), [drift](/play/drift.ps-exe), [divi
 
     **2.** A 4.12 number steps by `1/4096`, so the slowest non-zero speed is `1/4096`, about `0.00024` units per frame. Its range is `±8`, so the fastest is just under `8`. Anything under half a step rounds to zero, and anything past eight wraps.
 
-    **3.** The full 20.12 divide is a software loop whose cost follows the size of the quotient, from about 50 cycles for a tiny one to over 1000 for a large one, 555 in our `3.0 / 2.25` sample. Dividing by an integer is one hardware `div`, 39 cycles, and is the one to prefer. When the numerator's magnitude is under 128, you can write `(a.raw() << 12) / b.raw()` yourself, which is one hardware `div` at 40 cycles. If `n` is a power of two and you can live with rounding down, a shift does it in one cycle.
+    **3.** The full 20.12 divide is a software loop whose cost follows the size of the quotient, from about 50 cycles for a tiny one to over 1000 for a large one, 556 in our `3.0 / 2.25` sample. Dividing by an integer is one hardware `div`, 39 cycles, and is the one to prefer. When the numerator's magnitude is under 128, you can write `(a.raw() << 12) / b.raw()` yourself, which is one hardware `div` at 40 cycles. If `n` is a power of two and you can live with rounding down, a shift does it in one cycle.
 
     **4.** `floor()` is `-2`: it rounds toward minus infinity. `ceil()` is `-1`: toward plus infinity. `integer()` is `-1`: it adds half a unit and rounds to the nearest. `-5120 >> 12` is `-2`: a shift rounds toward minus infinity, like `floor`. `-5120 / 4096` is `-1`: integer division rounds toward zero.
 

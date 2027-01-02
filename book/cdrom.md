@@ -25,7 +25,7 @@ If a scratch damages a few bytes of music, you hear a click at worst. The same d
 
 The [last two fields](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromformat/#mode2form1-cd-xa) are for errors. The EDC, or error detection code, is a checksum. The ECC, or error correction code, is redundant data from which wrong bytes can be repaired. The drive's electronics deal with both, and your program receives the 2048 bytes in the middle.
 
-A read always starts at the beginning of a sector and delivers whole sectors. A file of 2049 bytes takes two, and the buffer you read it into needs room for 4096 bytes.
+A read always starts at the beginning of a sector and delivers whole sectors. A file of 2049 bytes takes two, and the buffer you read it into needs room for 4096 bytes. psyqo also wants the buffer to start at a multiple of 4.
 
 The drive can also spin at double speed, which gives 150 sectors per second. psyqo reads data at that speed unless you tell it otherwise. One sector takes 6.7 ms, and one second of loading brings 300 KB:
 
@@ -64,10 +64,10 @@ One long read is close to the sum. Reading sector by sector is ten times slower:
 
 <figure markdown="0">
 --8<-- "cd-reads.svg"
-<figcaption>The same 150 sectors, drawn on the same scale. Green is data arriving. The pause is from psx-spx, and the 33 ms is what remains of the 72.</figcaption>
+<figcaption>The same 150 sectors, drawn on the same scale. Green is data arriving. The pause is from psx-spx, and the 27 ms is what remains of the 72.</figcaption>
 </figure>
 
-The disc doesn't stop turning when your request ends. The drive has to be told to pause, and [a pause at double speed takes about 32 ms](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#second-response), the time of five sectors. By then the next sector has gone past. The next request has to bring the head back, wait for the right place to come round, and start again.
+The disc doesn't stop turning when your request ends. The drive has to be told to pause, and [a pause after a single sector takes 35 to 42 ms](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#pause-command-09h-acknowledgestat-completestat) at double speed, the time of five or six sectors. By then the next sector has gone past. The next request has to bring the head back, wait for the right place to come round, and start again. [One turn of the disc](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#time-until-the-first-sector) is about 9.5 sectors there, or 63 ms. So each request loses one turn, and then reads for one sector.
 
 This is called a **seek**. In our experiment the next sector was always close by. When the data is elsewhere on the disc, the head also has to travel. This is the time to read one sector, starting from sector 16. Each row is the middle one of three tries:
 
@@ -115,7 +115,7 @@ Even the simplest command is [answered after 1.5 ms on average](https://psx-spx.
 
 When a sector is ready, it sits in a buffer inside the drive. psyqo's interrupt handler starts a DMA transfer that copies its 512 words to main RAM. The CD-ROM is on the slow bus, and psx-spx says that [one word takes 24 cycles](https://psx-spx.consoledev.net/dev/ps1/system/dmachannels/#dma-transfer-rates) with the settings the BIOS starts with. That makes 12,288 cycles per sector. With 150 sectors per second, a load should take 5% of the CPU.
 
-`seektime` checks that. It counts how often a small calculation fits into half a second, with and without a read going on. The read takes 17%, three times what we predicted.
+`seektime` checks that. It counts how often a small calculation fits into half a second, with and without a read going on. The read takes 8.6%, more than we predicted.
 
 To find the rest, the program watches timer 2 during a read. It looks at the timer again and again. Two looks are normally a few cycles apart. When a sector arrives, the interrupt takes the CPU away, and the next look comes thousands of cycles later:
 
@@ -127,16 +127,16 @@ To find the rest, the program watches timer 2 during a read. It looks at the tim
 
 | Part | Cycles |
 |---|---|
-| The DMA transfer | 34,982 |
+| The DMA transfer | 16,426 |
 | The rest of psyqo's handler | about 700 |
-| The BIOS, which receives the interrupt and calls the handlers | about 2,200 |
-| Everything | 37,879 |
+| The BIOS, which receives the interrupt and calls the handlers | about 2,000 |
+| Everything | 19,155 |
 
-150 times 37,879 cycles per second is 17% of the CPU, the share we saw. The handlers are a small part of it. The transfer takes 68 cycles for each word, and we had counted 24.
+150 times 19,155 cycles per second is 8.5% of the CPU, close to the share we saw. The handlers are a small part of it. The transfer takes 32 cycles for each word, and we had counted 24.
 
-You met the cause in chapter 1: the BIOS changes the timings of the slow bus when it reads a disc. In [the new ones](https://psx-spx.consoledev.net/dev/ps1/system/memorycontrol/#1f80101ch-dev8-delaysize-usually-00070777h-128-bytes-8bit-bus) there is a longer pause between bytes. psyqo writes the same settings before each transfer. With the original settings, the transfer takes about 12,500 cycles, close to the prediction. But we only timed that with no sector waiting in the drive, so we don't know whether real data arrives intact at that speed.
+You met the cause in chapter 1: the BIOS changes the timings of the slow bus when it reads a disc. In [the new ones](https://psx-spx.consoledev.net/dev/ps1/system/memorycontrol/#1f80101ch-dev8-delaysize-usually-00070777h-128-bytes-8bit-bus) there is a longer pause between bytes, and a transfer with them takes 35,000 cycles, 68 for each word. So psyqo sets a shorter pause for each transfer. Afterwards it puts the longer one back, because the sound chip shares the setting, and misses some writes with the short one. With the settings from before the disc was read, the transfer takes about 12,500 cycles, close to the prediction. But we only timed that with no sector waiting in the drive, so we don't know whether real data arrives intact at that speed.
 
-What does this mean for a frame? The transfer has no pauses in it, so the CPU stands still for about a millisecond each time. A sector comes every 6.7 ms and an NTSC picture lasts 16.7 ms, so two or three of them fall into each frame. Three take about 113,600 cycles, or 53 of the 263 lines. If the frames of your loading screen take less than 210 lines, they should still be on time during a read.
+What does this mean for a frame? The transfer has no pauses in it, so the CPU stands still for about half a millisecond each time. A sector comes every 6.7 ms and an NTSC picture lasts 16.7 ms, so two or three of them fall into each frame. Three take about 57,500 cycles, or 27 of the 263 lines. If the frames of your loading screen take less than 236 lines, they should still be on time during a read.
 
 ### Answering in time
 
@@ -194,7 +194,7 @@ The steps read from top to bottom, and there is one place for errors. But the wh
 
 A coroutine is a function that can stop in the middle and continue later. At each `co_await` it hands control back to the program, and psyqo resumes it when the answer is there. Local variables survive the pause. The compiler builds the same kind of callback that you would have written by hand.
 
-This is the one we use for the rest of the chapter, because loops and `if` work as they always do, and a retry is a loop. You need the compiler option `-fcoroutines`, and you have to keep the `Coroutine` object alive until it is done. Its variables live on the heap, the part of RAM that is handed out while the program runs, so each start allocates a little memory. Once per load, as here, that is fine. Don't start a new one in every frame.
+This is the one we use for the rest of the chapter, because loops and `if` work as they always do, and a retry is a loop. You need the compiler option `-fcoroutines`, and you have to keep the `Coroutine` object alive until it is done. If you destroy it while it waits for a read, it never continues, but the read does, and still writes to its buffer. Its variables live on the heap, the part of RAM that is handed out while the program runs, so each start allocates a little memory. Once per load, as here, that is fine. Don't start a new one in every frame.
 
 All three send the same commands to the drive, so they take the same time.
 
@@ -212,7 +212,7 @@ While the coroutine is stopped at the read, `frame` runs as usual. The loader ch
 --8<-- "examples/loader/loader.cpp:missed"
 ```
 
-`getFrameCount` counts vertical blanks. If it goes up by two between two calls of `frame`, the television has shown the same picture twice. In PCSX-Redux the count is zero at the end of the load. That proves less than it would on a console, because in the emulator a read takes almost no time from the CPU, 1% in place of 17%. All the numbers of `loader` in this chapter are the emulator's. If you run it on a console, look at the count.
+`getFrameCount` counts vertical blanks. If it goes up by two between two calls of `frame`, the television has shown the same picture twice. In PCSX-Redux the count is zero at the end of the load. That proves less than it would on a console, because in the emulator a read takes almost no time from the CPU, 1% in place of 8.6%. All the numbers of `loader` in this chapter are the emulator's. If you run it on a console, look at the count.
 
 <figure class="book-screen" markdown="0">
 <img src="../img/loader-reading.png" width="720" height="540" alt="The loader while it reads: a ring of dots, the words Loading LEVEL.DAT, a progress bar a little over half full, and the line frame 93, missed 0.">
@@ -255,6 +255,8 @@ psyqo turns all of them into `false`. With no disc in the drive, the reset still
 
 What should your program do then? The loader shows the usual answer. It waits a second, resets the drive, and starts again from the directory, because the player may have put in another disc. It does that forever. The picture keeps moving and the status line says what is going on, so the player can see that the console hasn't crashed.
 
+A worn drive can also fail to answer at all. psyqo doesn't know how long you are ready to wait, so the read then goes on forever. To set a limit, start a timer together with the read, and call `cancel` when it fires. The read then reports `false` like any other failure, and the next step is a `reset`, which needs a limit of its own. Stop the timer when the read is over, because `cancel` ends whatever the drive is doing at that moment. Make the limit long, because a drive can try for many seconds before it gives up on a bad sector.
+
 If the file isn't on the disc, trying again won't make it appear, so the loader says so and stops.
 
 The checksum at the end covers what the drive can't report, such as a skipped sector. We computed it on the PC when the disc was built, and it is compiled into the program. While you develop, a check like this tells you about a bad load at once. Without it, you may first notice when the game does something strange minutes later.
@@ -267,7 +269,7 @@ A disc can carry ordinary audio tracks after the data. They play straight to the
 --8<-- "examples/loader/loader.cpp:audio"
 ```
 
-The first five lines open the path [through the SPU](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#cdrom-cd-audio-commands), whose volumes chapter 10 explains. psyqo calls the callback of `playCDDATrack` twice: once when the track starts, and once when it ends. On the second call we start it again, and the music loops. You will hear a short silence there, because the head has to go back to the beginning.
+The sound goes [through the SPU](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#cdrom-cd-audio-commands), which chapter 10 explains. psyqo opens that path when the program starts. It calls the callback of `playCDDATrack` twice: once when the track starts, and once when it ends. On the second call we start it again, and the music loops. You will hear a short silence there, because the head has to go back to the beginning.
 
 The drive has only one head. While a track plays, you can't read data. The audio also has to play at single speed, and data is read at double. psyqo stops your program if you call `readSectors` during playback. Call `pauseCDDA` first, and read when the callback has reported the end.
 

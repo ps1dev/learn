@@ -155,9 +155,11 @@ A [multitap](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycard
 
 A program can switch an analog pad into analog mode, and it can run the two motors. Both need **configuration mode**, which has its own [set of commands](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controllers-configuration-commands/#configuration-commands). Command `43h` enters it, `44h` chooses analog or digital, and `4Dh` says which byte of a normal poll drives which motor. There is also [an older way](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controllers-vibration-rumble-control/#vibrationrumble-control), for one motor only, that works without configuration mode.
 
-Two things can surprise you. A pad that has been in configuration mode goes back to digital if you don't poll it for about a second, so keep polling while you load. And the motors take a lot of current. Sony's library keeps the total of all pads under 600 mA. The hardware doesn't do that for you.
+Two things can surprise you. A pad that has been in configuration mode [goes back to digital](https://psx-spx.consoledev.net/dev/ps1/sio/controllersandmemorycards/controllers-configuration-commands/#normal-mode-command-43h-enterconfigmode) if you don't poll it for two or three seconds, so keep polling while you load. And the motors take a lot of current. Sony's library keeps the total of all pads under 600 mA. The hardware doesn't do that for you.
 
-`AdvancedPad` does neither configuration mode nor rumble. To use them, you drive SIO0 yourself, and you take the `SIO0Bus` lock first. If two pieces of code use the bus at the same time, they spoil each other's transfers. So the example doesn't use the motors.
+`AdvancedPad` can switch the pads for you. Call `defaultToAnalog()` once, and it puts each analog pad in analog mode when it finds it, and again if the pad has reset itself. The player can still press the Analog button, and psyqo leaves the pad in the mode they chose. The switch takes a few polls, and some older pads only have the button, so check that `getPadType` says `AnalogPad` each time you read the sticks. Our example doesn't call it, so you will see an analog pad start in digital mode. Press its Analog button to get the sticks.
+
+psyqo has nothing for the motors. To run them, you drive SIO0 yourself, and you take the `SIO0Bus` lock first. If two pieces of code use the bus at the same time, they spoil each other's transfers. So the example doesn't use them.
 
 ## Input lag
 

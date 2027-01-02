@@ -82,7 +82,7 @@ The first two set [the corners](https://psx-spx.consoledev.net/dev/ps1/gpu/rende
 
 The third is [the drawing offset](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e5h-set-drawing-offset-xy). The GPU adds it to the coordinates of everything you draw. With an offset of (0, 256), a rectangle at (10, 20) is drawn into the cells from (10, 276) on. So your drawing code can always count from the corner of its own picture, wherever that picture is on the sheet.
 
-Some commands ignore all three. Filling a rectangle quickly, copying a piece of VRAM, and sending or reading pixels take [absolute VRAM coordinates](https://psx-spx.consoledev.net/dev/ps1/gpu/memory-transfer-commands/#notes), and don't clip. In psyqo those are `Prim::FastFill` and `uploadToVRAM`. A wrong number there can damage any part of the sheet.
+Some commands ignore all three. Filling a rectangle quickly, copying a piece of VRAM, and sending or reading pixels take [absolute VRAM coordinates](https://psx-spx.consoledev.net/dev/ps1/gpu/memory-transfer-commands/#notes), and don't clip. In psyqo those are `Prim::FastFill`, `uploadToVRAM` and `downloadFromVRAM`. A wrong number there can damage any part of the sheet.
 
 ## The staircase
 
@@ -101,7 +101,7 @@ How fast is the drawing? psx-spx has [measured the GPU](https://psx-spx.consoled
 
 The total is 130 lines, half a frame. The program measures its own time on a console, and it says 130 too.
 
-A PAL console draws the same cards in about the same time, 126 lines. Its picture has [314 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-video-timings), and psyqo still shows 240 of them, so its vertical blank runs 74 lines where NTSC's is 23. The longer blank covers more of the staircase, so there it looks shorter. The numbers below are for NTSC.
+A PAL console draws the same cards in about the same time, 127 lines. Its picture has [314 lines](https://psx-spx.consoledev.net/dev/ps1/gpu/timings/#vertical-video-timings), and psyqo still shows 240 of them, so its vertical blank runs 74 lines where NTSC's is 23. The longer blank covers more of the staircase, so there it looks shorter. The numbers below are for NTSC.
 
 So the drawing takes much less than a frame, and the picture is still wrong. The television has started reading while we are still drawing. When it shows the first line, only the first card is there. Each next card arrives 4.6 lines later, so each next card has lost about that much more of its top. By our sums, the GPU starts the last one 126 lines after the beginning of the blank, when the television is at line 103 of the picture. Look at the picture again: the steps are 4.6 lines high on average, and the last card begins at line 106. Our 4.6 lines a card is an average, so the computed line and the measured one differ by three.
 
@@ -257,7 +257,7 @@ We can also ask VRAM directly. The command [GP0(C0h)](https://psx-spx.consoledev
 --8<-- "examples/vrammap/vrammap.cpp:readCell"
 ```
 
-The loop waits for bit 27 of the status register, which says that data is ready. Each word carries two cells, and we keep the lower one.
+The loop waits for bit 27 of the status register, which says that data is ready. Each word carries two cells, and we keep the lower one. For more than a few cells, psyqo's `downloadFromVRAM` has the DMA controller bring a whole rectangle to main RAM.
 
 When the program is built for testing, it draws with psyqo's drawing area and reads the result. It does this in two frames in a row, one for each buffer. This is what it finds on a real console:
 

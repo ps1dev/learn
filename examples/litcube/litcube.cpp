@@ -84,7 +84,7 @@ class LitCube final : public psyqo::Application {
     void createScene() override;
 
   public:
-    psyqo::Font<4> m_font;
+    psyqo::Font<6> m_font;  // Two for each chainprintf of a frame.
     psyqo::Trig<> m_trig;
 };
 
