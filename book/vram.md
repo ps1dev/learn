@@ -82,7 +82,7 @@ The first two set [the corners](https://psx-spx.consoledev.net/dev/ps1/gpu/rende
 
 The third is [the drawing offset](https://psx-spx.consoledev.net/dev/ps1/gpu/rendering-attributes/#gp0e5h-set-drawing-offset-xy). The GPU adds it to the coordinates of everything you draw. With an offset of (0, 256), a rectangle at (10, 20) is drawn into the cells from (10, 276) on. So your drawing code can always count from the corner of its own picture, wherever that picture is on the sheet.
 
-Some commands ignore all three. Filling a rectangle quickly, copying a piece of VRAM, and sending or reading pixels take [absolute VRAM coordinates](https://psx-spx.consoledev.net/dev/ps1/gpu/memory-transfer-commands/#notes), and don't clip. In psyqo those are `Prim::FastFill` and `uploadToVRAM`. A wrong number there can damage any part of the sheet.
+Some commands ignore all three. Filling a rectangle quickly, copying a piece of VRAM, and sending or reading pixels take [absolute VRAM coordinates](https://psx-spx.consoledev.net/dev/ps1/gpu/memory-transfer-commands/#notes), and don't clip. In psyqo those are `Prim::FastFill`, `uploadToVRAM` and `downloadFromVRAM`. A wrong number there can damage any part of the sheet.
 
 ## The staircase
 
@@ -257,7 +257,7 @@ We can also ask VRAM directly. The command [GP0(C0h)](https://psx-spx.consoledev
 --8<-- "examples/vrammap/vrammap.cpp:readCell"
 ```
 
-The loop waits for bit 27 of the status register, which says that data is ready. Each word carries two cells, and we keep the lower one.
+The loop waits for bit 27 of the status register, which says that data is ready. Each word carries two cells, and we keep the lower one. For more than a few cells, psyqo's `downloadFromVRAM` has the DMA controller bring a whole rectangle to main RAM.
 
 When the program is built for testing, it draws with psyqo's drawing area and reads the result. It does this in two frames in a row, one for each buffer. This is what it finds on a real console:
 

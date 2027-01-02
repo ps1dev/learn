@@ -141,7 +141,7 @@ The other two finish drawing at about the same time. The DMA is a little later, 
 
 Are they really free? DMA and CPU share main RAM, after all. Let the CPU do some work while a list of 200 triangles is being sent, this time with sides of 32 pixels. A loop that only uses the CPU's own registers takes exactly as long as before. A loop that reads main RAM all the time becomes about 2% slower. A packet of four words crosses the bus in a few cycles, and then the DMA waits for the GPU to draw. Smaller triangles use the bus more often, so they would slow that loop down a bit more.
 
-There is a limit on the size of a packet. The DMA asks the GPU if it's ready [only between list entries](https://psx-spx.consoledev.net/dev/ps1/gpu/i-o-ports-dma-channels-commands-vram/#gp0-write-fifo), never in the middle of one. An entry of more than 17 words can overflow the queue while the GPU is still drawing, and you lose part of the picture. An emulator may not show this. Every shape in our table fits, except a chain of more than 14 lines. Cut longer chains in two, and don't pack many shapes into one entry.
+There is a limit on the size of a packet. The DMA asks the GPU if it's ready [only between list entries](https://psx-spx.consoledev.net/dev/ps1/gpu/i-o-ports-dma-channels-commands-vram/#gp0-write-fifo), never in the middle of one. An entry of more than 16 words can overflow the queue while the GPU is still drawing, and you lose part of the picture. An emulator may not show this. Every shape in our table fits, except a chain of more than 13 lines. Cut longer chains in two, and don't pack many shapes into one entry.
 
 ### Large or small?
 

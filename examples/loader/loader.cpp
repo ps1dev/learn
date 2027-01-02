@@ -7,7 +7,6 @@
 #include "EASTL/fixed_string.h"
 #include "ci.hh"
 #include "common/hardware/dma.h"
-#include "common/hardware/spu.h"
 #include "common/syscalls/syscalls.h"
 #include "level-sum.hh"
 #include "psyqo/adler32.hh"
@@ -60,7 +59,6 @@ class LoaderScene final : public psyqo::Scene {
     psyqo::Coroutine<> m_load;
     psyqo::Coroutine<> load();
     unsigned sectorsSoFar() const;
-    void startAudio();
     void loopAudio();
     void drawSpinner(unsigned frame);
     void drawPicture(unsigned scroll);
@@ -147,7 +145,7 @@ psyqo::Coroutine<> LoaderScene::load() {
     }
 
     m_loaded = true;
-    startAudio();
+    loopAudio();
 }
 // --8<-- [end:load]
 
@@ -170,15 +168,6 @@ unsigned LoaderScene::sectorsSoFar() const {
 // --8<-- [end:progress]
 
 // --8<-- [start:audio]
-void LoaderScene::startAudio() {
-    SPU_VOL_MAIN_LEFT = 0x3fff;
-    SPU_VOL_MAIN_RIGHT = 0x3fff;
-    SPU_VOL_CD_LEFT = 0x7fff;
-    SPU_VOL_CD_RIGHT = 0x7fff;
-    SPU_CTRL = 0xc001;  // SPU on, not muted, CD audio on.
-    loopAudio();
-}
-
 void LoaderScene::loopAudio() {
     m_playing = false;
     loader.m_cdrom.playCDDATrack(c_audioTrack, [this](bool success) {

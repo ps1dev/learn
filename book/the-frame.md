@@ -54,7 +54,7 @@ The BIOS copies the bytes to the address, sets the stack pointer, and jumps. It 
 <figcaption>Loading a program. The file holds the code and the data. The rest of RAM is up to the program. Heights are not to scale.</figcaption>
 </figure>
 
-The drive delivers [150 sectors a second](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#cdrom-incoming-data-buffer-overrun-timings) at its double speed, 300 KB. So 1 MB of program takes at least 3.4 seconds to load. The largest of our examples so far is 40 KB, 20 sectors.
+The drive delivers [150 sectors a second](https://psx-spx.consoledev.net/dev/ps1/cdr/cdromdrive/#cdrom-incoming-data-buffer-overrun-timings) at its double speed, 300 KB. So 1 MB of program takes at least 3.4 seconds to load. The largest of our examples so far is 42 KB, 21 sectors.
 
 ### Before main
 
@@ -327,7 +327,7 @@ Download [frames](/play/frames.ps-exe), [boot](/play/boot.ps-exe) and [budget](/
 
     **1.** The drawing adds 40 to 55 lines, so the frame takes 490 to 505. Two vblanks are 526 lines on NTSC and 628 on PAL, and it fits both: 29.9 and 24.9.
 
-    **2.** Not at all. crt0 fills the buffer with zeros, so the file doesn't contain it. With `= {1}`, one byte isn't zero, and the whole array has to be in the file. Ours went from 26,624 bytes to 126,976. That is 49 more sectors, about a third of a second of loading.
+    **2.** Not at all. crt0 fills the buffer with zeros, so the file doesn't contain it. With `= {1}`, one byte isn't zero, and the whole array has to be in the file. Ours went from 30,720 bytes to 129,024. That is 48 more sectors, about a third of a second of loading.
 
     **3.** 90 calls take 1.5 seconds on NTSC and 1.8 on PAL. Add up `passed`, and the door is open when the sum reaches `rate * 3 / 2`: 90 on NTSC, 75 on PAL.
 
