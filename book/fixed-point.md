@@ -56,7 +56,7 @@ constexpr auto half = 0.5_fp;       // raw 2048
 constexpr auto speed = 0.72_fp;     // raw 2949
 ```
 
-The conversion from a floating-point literal is `consteval`: it runs on your PC, at compile time, and no float reaches the console. You can do the math in `constexpr` and ship only the result. A number that is too large for its type doesn't compile, such as `8.0` in a 4.12 `Short`, whose range ends just below 8.
+The conversion from a floating-point literal is `consteval`: it runs on your PC, at compile time, and no float reaches the console. You can do the math in `constexpr` and ship only the result. A number that is too large for its type doesn't compile, such as `Short(8.0)`, because the range of this 4.12 type ends just below 8. Converting one format into another has no such check: `Short(8.0_fp)` starts from a 20.12 number, compiles, and gives -8.
 
 ## Adding
 

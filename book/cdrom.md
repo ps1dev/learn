@@ -255,7 +255,7 @@ psyqo turns all of them into `false`. With no disc in the drive, the reset still
 
 What should your program do then? The loader shows the usual answer. It waits a second, resets the drive, and starts again from the directory, because the player may have put in another disc. It does that forever. The picture keeps moving and the status line says what is going on, so the player can see that the console hasn't crashed.
 
-A worn drive can also fail to answer at all. psyqo doesn't know how long you are ready to wait, so the read then goes on forever. To set a limit, start a timer together with the read, and call `cancel` when it fires. The read then reports `false` like any other failure, and the next step is a `reset`. Make the limit long, because a drive can try for many seconds before it gives up on a bad sector.
+A worn drive can also fail to answer at all. psyqo doesn't know how long you are ready to wait, so the read then goes on forever. To set a limit, start a timer together with the read, and call `cancel` when it fires. The read then reports `false` like any other failure, and the next step is a `reset`, which needs a limit of its own. Stop the timer when the read is over, because `cancel` ends whatever the drive is doing at that moment. Make the limit long, because a drive can try for many seconds before it gives up on a bad sector.
 
 If the file isn't on the disc, trying again won't make it appear, so the loader says so and stops.
 
